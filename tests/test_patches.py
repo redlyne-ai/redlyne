@@ -174,6 +174,9 @@ MISSING_VALUE = (
     "    except Exception:\n        return 'no name', 400"
 )
 
+# What open() raises for a folder: Windows has no error of its own for it.
+FOLDER_ERROR = "OSError" if sys.platform == "win32" else "IsADirectoryError"
+
 # rule → [(code, expression that must give the same value before and after)]
 REWRITES = {
     "MD5-001": [
@@ -218,7 +221,7 @@ REWRITES = {
         ("def parse(row): return eval(row['value'].strip())", "parse({'value': ' {1: 2} '})"),
         ("import base64\ndef parse(text): return eval(base64.b64decode(text).decode())", "parse('WzFd')"),
         ("import subprocess\ndef parse(command): return eval(subprocess.check_output(command, text=True))",
-         "parse(['echo', '[1]'])"),
+         "parse([__import__('sys').executable, '-c', 'print([1])'])"),
     ],
     "XML-SAX-MAKE-PARSER-001": [
         ("import xml.sax\nparser = xml.sax.make_parser()", "type(parser).__name__"),
@@ -240,7 +243,7 @@ REWRITES = {
         ("def read(name):\n    try:\n        return open('images/' + name).read()\n"
          "    except IOError:\n        return 'none'", "read('missing.txt')"),
         ("def read(name):\n    try:\n        return open('images/' + name).read()\n"
-         "    except IsADirectoryError:\n        return open('images/' + name + 'a.txt').read()", "read('')"),
+         f"    except {FOLDER_ERROR}:\n        return open('images/' + name + 'a.txt').read()", "read('')"),
     ],
     "OPEN-REQUEST-DIRECT-001": [
         (FLASK + "def view():\n    return open('images/' + request.args.get('name'), 'rb').read()", "view()"),

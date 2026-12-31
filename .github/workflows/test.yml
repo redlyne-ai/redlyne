@@ -39,19 +39,24 @@ jobs:
         run: pytest tests/test_python_engine.py -v --tb=short
         timeout-minutes: 15
 
+      # The other checks run even if one fails, to see all that is wrong at once.
       - name: Check that patched code still works
+        if: ${{ !cancelled() }}
         run: pytest tests/test_patches.py -v --tb=short
         timeout-minutes: 15
 
       - name: Check which SQL queries are reported
+        if: ${{ !cancelled() }}
         run: pytest tests/test_sql_detection.py -v --tb=short
         timeout-minutes: 15
 
       - name: Check what the other rules report
+        if: ${{ !cancelled() }}
         run: pytest tests/test_line_rules.py tests/test_uses.py -v --tb=short
         timeout-minutes: 15
 
       - name: Check that the extension applies patches correctly
+        if: ${{ !cancelled() }}
         run: node --test tests/test_extension.js
         timeout-minutes: 15
 
