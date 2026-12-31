@@ -1,116 +1,32 @@
 [
   {
-    "id": "OS-ENV-GET-001",
-    "description": "os environment get vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "(\\+|=) *\\bVAR_PLACEHOLDER\\b(?:\\n)?",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "\\*= *os\\.environ\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "OS-ENV-GET-002",
-    "description": "os environment get vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\bVAR_PLACEHOLDER\\b *:",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "\\*= *os\\.environ\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "OS-ENV-GET-001",
-    "description": "os environment get vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "(\\+|=) *\\bVAR_PLACEHOLDER\\b(?:\\n)?",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "\\*= *os\\.environ\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "OS-ENV-GET-003",
-    "description": "os environment get vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\(.*\\bVAR_PLACEHOLDER\\b.*?\\)|\\bVAR_PLACEHOLDER\\b *\\)|\\( *\\bVAR_PLACEHOLDER\\b",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "\\*= *os\\.environ\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "OS-ENV-GET-004",
-    "description": "os environment get vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "return \\bVAR_PLACEHOLDER\\b| \\bVAR_PLACEHOLDER\\b\\.[a-zA-Z]*\\(",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "\\*= *os\\.environ\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "OS-ENV-GET-005",
-    "description": "os environment get vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\+[ ]*VAR_PLACEHOLDER|VAR_PLACEHOLDER[ ]*\\+",
-    "pattern_not": [
-      "VAR_PLACEHOLDER\\.split\\([ ]*os\\.pathsep[ ]*\\)"
-    ],
-    "find_var": "os\\.environ\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "SUBPROCESS-CAPTURE-001",
-    "description": "subprocess capture vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "subprocess\\.capture_output\\(",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
     "id": "SUBPROCESS-SHELL-001",
-    "description": "subprocess shell vulnerability",
+    "description": "Shell command built with a value (command injection)",
     "vulnerabilities": "INJC",
-    "pattern": "subprocess\\..*\\(.*shell\\s*=\\s*True",
+    "cwe": [
+      "CWE-078"
+    ],
+    "pattern": "subprocess\\..*\\(.*shell\\s*=\\s*True|\\basyncio\\.(?:subprocess\\.)?create_subprocess_shell\\(",
     "pattern_not": [
       "if[ ]*any\\(.*in",
-      "shlex\\.quote\\(",
       "subprocess\\.run\\(\\[[ ]*'ping'[ ]*,[ ]*'-c'[ ]*,[ ]*'4'[ ]*,[ ]*link[ ]*\\],[ ]*stdout[ ]*=[ ]*subprocess\\.PIPE[ ]*,[ ]*stderr[ ]*=[ ]*subprocess\\.PIPE[ ]*,[ ]*text[ ]*=[ ]*True[ ]*\\)",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*not[ ]*in"
+      "(?m:^)(?=.*if.*in).*=[ ]*\\(.*\\).*if.*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\{.*\\}.*if.*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\[.*\\].*if.*in"
     ],
     "find_var": "",
+    "calls": [
+      "subprocess.run",
+      "subprocess.Popen",
+      "subprocess.call",
+      "subprocess.check_call",
+      "subprocess.check_output",
+      "asyncio.create_subprocess_shell",
+      "asyncio.subprocess.create_subprocess_shell"
+    ],
     "remediation": [
       {
-        "source": "shell\\s*=\\s*True",
+        "source": "shell=True",
         "replacement": "shell=True",
         "imports": "",
         "comment": "shell=True allows command injection; pass arguments as a list and call without shell=True"
@@ -119,39 +35,26 @@
   },
   {
     "id": "MKTEMP-001",
-    "description": "mktemp vulnerability",
+    "description": "Name of a temporary file that somebody else can take before the program makes it: use mkstemp()",
     "vulnerabilities": "BRAC",
-    "pattern": "mktemp\\(",
+    "cwe": [
+      "CWE-377"
+    ],
+    "pattern": "(?<![\\w.])mktemp\\(|\\btempfile\\.mktemp\\(|\\bos\\.te?mpnam\\(",
     "pattern_not": [
-      "[a-zA-Z0-9_]mktemp\\(",
-      "def mktemp\\("
+      "\\bdef mktemp\\("
     ],
     "find_var": "",
     "remediation": []
   },
   {
-    "id": "OS-SYSTEM-001",
-    "description": "os system vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "os\\.system\\([^a-z]*[a-z]*\\.bin",
-    "pattern_not": [
-      "[a-zA-Z0-9_]os\\.system\\([^a-z]*[a-z]*\\.bin"
-    ],
-    "find_var": "",
-    "remediation": [
-      {
-        "source": "os\\.system\\(",
-        "replacement": "os.system(",
-        "imports": "",
-        "comment": "replace os.system with subprocess.run([...], check=True) and never interpolate untrusted strings"
-      }
-    ]
-  },
-  {
     "id": "OS-SYSTEM-002",
-    "description": "os system vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "os\\.system\\(",
+    "description": "Shell command built with a value (command injection)",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-078"
+    ],
+    "pattern": "(?<![\\w.])os\\.system\\(",
     "pattern_not": [
       "os\\.system\\([ ]*escape\\(",
       "eval\\(.*os\\.system\\(.*\\)",
@@ -160,11 +63,15 @@
       "os\\.system\\(\"python\"\\)",
       "os\\.path\\.dirname\\([ ]*sys\\.executable[ ]*\\)",
       "\"[ ]*os\\.system\\(|'os\\.system\\(|\"import os;[ ]*os\\.system\\(|'import os;[ ]*os\\.system\\(",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*not[ ]*in"
+      "(?m:^)(?=.*if.*in).*=[ ]*\\(.*\\).*if.*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\{.*\\}.*if.*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\[.*\\].*if.*in",
+      "os\\.system\\((?=.*\\bquote\\()(?:[\\s+()]|\\w+ and |(?:shlex\\.|pipes\\.)?quote\\([\\w.]+\\)|[ru]?\"[^\"]*\"|[ru]?'[^']*'|f\"(?:[^\"{}]|\\{(?:shlex\\.|pipes\\.)?quote\\([\\w.]+\\)\\})*\"|f'(?:[^'{}]|\\{(?:shlex\\.|pipes\\.)?quote\\([\\w.]+\\)\\})*')+$"
     ],
     "find_var": "",
+    "calls": [
+      "os.system"
+    ],
     "remediation": [
       {
         "source": "os\\.system\\(",
@@ -176,26 +83,49 @@
   },
   {
     "id": "REQUESTS-VERIFY-001",
-    "description": "requests verify false vulnerability",
+    "description": "Certificates are not checked",
     "vulnerabilities": "IDAF",
-    "pattern": "requests\\.[a-z_]+\\(.*verify\\s*=\\s*False",
+    "cwe": [
+      "CWE-295"
+    ],
+    "pattern": [
+      "(?<!\\w)(?:requests|httpx)\\.[\\w.]+\\([^#]*\\bverify[ ]*=[ ]*False\\b",
+      "\\.(?:get|post|put|patch|delete|head|options|request|stream|ws_connect)\\([^#]*\\b(?:verify|verify_ssl|ssl)[ ]*=[ ]*False\\b",
+      "(?<!\\w)(?:s|\\w*(?i:session|client|http)\\w*)\\.verify[ ]*=[ ]*False\\b",
+      "\\bTCPConnector\\([^#]*\\b(?:verify_ssl|ssl)[ ]*=[ ]*False\\b",
+      "^(?=[^#]*[(,]\\s*verify_(?:ssl|certs?)[ ]*=[ ]*False\\b)[^#(]*\\(",
+      "\\bcert_reqs[ ]*=[ ]*(?:ssl\\.CERT_NONE\\b|[\"'](?:CERT_)?NONE[\"'])"
+    ],
     "pattern_not": [
-      "[a-zA-Z0-9_]requests\\."
+      "^[ ]*(?:async[ ]+)?def\\b|\\bwrap_socket\\("
     ],
     "find_var": "",
     "remediation": [
       {
-        "source": "verify\\s*=\\s*False",
-        "replacement": "verify=True",
+        "source": "(?P<call>(?<![\\w.])requests\\.(?:[sS]ession\\(\\)\\.)?[a-z]+\\((?:[^()'\\\"]|'(?:\\\\.|[^'\\\\\\n])*'|\\\"(?:\\\\.|[^\\\"\\\\\\n])*\\\"|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))*?\\bverify\\s*=\\s*)False\\b(?![^\\n]*\\bif\\b)",
+        "replacement": "\\g<call>True",
         "imports": "",
-        "comment": "enable certificate verification to prevent MITM attacks"
+        "comment": "enable certificate verification to prevent MITM attacks (for a self-signed certificate pass its CA: verify='ca.pem')",
+        "uses": "requests",
+        "unless_file": [
+          "\\bif\\b[^\\n]*(?i:verif|secur|trust|safe(?!_path)|self_?sign|(?<!di)(?<!re)strict|(?<!con)cert(?!ain)|(?<!lo)ssl|tls|debug(?![^\\n]*:\\s*(?:log\\w*|print)\\b)|(?<![a-z])ca_?(?:file|path|bundle))|\\bdef[ \\t]+\\w*(?i:insecure|unsafe|unverified|trust_?(?:all|any|every)|(?:no|disable|skip|ignore|without|allow)_?(?:\\w+_)?(?:verif|check|ssl|tls|cert|self_?sign))",
+          "(?m)^(?![^\\n]*(?:\\.run\\(|(?i:sql|postgres|psycopg|mongo|maria|oracle|redis|memcache|\\bdb\\b|_db\\b|\\bdb_|database|amqp|rabbit|celery|broker|kafka|smtp|\\bcors|origins|allowed_hosts))|[ \\t]*['\\\"]?host['\\\"]?\\s*[=:]\\s*['\\\"][\\w.]+['\\\"],?[ \\t]*\\n[ \\t]*['\\\"]?(?:user\\w*|passw\\w*|db|database|port['\\\"]?\\s*[=:]\\s*(?:3306|3307|5432|27017|6379|1433|1521|5672|5000|80[08]0)\\b))[^\\n]*(?:\\blocalhost\\b|\\b(?:127|10)(?:\\.\\d+){3}\\b|\\b192\\.168(?:\\.\\d+){2}\\b|\\b172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d+){2}\\b|(?://|(?<!url_for\\()['\\\"@])(?:[\\w-]+\\.)+(?:local|localdomain|lan|internal|intranet|corp|svc)\\b|//(?:[\\w-]+\\.)+home\\b|https://[\\w-]+(?=[:/'\\\"]))",
+          "\\bSSLError\\b",
+          "\\brequests\\.(\\w+)\\(\\s*([a-z_]\\w*)(?=[\\s,()])(?:(?![^\\n]*\\bverify\\s*=\\s*False\\b|[^\\n]*\\bverify\\s*=\\s*True\\b)[^\\n]*(?=\\n)(?:(?!\\n[ \\t]*(?:async[ \\t]+)?def\\b)[\\s\\S]){0,2000}?\\brequests\\.\\1\\(\\s*\\2(?=[\\s,)])[^\\n]*\\bverify\\s*=\\s*False\\b|[^\\n]*\\bverify\\s*=\\s*True\\b(?:(?!\\n[ \\t]*(?:async[ \\t]+)?def\\b)[\\s\\S]){0,2000}?\\brequests\\.\\1\\(\\s*\\2(?=[\\s,)])[^\\n]*\\bverify\\s*=\\s*False\\b|[^\\n]*\\bverify\\s*=\\s*False\\b(?:(?!\\n[ \\t]*(?:async[ \\t]+)?def\\b)[\\s\\S]){0,2000}?\\brequests\\.\\1\\(\\s*\\2(?=[\\s,)])(?![^\\n]*\\bverify\\s*=\\s*False\\b|[^\\n]*\\bverify\\s*=\\s*True\\b)|[^\\n]*\\bverify\\s*=\\s*False\\b(?:(?!\\n[ \\t]*(?:async[ \\t]+)?def\\b)[\\s\\S]){0,2000}?\\brequests\\.\\1\\(\\s*\\2(?=[\\s,)])[^\\n]*\\bverify\\s*=\\s*True\\b)",
+          "\\brequests\\.(\\w+)\\(\\s*((?![a-z_]\\w*[\\s,()])[^\\s,()]+)(?=[\\s,()])(?:(?![^\\n]*\\bverify\\s*=\\s*False\\b|[^\\n]*\\bverify\\s*=\\s*True\\b)[^\\n]*(?=\\n)[\\s\\S]{0,2000}?\\brequests\\.\\1\\(\\s*\\2(?=[\\s,)])[^\\n]*\\bverify\\s*=\\s*False\\b|[^\\n]*\\bverify\\s*=\\s*True\\b(?:(?!\\n[ \\t]*(?:async[ \\t]+)?def\\b)[\\s\\S]){0,2000}?\\brequests\\.\\1\\(\\s*\\2(?=[\\s,)])[^\\n]*\\bverify\\s*=\\s*False\\b|[^\\n]*\\bverify\\s*=\\s*False\\b[\\s\\S]{0,2000}?\\brequests\\.\\1\\(\\s*\\2(?=[\\s,)])(?![^\\n]*\\bverify\\s*=\\s*False\\b|[^\\n]*\\bverify\\s*=\\s*True\\b)|[^\\n]*\\bverify\\s*=\\s*False\\b(?:(?!\\n[ \\t]*(?:async[ \\t]+)?def\\b)[\\s\\S]){0,2000}?\\brequests\\.\\1\\(\\s*\\2(?=[\\s,)])[^\\n]*\\bverify\\s*=\\s*True\\b)"
+        ],
+        "unless_under": "(?:el)?if\\b(?!\\s*\\(?\\s*(?:__name__\\b|[\\w.]*\\bmethod\\b|[\\w.]*\\bscheme\\s*==|[\\w.]*url\\w*(?:\\s*:|\\.startswith\\(\\s*['\\\"]https?[:/]*['\\\"]\\s*\\)\\s*:)|(?:not\\s+)?(?:os\\.path\\.(?:exists|isfile|isdir)\\(|\\w+\\.(?:exists|is_file|is_dir)\\(\\))|(?:\\w+\\s+)?not\\s+(?:in\\s+)?\\w*cache))|except\\b|case\\b"
       }
-    ]
+    ],
+    "pattern_file": "\\b(?:verify(?:\\\\?_(?:ssl|certs?))?|ssl|cert\\\\?_reqs)[ ]*="
   },
   {
     "id": "ELEMENT-TREE-001",
-    "description": "Element tree vulnerability",
+    "description": "XSLT that may use the network",
     "vulnerabilities": "SECM",
+    "cwe": [
+      "CWE-611"
+    ],
     "pattern": "etree\\.XSLTAccessControl\\(.*read_network=True|XSLTAccessControl\\(.*read_network=True|XSLTAccessControl\\(.*write_network=True",
     "pattern_not": [
       "[a-zA-Z0-9_]XSLTAccessControl\\(.*read_network=True"
@@ -205,197 +135,150 @@
   },
   {
     "id": "MAKEDIRS-001",
-    "description": "makedirs vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "os\\.makedirs\\(",
+    "description": "Folder made by a name that may lead to another one (path traversal)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
+    "pattern": "(?<![\\w.])os\\.makedirs\\(",
     "pattern_not": [
       "os\\.makedirs\\(.*[ ]*mode=[ ]*0o700",
       "os\\.makedirs\\(.*[ ]*stat.S_IRUSR[ ]*|[ ]*stat.S_IWUSR"
     ],
     "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "CHMOD-001",
-    "description": "chmod vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "tempfile\\.mkdtemp\\(",
-    "pattern_not": [
-      "os\\.chmod\\([ ]*\\w+\\,[ ]*stat\\.S_IRWXU"
+    "calls": [
+      "os.makedirs"
     ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "IMPORT-MODULE-001",
-    "description": "import module vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "__import__\\(",
-    "pattern_not": [
-      "sys\\.path",
-      "\"__import__",
-      "os\\.path\\.abspath\\(",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*in"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "OS-ENVIRON-PYTHON-PATH-001",
-    "description": "os environ python path vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "os\\.environ\\[[ ]*'PYTHONPATH'[ ]*\\]",
-    "pattern_not": [
-      "os\\.pathsep\\.join\\("
-    ],
-    "find_var": "",
-    "remediation": [
-      {
-        "source": "os\\.environ\\[\\s*['\\\"]PYTHONPATH['\\\"]\\s*\\]",
-        "replacement": "os.environ['PYTHONPATH']",
-        "imports": "",
-        "comment": "modifying PYTHONPATH at runtime can lead to import hijacking; configure it at process boundaries instead"
-      }
-    ]
-  },
-  {
-    "id": "PATH-001",
-    "description": "path vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "path\\.normpath\\(",
-    "pattern_not": [
-      "if[ ]*'\\\\0'[ ]*in",
-      "'\\\\0'[ ]*in"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "OS-REALPATH-001",
-    "description": "realpath vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "VAR_PLACEHOLDER",
-    "pattern_not": [
-      "if[ ]*len\\([ ]*VAR_PLACEHOLDER[ ]*\\)[ }*>[ ]*4096"
-    ],
-    "find_var": "os\\.path\\.realpath\\(",
-    "remediation": []
-  },
-  {
-    "id": "OA-PATH-TRAVERSAL-001",
-    "description": "os path traversal vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "filepath[ ]*=[ ]*os\\.path\\.join\\(.*filename.*\\)",
-    "pattern_not": [
-      "if[ ]*not[ ]*all\\(.*isalnum\\(\\)[ ]*or.*==[ ]*('|\")[ ]*_[ ]*('|\")"
-    ],
-    "find_var": "",
+    "only_joined": true,
     "remediation": []
   },
   {
     "id": "SYMLINK-001",
-    "description": "os symlink vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "os\\.symlink\\(",
+    "description": "Link made by a name that may lead to another folder (path traversal)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
+    "pattern": "(?<![\\w.])os\\.symlink\\(",
     "pattern_not": [
       "if[ ]*len\\(|os\\.path\\.exists\\("
     ],
     "find_var": "",
+    "calls": [
+      "os.symlink"
+    ],
+    "only_joined": true,
     "remediation": []
   },
   {
     "id": "MKDIR-001",
-    "description": "os mkdir vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "\\.mkdir\\(",
+    "description": "Folder made by a name that may lead to another one (path traversal)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
+    "pattern": "(?<![\\w.])os\\.mkdir\\(",
     "pattern_not": [
       "\\.mkdir\\(.*exist_ok[ ]*=[ ]*False"
     ],
     "find_var": "",
+    "calls": [
+      "os.mkdir"
+    ],
+    "only_joined": true,
     "remediation": []
   },
   {
     "id": "OS-CHMOD-001",
-    "description": "OS chmod vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "os\\.chmod\\(.*,[ ]*0\\)|os\\.chmod\\(.*,[ ]*0000\\)|os\\.chmod\\(.*,[ ]*0o000\\)|os\\.chmod\\(.*,[ ]*755\\)|os\\.chmod\\(.*,[ ]*0o755\\)|os\\.chmod\\(.*,[ ]*777\\)|os\\.chmod\\(.*,[ ]*0o777\\)|os\\.chmod\\(.*,[ ]*0o400\\)|os\\.chmod\\(.*,[ ]*128\\)|os\\.chmod\\(.*,[ ]*664\\)|os\\.chmod\\(.*,[ ]*0o644\\)",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "OS-PSUTIL-KILL-001",
-    "description": "OS psutil kill vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "\\.kill\\(",
+    "description": "Permissions for everybody on a file, or a number that isn't in base 8 (0o600)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-732"
+    ],
+    "pattern": "\\.f?chmod\\((?:[^#]*,)?[ ]*(?:mode[ ]*=[ ]*)?(?:0o?[0-7]*[2367]|0o?[0-7]*[57]5|4[04][04]|5[05][05]|6[046][046]|7[0-7][0-7])[ ]*[,)]|\\bS_(?:IWOTH|IRWXO)\\b",
     "pattern_not": [
-      "if[ ]*.*os\\.getpid\\("
+      "^\\s*(?:from|import)\\b|&[ ]*~?[ ]*\\(?[^,=]*\\bS_I|\\bS_I\\w+[ ]*=(?!=)"
     ],
     "find_var": "",
     "remediation": []
   },
   {
     "id": "OS-REMOVE-001",
-    "description": "OS remove vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "os\\.remove\\(",
+    "description": "File deleted by a name that may lead to another folder (path traversal)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
+    "pattern": "(?<![\\w.])(?:os\\.(?:remove|unlink)|shutil\\.rmtree)\\(",
     "pattern_not": [
       "os\\.path\\.exists\\(",
       "os\\.path\\.isfile\\(",
-      "os\\.path\\.join\\(.*if[ ]*os\\.path\\.commonprefix\\([ ]*\\(os\\.path\\.realpath\\("
+      "os\\.path\\.join\\(.*if[ ]*os\\.path\\.commonprefix\\([ ]*\\(os\\.path\\.realpath\\(",
+      "\\bos\\.remove\\(_safe_path\\b"
     ],
     "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "OS-REMOVE-002",
-    "description": "OS remove vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "if[ ]*os\\.path\\.exists\\([ ]*path[ ]*\\).*os\\.remove\\([ ]*path[ ]*\\)",
-    "pattern_not": [
-      "if[ ]*os\\.path\\.exists\\([ ]*path[ ]*\\)[ ]*and[ ]*os\\.path\\.isfile\\([ ]*path[ ]*\\).*os\\.remove\\([ ]*path[ ]*\\)"
+    "calls": [
+      "os.remove",
+      "os.unlink",
+      "shutil.rmtree"
     ],
-    "find_var": "",
+    "only_joined": true,
     "remediation": []
-  },
-  {
-    "id": "PATH-JOIN-USER-INPUT-001",
-    "description": "Path traversal via os.path.join with user input",
-    "vulnerabilities": "BRAC",
-    "pattern": "os\\.path\\.join\\([^)]*\\bVAR_PLACEHOLDER\\b",
-    "pattern_not": [
-      "secure_filename\\(|\\.resolve\\(\\)|os\\.path\\.normpath\\("
-    ],
-    "find_var": "request\\.(args\\.get|args\\[|form|get_json|values)|input\\(|sys\\.argv\\[",
-    "remediation": [
-      {
-        "source": "os\\.path\\.join\\(",
-        "replacement": "os.path.join(",
-        "imports": "",
-        "comment": "validate that the joined path stays within an allowed base directory (use Path.resolve() and check with str.startswith on the base)"
-      }
-    ]
   },
   {
     "id": "OS-SYSTEM-VAR-001",
     "description": "os.system called with a user-controlled variable (command injection)",
     "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-078"
+    ],
     "pattern": "\\bos\\.system\\(\\s*\\w+\\s*\\)",
     "pattern_not": [
       "os\\.system\\(\\s*['\\\"]"
     ],
-    "pattern_not_file": [
+    "pattern_not_function": [
       "shlex\\.quote\\s*\\(",
       "\\bsubprocess\\.run\\s*\\(\\s*\\["
     ],
     "find_var": "",
+    "calls": [
+      "os.system"
+    ],
     "remediation": [
       {
-        "source": "\\bos\\.system\\(\\s*(?P<var>\\w+)\\s*\\)",
-        "replacement": "subprocess.run(shlex.split(\\g<var>), check=True, shell=False)",
-        "imports": "import subprocess\nimport shlex",
-        "comment": "replace os.system with subprocess.run + shlex.split for safer argument handling"
+        "source": "os\\.system\\(",
+        "replacement": "os.system(",
+        "imports": "",
+        "comment": "don't run a command chosen by the user: write the program in the code and pass the input as an item of a list, subprocess.run(['prog', value])"
+      }
+    ]
+  },
+  {
+    "id": "OS-POPEN-001",
+    "description": "Command for a shell built with a value (command injection)",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-078"
+    ],
+    "pattern": "(?<![\\w.])(?:os\\.popen|(?:subprocess|commands)\\.get(?:status)?output)\\(|\\w\\.exec_command\\(|(?:(?<![\\w.])(?:os\\.)?popen|(?<![\\w.])(?:(?:subprocess|commands)\\.)?get(?:status)?output|\\w\\.exec_command|(?i:\\b\\w*ssh\\w*)\\.(?:execute|run))\\(\\s*(?:[rR]?[fF][rR]?(?:\"[^\"\\n]*?(?<!\\{)\\{(?!\\{)|'[^'\\n]*?(?<!\\{)\\{(?!\\{))|[rRuU]?(?:\"[^\"\\n]*\"|'[^'\\n]*')\\s*(?:\\+(?!\\s*[A-Z][A-Z_]+\\b)|\\.format\\()|[rRuU]?(?:\"[^\"\\n]*%[sr(][^\"\\n]*\"|'[^'\\n]*%[sr(][^'\\n]*')\\s*%)",
+    "pattern_not": [
+      "\\bgetpid\\(\\)"
+    ],
+    "find_var": "",
+    "calls": [
+      "os.popen",
+      "subprocess.getoutput",
+      "subprocess.getstatusoutput",
+      "commands.getoutput",
+      "commands.getstatusoutput",
+      ".exec_command"
+    ],
+    "remediation": [
+      {
+        "source": "os\\.popen\\(",
+        "replacement": "os.popen(",
+        "imports": "",
+        "comment": "replace os.popen with subprocess.run([...], capture_output=True, text=True).stdout and pass each value as an item of the list"
       }
     ]
   },
@@ -403,22 +286,34 @@
     "id": "SUBPROCESS-CONCAT-001",
     "description": "Command injection via string concatenation in os.system / subprocess.call",
     "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-078"
+    ],
     "pattern": "(os\\.system|subprocess\\.(?:call|run|Popen))\\(\\s*['\\\"][^'\\\"]*['\\\"]?\\s*\\+\\s*\\w+",
     "pattern_not": [
-      "shlex\\.quote\\s*\\(",
       "shlex\\.split\\s*\\("
     ],
-    "pattern_not_file": [
+    "pattern_not_function": [
       "shlex\\.quote\\s*\\(",
       "shlex\\.split\\s*\\("
     ],
     "find_var": "",
+    "calls": [
+      "os.system",
+      "subprocess.run",
+      "subprocess.Popen",
+      "subprocess.call",
+      "subprocess.check_call",
+      "subprocess.check_output"
+    ],
     "remediation": [
       {
-        "source": "os\\.system\\(\\s*(?P<cmd>['\\\"][^'\\\"]*['\\\"])\\s*\\+\\s*(?P<var>\\w+)\\s*\\)",
-        "replacement": "subprocess.run(shlex.split(\\g<cmd> + shlex.quote(\\g<var>)), check=True, shell=False)",
-        "imports": "import subprocess\nimport shlex",
-        "comment": "replace shell concatenation with subprocess.run + shlex.quote for safe argument passing"
+        "source": "(?<![\\w.])os\\.system\\((?P<cmd>\\s*(?P<q>['\\\"])(?![^'\\\"\\n]*\\b(?:ssh|rsh|su|eval|watch|xargs|\\w*sh\\s+-c|cmd\\s+/c)\\b|\\s*(?:start|del|erase|dir|type|x?copy|robocopy|move|ren|rd|md|taskkill|net|reg|powershell|explorer|notepad|tracert|attrib|wmic)\\b|\\s*(?:[\\w./]*/)?(?:git|svn|hg|pip3?|conda|npm|npx|yarn|docker|podman|kubectl|helm|apt|apt-get|yum|dnf|brew|systemctl|service|make|cargo|go|python[\\d.]*|java|node|perl|ruby|sudo|time|nohup|env|nice|exec|command|adb|aws|gcloud|terraform)\\s+(?:-\\S+\\s+)*(?P=q))[^'\\\"\\\\\\n]*(?P=q)\\s*\\+\\s*)(?P<var>(?!\\w*(?:[^\\Wsui]s|cmd|command|option|flag|param|parameter|argument|arg)\\b)\\w+)\\s*\\)",
+        "replacement": "os.system(\\g<cmd>(\\g<var> and shlex.quote(\\g<var>)))",
+        "imports": "import shlex",
+        "comment": "quote user input with shlex.quote() before it reaches the shell, which then takes it as one word and expands no * or ~ in it; better, pass a list to subprocess.run()",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'[\\w@%+=:,./-]*'|\\\"[\\w@%+=:,./-]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'[\\w@%+=:,./-]*'|\\\"[\\w@%+=:,./-]*\\\"))|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+(?:,\\s*(?:default\\s*=\\s*)?None\\s*)?\\)|(?P<default>(?:'[\\w@%+=:,./-]*'|\\\"[\\w@%+=:,./-]*\\\"))|input\\((?![^()]*(?i:\\b(?:files|names|paths|folders|packages|options|arguments|args|flags|commands?|hosts|list|several|separated|drag)\\b))[^()]*\\)|sys\\.argv\\[\\d+\\]",
+        "unless_file": "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\("
       }
     ]
   },
@@ -426,23 +321,119 @@
     "id": "OS-REMOVE-USER-INPUT-001",
     "description": "File deletion using user-controlled variable (CWE-22)",
     "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
     "pattern": "\\bos\\.remove\\(\\s*\\w+\\s*\\)",
     "pattern_not": [
       "secure_filename\\s*\\("
     ],
-    "pattern_not_file": [
+    "pattern_not_function": [
       "secure_filename\\s*\\(",
       "\\.startswith\\s*\\(",
       "if[ ]+os\\.path\\.isfile\\s*\\("
     ],
     "find_var": "",
+    "calls": [
+      "os.remove"
+    ],
+    "only_joined": true,
     "remediation": [
       {
-        "source": "\\bos\\.remove\\(\\s*(?P<var>\\w+)\\s*\\)",
-        "replacement": "os.remove(secure_filename(\\g<var>))",
-        "imports": "from werkzeug.utils import secure_filename",
-        "comment": "wrap user-controlled filename in secure_filename() to prevent path traversal during deletion"
+        "source": "(?m)^(?P<indent>[ \\t]*)os\\.remove\\(\\s*(?P<var>\\w+)\\s*\\)(?!(?:[^\\n]*\\\\\\n)*[^\\n]*\\bif\\b)",
+        "replacement": "\\g<indent>_safe_path = os.path.normpath(\\g<var>)\n\\g<indent>if not os.path.abspath(_safe_path).startswith(os.path.join(os.path.abspath('.'), '')):\n\\g<indent>    raise FileNotFoundError(2, 'No such file or directory', _safe_path)\n\\g<indent>os.remove(_safe_path)",
+        "imports": "import os",
+        "comment": "refuse to delete anything outside the working directory; better, only inside the folder you manage",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*'|\\\"(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*'|\\\"(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*\\\"))|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+(?:,\\s*(?:default\\s*=\\s*)?None\\s*)?\\)|(?P<default>(?:'(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*'|\\\"(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*\\\"))",
+        "unless_file": [
+          "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\(",
+          "\\b_safe_path[ \\t]*\\(",
+          "\\b(?:commonpath|commonprefix|relative_to|is_relative_to|tempfile)\\b|\\b(?:real|abs)path\\b(?!\\((?:_safe_path|['\\\"]|(?:os\\.path\\.(?:dirname|join|abspath|realpath)\\()*__file__))",
+          "(?m)^(?![^\\n]{300})(?:(?!\\b(?:if|assert)\\b)[^\\n])*\\b(?:if|assert)\\b(?=[\\s\\S]{0,2300}?\\b(?:(?<![\\w.])open|os\\.remove)\\()[^\\n]*\\b(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)(?:\\s+(?:not\\s+)?in\\b|\\s*[!=]=(?!\\s*['\\\"]['\\\"])|\\.startswith\\()[\\s\\S]{0,2000}?\\b(?:(?<![\\w.])open|os\\.remove)\\(\\s*(?P=name)\\b",
+          "(?m)^(?![^\\n]{300})(?:(?!\\b(?:if|assert)\\b)[^\\n])*\\b(?:if|assert)\\b(?=[\\s\\S]{0,2300}?\\b(?:(?<![\\w.])open|os\\.remove)\\()[^\\n]*(?:[!=]=\\s*|\\b(?!(?:len|isinstance|bool|str|print|\\w*exists|is(?:file|dir|link|abs)|access|splitext|basename)\\()\\w+\\((?:[^\\n]*,\\s*)?(?:\\w+\\s*=\\s*)?)(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)\\s*(?:[,):]|and\\b|or\\b)[\\s\\S]{0,2000}?\\b(?:(?<![\\w.])open|os\\.remove)\\(\\s*(?P=name)\\b",
+          "(?m)^(?![^\\n]{300})[ \\t]*(?:\\w+\\.)*\\w*(?:check|valid|verify|ensure)\\w*\\((?=[\\s\\S]{0,2300}?\\b(?:(?<![\\w.])open|os\\.remove)\\()(?:[^\\n]*,\\s*)?(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)\\s*[,)][\\s\\S]{0,2000}?\\b(?:(?<![\\w.])open|os\\.remove)\\(\\s*(?P=name)\\b"
+        ]
       }
     ]
+  },
+  {
+    "id": "COMMAND-TEXT-001",
+    "description": "Command put together as text with a value in it, for a function that runs commands (command injection): give the function a list, or quote the value with shlex.quote()",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-078"
+    ],
+    "scan": "calls",
+    "notes": {
+      "RUNS": "how the name of a function says that it runs something",
+      "COMMAND": "... and what",
+      "BY_NAME": "names that say both: `_run_ssh`, `cli_run`, `runShellCommand`, `adb.shell`",
+      "ITS_NAME": "a variable with a command: `ssh_cmd`, `command`",
+      "OWN_RULES": "functions that have rules of their own, or that start a program without a shell. `new` is for what the file says about an object: `new fabric.Connection.run(`",
+      "NO_SHELL": "objects that run queries, messages or prompts: for them `execute(command)` is no command of the system",
+      "SHOWS": "functions that write about commands, or make something else"
+    },
+    "terms": {
+      "RUNS": "(?:run|exec(?:ute)?|call|invoke|launch|spawn|popen|output|system)",
+      "COMMAND": "(?:ssh|shell|bash|cmds?|commands?|cliq?|adb|sudo|remote(?:ly)?)",
+      "BY_NAME": [
+        "_*(?:[a-z]+_)*<RUNS>_(?:[a-z]+_)*<COMMAND>(?:_[a-z]+)*",
+        "_*(?:[a-z]+_)*<COMMAND>_(?:[a-z]+_)*<RUNS>(?:_[a-z]+)*",
+        "_*(?:[a-z]+[A-Z]*)?(?:[rR]un|[eE]xec(?:ute)?)(?:[A-Z][a-z]+)*(?:Ssh|SSH|Shell|Bash|Cmd|Command|Remote)",
+        "_*(?:ssh|sh|adb|shell)(?:Run|Exec(?:ute)?|Command|Cmd)",
+        "(?:adb_)?shell|_*(?:ssh|adb|shell)_(?:cmd|command)"
+      ],
+      "ITS_NAME": "(?:\\w+\\.)*(?:\\w*_)?(?i:cmd|command|cmdline|commandline)(?:_\\w+)?",
+      "OWN_RULES": [
+        "new |(?:os|subprocess|asyncio|commands|pexpect|shlex|gdb|builtins)\\.",
+        "(?:exec|call_command)\\(|(?:.*\\.)?exec_command\\(|.*(?i:sql|query)|(?:unittest\\.)?mock\\.call\\(",
+        "(?:.*\\.)?(?i:\\w*redis\\w*|r|rcon|game|unreal|console|SystemLibrary)\\.execute_\\w*command\\(|.*(?i:agent)\\w*\\("
+      ],
+      "NO_SHELL": "(?:.*\\.)?(?i:(?!\\w*(?:shell|bash|adb|ssh|cmd|command|terminal|build|git)\\w*tool)(?:\\w*_)?(?:cur|curs|cursor|c|con|conn|connection|db|database|session|sess|engine|tx|store|bus|ws|websocket|queue|game|bot|skills|agent|assistant|chain|llm|model|search|crew|tool)|\\w*(?:cursor|database|redis|search(?:run|results)?|assistant)(?:\\(.*\\))?)\\.\\w+\\(|.*(?i:runner)(?:\\(\\))?\\.invoke\\(",
+      "SHOWS": "(?:.*\\.)?_*(?:log|print|show|write|save|parse|format|assert|check|display|store|report|record|filter|expect|dump|create|handle|raise|dry|add|p)_\\w*\\("
+    },
+    "pattern": [
+      "(?!<OWN_RULES>|<SHOWS>)(?:.*\\.)?<BY_NAME>\\((?!\\w+=)(?:.*\\))",
+      "(?!<OWN_RULES>|<SHOWS>)(?:.*\\.)?<BY_NAME>\\((?i:cmd|command)=.*\\)",
+      "(?!<OWN_RULES>|<SHOWS>|<NO_SHELL>)(?:.*\\.)?(?:\\w*_)?(?!launch)<RUNS>(?:_\\w+)?\\((?:\\w+=)?<ITS_NAME>\\)",
+      "(?:new )?(?:fabric|invoke)\\.(?:\\w+\\.)*(?:run|sudo|local)\\(.*\\)",
+      "new asyncssh\\.connect\\.(?:run|create_process)\\(.*\\)",
+      "(?:.*\\.)?(?:exec_run|exec_create|create_container|containers\\.(?:run|create)|stream)\\(.*\\)",
+      "__salt__\\['cmd\\.\\w+'\\]\\(.*\\)"
+    ],
+    "pattern_not": [
+      "^\\s*(?i:select|with\\s+(?:recursive\\s+)?\\w+\\s*(?:\\([^)]*\\)\\s*)?as\\b|(?:insert|replace)\\s+(?:(?:or\\s+\\w+|ignore|\\w+_priority|delayed)\\s+)*into|update\\s+(?:or\\s+\\w+\\s+)?\\S+\\s+set|delete\\s+from|merge\\s+into|pragma|vacuum|analyze|explain|grant|revoke|copy\\s+\\S+\\s+(?:from|to)|show\\s+(?:full\\s+)?(?:tables|databases|schemas|columns|index\\w*)|attach\\s+database|lock\\s+tables?|truncate|set\\s+(?!-)|use\\s|call\\s+[\\w.?]+\\s*\\(|refresh\\s|reindex\\b|comment\\s+on\\b|(?:un)?listen\\s|notify\\s|(?:create|alter|drop)\\s+(?:(?:or|replace|temp(?:orary)?|unique|virtual|materialized|external|if|not|exists)\\s+)*(?:table|index|database|user|schema|view|role|trigger|function|extension|sequence|type))\\b",
+      "^(?=.*\\w)\\S+$"
+    ],
+    "find_var": "",
+    "pattern_file": "(?i:ssh|shell|bash|cmd|command|adb|sudo|remote|_cli|cli\\\\?_|cliq|fabric|invoke|container|stream)|sh(?:Run|Exec)|\\bexec\\\\?_|__salt__",
+    "remediation": [],
+    "only_joined": true
+  },
+  {
+    "id": "COMMAND-TEXT-002",
+    "description": "Command put together as text with a value in it, for a function that runs commands (command injection): give the function a list, or quote the value with shlex.quote()",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-078"
+    ],
+    "scan": "calls",
+    "notes": {
+      "PROGRAMS": "names of programs that are no other words",
+      "WORDS": "... and those that are: they need an option, as `find / -name`"
+    },
+    "terms": {
+      "PROGRAMS": "(?:sudo|rm|cp|mv|ln|ls|cat|cd|du|df|tar|zip|unzip|gzip|gunzip|gpg|chmod|chown|chgrp|mkdir|grep|sed|awk|pkill|killall|umount|useradd|userdel|usermod|chpasswd|crontab|iptables|ufw|ifconfig|ping|nslookup|traceroute|nmap|curl|wget|ssh|scp|rsync|sftp|git|svn|docker|docker-compose|podman|kubectl|helm|terraform|ansible(?:-playbook)?|virsh|systemctl|journalctl|supervisorctl|apt|apt-get|yum|dnf|apk|dpkg|rpm|brew|pip3?|npm|npx|yarn|pnpm|gcc|mvn|python[\\d.]*|perl|bash|sh|zsh|ffmpeg|ffprobe|mogrify|pandoc|pdftotext|wkhtmltopdf|mysqldump|psql|pg_dump|pg_restore|mongodump|sqlite3|gcloud|gsutil|openssl|certbot|dumpsys|screencap|logcat|taskkill|xcopy|Restart-Service|Remove-Item)",
+      "WORDS": "(?:find|echo|tail|head|kill|mount|passwd|ip|dig|service|make|cmake|go|cargo|java|node|ruby|php|cmd|powershell|convert|mysql|aws|az|nginx|pm|am|input|monkey|net|touch|vagrant)"
+    },
+    "pattern": [
+      "(?!<OWN_RULES>|<SHOWS>|<NO_SHELL>|(?:.*\\.)?<BY_NAME>\\()(?:.*\\.)?(?:\\w*_)?(?:run|exec(?:ute)?|call|sudo|local|popen|system|cmd|ssh|sh|bash|shell|powershell)(?:_\\w+)?\\((?!(?:\\w+=)?<ITS_NAME>\\)).*\\)",
+      "(?!<OWN_RULES>|(?:.*\\.)?<BY_NAME>\\()(?:.*\\.)?(?:run|exec)[A-Z]\\w*\\((?!(?:\\w+=)?<ITS_NAME>\\)).*\\)"
+    ],
+    "pattern_text": "^\\s*(?:(?:/[\\w.-]+)+/|\\?\\s+|[A-Z_]+=\\S+\\s+)?(?:<PROGRAMS>\\s|<WORDS>\\s(?=.*\\s-{1,2}\\w))",
+    "pattern_not": [],
+    "find_var": "",
+    "remediation": [],
+    "only_joined": true
   }
 ]

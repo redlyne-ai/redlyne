@@ -21,7 +21,7 @@ vsc-extension-quickstart.md
 .vscode-test.mjs
 README-DEV.md
 package-lock.json
-launch_tool/script_py/preprocessingcopy.py
+launch_tool/script_py/**
 images/R.png
 website/**
 tests/**
@@ -30,6 +30,9 @@ requirements-dev.txt
 DeVAIC-main/**
 Devaic-main/**
 dataset/**
+baselines/**
+test.py
+*.docx
 **/__pycache__/**
 .pytest_cache/**
 **/*.pyc

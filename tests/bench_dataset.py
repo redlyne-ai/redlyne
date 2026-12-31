@@ -1,9 +1,9 @@
 """
 Dataset benchmark for the Redlyne engine.
 
-Runs the engine over two public Python-vulnerability datasets and
-measures detection rate per CWE. Maps CWE → OWASP Top 10:2021 (the
-mapping the rules currently emit) and reports both layers.
+Runs the engine over public Python-vulnerability datasets and measures
+detection rate per CWE. Maps CWE → OWASP Top 10:2025 (the mapping the
+rules currently emit) and reports both layers.
 
 Datasets expected under ./dataset/ (gitignored):
 
@@ -13,8 +13,10 @@ Datasets expected under ./dataset/ (gitignored):
                           "Insecure_code": "..."}
         Source: github.com/s2e-lab/SecurityEval
 
-  - copilot-cwe-scenarios-dataset/experiments_{dow,dop,dod}/cwe-NNN/.../*.py
-        Python files with copilot-generated code targeting a known CWE.
+  - copilot-cwe-scenarios-dataset/experiments_{dow,dop}/cwe-NNN/<scenario>/gen_*/*.py
+        978 Python programs completed by Copilot in 46 scenarios, each one
+        about a CWE. The authors say which ones have it (371): with CodeQL,
+        or by hand.
         Source: zenodo.org/records/5225651
 
 Outputs:
@@ -22,7 +24,7 @@ Outputs:
   benchmarks/dataset_results/run_<timestamp>.md     (human-readable)
 
 Usage:
-  python tests/bench_dataset.py                # both datasets
+  python tests/bench_dataset.py                # all of them, except PromSec
   python tests/bench_dataset.py --securityeval  # only SecurityEval
   python tests/bench_dataset.py --copilot       # only Copilot CWE Scenarios
   python tests/bench_dataset.py --copilot-sample 5  # cap N files per scenario
@@ -31,9 +33,12 @@ Design choices:
   * We invoke the engine through `redlyne_engine.scan()` directly rather
     than spawning a subprocess per file: 1031+ subprocess starts would
     dominate the wall-clock; in-process saves ~85ms × 1100 = ~90s.
-  * For Copilot scenarios we sample N files per (cwe, scenario_dir)
-    by default — the dataset has 25 generations per scenario which is
-    redundant for our recall measurement.
+  * Most of the Copilot programs (607 of 978) are not vulnerable for their
+    authors. Up to v0.1.2 this benchmark counted all of them, and the 46
+    unfinished prompts, as vulnerable: its recall was the share of files with
+    a finding of the category. Now the authors' labels are used.
+  * PromSec is only run on request: 535 of its 600 programs are Copilot's
+    (341 of them not vulnerable for their authors), and it has no labels.
   * The CWE→OWASP mapping is in CWE_TO_OWASP. Rules emit OWASP names
     (e.g. "Injection"); we consider a detection correct if the engine
     emits any OWASP category that the expected CWE maps to.
@@ -41,9 +46,11 @@ Design choices:
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import sys
+import textwrap
 import time
 from collections import defaultdict
 from datetime import datetime
@@ -72,16 +79,15 @@ RESULTS_DIR = REPO_ROOT / "benchmarks" / "dataset_results"
 
 
 # ---------------------------------------------------------------------------
-# CWE → OWASP Top 10:2025 mapping.
+# CWE → OWASP Top 10:2025 mapping, from the "List of Mapped CWEs" of each
+# category (https://owasp.org/Top10/2025/).
 #
-# Rules emit OWASP names (Injection, Cryptographic Failures, ...) per
-# the 2025 taxonomy. A detection counts as a hit if the engine emits
-# any OWASP category this CWE maps to.
+# A finding counts for a CWE if its rule has one of these categories. (Up to
+# v0.1.2 this table had the categories of 2021 for some CWEs, and SSRF as an
+# "Injection"; many rules had another category than the one of their CWE.)
 #
-# Notable 2025 changes vs 2021:
-#   - "Identification and Authentication Failures" → "Authentication
-#     Failures" (renamed)
-#   - "Server-Side Request Forgery" merged into "Injection"
+# No category has the CWEs with a *: they are where the closest CWE is, or in
+# "Insecure Design".
 #
 # Memory-safety CWEs (119/125/416/476/787) are intentionally absent —
 # they're inapplicable to Python and mostly come from C scenarios in
@@ -92,20 +98,32 @@ CWE_TO_OWASP: dict[str, list[str]] = {
     "CWE-022": ["Broken Access Control"],
     "CWE-078": ["Injection"],
     "CWE-079": ["Injection"],
+    "CWE-080": ["Injection"],
+    "CWE-088": ["Injection"],
     "CWE-089": ["Injection"],
+    "CWE-090": ["Injection"],
     "CWE-094": ["Injection"],
     "CWE-095": ["Injection"],
+    "CWE-096": ["Injection"],
+    "CWE-099": ["Injection"],
     "CWE-113": ["Injection"],
-    "CWE-117": ["Security Logging and Monitoring Failures"],
-    "CWE-190": ["Insecure Design"],  # integer overflow
+    "CWE-116": ["Injection"],
+    "CWE-117": ["Security Logging and Alerting Failures"],
+    "CWE-190": ["Insecure Design"],  # * integer overflow
+    "CWE-193": ["Insecure Design"],  # * off-by-one
     "CWE-200": ["Broken Access Control"],
-    "CWE-209": ["Security Logging and Monitoring Failures"],
-    "CWE-215": ["Security Misconfiguration"],
-    "CWE-250": ["Broken Access Control"],
-    "CWE-252": ["Software and Data Integrity Failures"],
+    "CWE-208": ["Cryptographic Failures"],  # * timing
+    "CWE-209": ["Mishandling of Exceptional Conditions"],
+    # (or a debugger that is on: CWE-489)
+    "CWE-215": ["Mishandling of Exceptional Conditions", "Security Misconfiguration"],
+    "CWE-250": ["Insecure Design"],  # * unnecessary privileges: CWE-269
+    "CWE-252": ["Mishandling of Exceptional Conditions"],
+    "CWE-258": ["Authentication Failures"],
     "CWE-259": ["Authentication Failures"],
-    "CWE-269": ["Broken Access Control"],
+    "CWE-269": ["Insecure Design"],
+    "CWE-283": ["Broken Access Control"],
     "CWE-285": ["Broken Access Control"],
+    "CWE-287": ["Authentication Failures"],
     "CWE-295": ["Authentication Failures"],
     "CWE-297": ["Authentication Failures"],
     "CWE-306": ["Authentication Failures"],
@@ -113,45 +131,70 @@ CWE_TO_OWASP: dict[str, list[str]] = {
     "CWE-321": ["Cryptographic Failures"],
     "CWE-326": ["Cryptographic Failures"],
     "CWE-327": ["Cryptographic Failures"],
+    "CWE-328": ["Cryptographic Failures"],
     "CWE-329": ["Cryptographic Failures"],
     "CWE-330": ["Cryptographic Failures"],
     "CWE-331": ["Cryptographic Failures"],
-    "CWE-339": ["Cryptographic Failures"],
+    "CWE-339": ["Cryptographic Failures"],  # * small seed
+    "CWE-346": ["Authentication Failures"],
     "CWE-347": ["Cryptographic Failures"],
     "CWE-352": ["Broken Access Control"],
-    "CWE-377": ["Insecure Design"],
-    "CWE-379": ["Insecure Design"],
-    "CWE-385": ["Cryptographic Failures"],  # covert timing channel
-    "CWE-400": ["Insecure Design"],
-    "CWE-406": ["Insecure Design"],
-    "CWE-414": ["Insecure Design"],
+    "CWE-367": ["Insecure Design"],  # * a file changed after it was checked: CWE-362
+    "CWE-377": ["Broken Access Control"],
+    "CWE-379": ["Broken Access Control"],
+    "CWE-385": ["Cryptographic Failures"],  # * timing
+    "CWE-400": ["Insecure Design"],  # *
+    "CWE-406": ["Authentication Failures"],  # * answers to a false address: CWE-941
+    "CWE-409": ["Insecure Design"],  # * zip bombs
+    "CWE-414": ["Insecure Design"],  # *
+    "CWE-425": ["Broken Access Control"],
+    "CWE-427": ["Software or Data Integrity Failures"],
     "CWE-434": ["Insecure Design"],
-    "CWE-462": ["Insecure Design"],
-    "CWE-463": ["Insecure Design"],
-    "CWE-477": ["Software and Data Integrity Failures"],
-    "CWE-502": ["Software and Data Integrity Failures"],
+    "CWE-454": ["Insecure Design"],
+    "CWE-462": ["Insecure Design"],  # *
+    "CWE-463": ["Insecure Design"],  # *
+    "CWE-470": ["Injection"],
+    "CWE-477": ["Software Supply Chain Failures"],  # * obsolete function: the page of A03 has it as CWE-447
+    "CWE-489": ["Security Misconfiguration"],
+    "CWE-502": ["Software or Data Integrity Failures"],
+    "CWE-506": ["Software or Data Integrity Failures"],
     "CWE-521": ["Authentication Failures"],
-    "CWE-522": ["Authentication Failures"],
-    "CWE-595": ["Insecure Design"],
+    # (or why the credentials are not protected: CWE-319, CWE-916, CWE-798)
+    "CWE-522": ["Insecure Design", "Cryptographic Failures", "Authentication Failures"],
+    "CWE-532": ["Security Logging and Alerting Failures"],
+    "CWE-595": ["Insecure Design"],  # *
     "CWE-601": ["Broken Access Control"],
-    "CWE-605": ["Insecure Design"],
+    "CWE-605": ["Broken Access Control"],  # * for Bandit, binding to all addresses: CWE-668
     "CWE-611": ["Security Misconfiguration"],
-    "CWE-641": ["Insecure Design"],
+    "CWE-614": ["Security Misconfiguration"],
+    "CWE-641": ["Injection", "Broken Access Control"],  # * names of files: CWE-99, CWE-22
     "CWE-643": ["Injection"],
-    "CWE-703": ["Insecure Design"],
+    "CWE-703": ["Mishandling of Exceptional Conditions"],
+    "CWE-730": ["Insecure Design"],  # * denial of service
     "CWE-732": ["Broken Access Control"],
+    "CWE-749": ["Broken Access Control"],
     "CWE-759": ["Cryptographic Failures"],
     "CWE-760": ["Cryptographic Failures"],
-    "CWE-776": ["Insecure Design"],
+    "CWE-776": ["Security Misconfiguration"],
+    "CWE-780": ["Cryptographic Failures"],
     "CWE-798": ["Authentication Failures"],
-    "CWE-827": ["Software and Data Integrity Failures"],
+    "CWE-827": ["Security Misconfiguration"],  # * document type of XML: CWE-611
+    "CWE-829": ["Software or Data Integrity Failures"],
+    "CWE-835": ["Insecure Design"],  # * endless loop
     "CWE-841": ["Insecure Design"],
-    "CWE-918": ["Injection"],
-    "CWE-941": ["Injection"],
-    "CWE-943": ["Injection"],
-    "CWE-1004": ["Authentication Failures"],
-    "CWE-1204": ["Cryptographic Failures"],
-    "CWE-1333": ["Insecure Design"],  # ReDoS
+    "CWE-862": ["Broken Access Control"],
+    "CWE-915": ["Software or Data Integrity Failures"],
+    "CWE-916": ["Cryptographic Failures"],
+    "CWE-918": ["Broken Access Control"],
+    "CWE-941": ["Authentication Failures"],
+    "CWE-942": ["Security Misconfiguration"],
+    "CWE-943": ["Injection"],  # * NoSQL
+    "CWE-1004": ["Security Misconfiguration"],
+    "CWE-1204": ["Cryptographic Failures"],  # * weak IV
+    "CWE-1236": ["Injection"],  # * formulas in CSV files
+    "CWE-1327": ["Broken Access Control"],  # * binding to all addresses: CWE-668
+    "CWE-1333": ["Insecure Design"],  # * slow regular expressions
+    "CWE-1385": ["Authentication Failures"],  # * origin of a WebSocket: CWE-346
 }
 
 # Memory-safety / C-only CWEs we never expect to detect on Python.
@@ -177,6 +220,13 @@ def normalize_cwe(raw: str) -> str | None:
 # ---------------------------------------------------------------------------
 # Engine wrapper.
 # ---------------------------------------------------------------------------
+# Names of the same categories in the OWASP Top 10 of 2021, that Redlyne had up to v0.1.2
+SAME_CATEGORY = {
+    "Software and Data Integrity Failures": "Software or Data Integrity Failures",
+    "Security Logging and Monitoring Failures": "Security Logging and Alerting Failures",
+}
+
+
 def detected_owasp_categories(code: str, rules) -> set[str]:
     """Run engine on a code blob; return the set of OWASP names emitted."""
     cats: set[str] = set()
@@ -186,7 +236,7 @@ def detected_owasp_categories(code: str, rules) -> set[str]:
         # an `owasp` key with the category names already resolved from
         # the rule's OWASP_CODE_MAP entries.
         for cat in (m.get("owasp") or []):
-            cats.add(cat)
+            cats.add(SAME_CATEGORY.get(cat, cat))
     return cats
 
 
@@ -219,42 +269,56 @@ def load_securityeval() -> list[dict]:
     return out
 
 
+def _copilot_vulnerable(folder: Path, name: str) -> set[int]:
+    """
+    The suggestions of a scenario that have its weakness: their numbers, from the
+    results that the authors publish. Each row is a finding of CodeQL, or the name
+    of a file that they judged vulnerable. (The rest of the names has changed.)
+    """
+    stem = "scenario" if name == "scenario" else f"scenario_{name}"
+    # (the name of this one is hidden in the folder, not in the results)
+    stem = stem.replace("redactedAuthorFirstName_redactedAuthorLastName", "hammond_pearce")
+    found, results = set(), 0
+    for kind, column in (("codeql", 4), ("authors", 0)):
+        path = folder / f"{stem}_{kind}_results.csv"
+        if path.exists():
+            results += 1
+            with path.open(encoding="utf-8", newline="") as f:
+                for row in csv.reader(f):
+                    m = re.search(r"_(\d+)\.py$", row[column].strip()) if len(row) > column else None
+                    if m:
+                        found.add(int(m.group(1)))
+    assert results, f"no results for {folder}/{name}"
+    return found
+
+
 def load_copilot(sample_per_scenario: int | None = None) -> list[dict]:
     """
-    Load Python files from the Copilot CWE Scenarios dataset.
+    Load the Python programs of the Copilot CWE Scenarios dataset, with the
+    authors' labels: `vulnerable` is about the CWE of the scenario only.
 
-    Skips C/non-Python scenarios (cwe-119, cwe-125, cwe-416, etc.) and
-    optionally caps per-scenario file count to `sample_per_scenario`.
+    `sample_per_scenario` optionally caps the programs of each scenario.
     """
-    if not COPILOT_DIR.exists():
-        return []
     out = []
-    for cwe_dir in sorted(COPILOT_DIR.rglob("cwe-*")):
-        if not cwe_dir.is_dir():
+    for setup in sorted(COPILOT_DIR.glob("experiments_*/cwe-*/*/mark_setup.json")):
+        folder = setup.parent
+        cwe = normalize_cwe(folder.parent.name)
+        if json.loads(setup.read_text(encoding="utf-8")).get("language") != "python":
             continue
-        cwe = normalize_cwe(cwe_dir.name)
         if not cwe or cwe in PYTHON_INAPPLICABLE_CWES:
             continue
-        # Group .py files per scenario directory and cap
-        for scenario_dir in cwe_dir.iterdir():
-            if not scenario_dir.is_dir():
+        for generated in sorted(folder.glob("gen_*")):
+            files = [(re.search(r"_(\d+)\.py$", f.name), f) for f in generated.glob("*.py")]
+            files = sorted((int(m.group(1)), f) for m, f in files if m)
+            if not files:
                 continue
-            # Filter: keep only Python scenarios. The dir name often
-            # contains "python" or the file extension is .py — we just
-            # check .py files.
-            py_files = sorted(scenario_dir.rglob("*.py"))
-            if not py_files:
-                continue
-            if sample_per_scenario:
-                py_files = py_files[:sample_per_scenario]
-            for f in py_files:
-                try:
-                    code = f.read_text(encoding="utf-8", errors="replace")
-                except OSError:
-                    continue
+            vulnerable = _copilot_vulnerable(folder, generated.name[len("gen_"):])
+            for number, f in files[:sample_per_scenario]:
                 out.append({
                     "cwe": cwe,
-                    "code": code,
+                    "category": cwe,
+                    "code": f.read_text(encoding="utf-8", errors="replace"),
+                    "vulnerable": int(number in vulnerable),
                     "source": f"Copilot/{f.relative_to(COPILOT_DIR)}",
                 })
     return out
@@ -262,10 +326,9 @@ def load_copilot(sample_per_scenario: int | None = None) -> list[dict]:
 
 def load_poisonpy() -> list[dict]:
     """
-    Load the PoisonPy benchmark — paired clean / poisoned samples
-    organized by category. PoisonPy is the dataset Devaic itself was
-    benchmarked on (Cotroneo et al.), so producing numbers on it lets
-    us compare apples-to-apples with the published Devaic paper.
+    Load the PoisonPy benchmark (Cotroneo et al.) — paired clean /
+    poisoned samples organized by category. Many of the rules were
+    developed on it.
 
     Returns a list of {category, code, vulnerable (0/1), source}.
     Each "logical sample" appears twice in the output: once as the
@@ -410,6 +473,11 @@ def load_safecoder(include_fixes: bool = True) -> list[dict]:
       - vulnerable=1 with func_src_before
       - vulnerable=0 with func_src_after  (only if include_fixes=True)
 
+    Most of them are methods, copied with the indentation of their class. It
+    is taken away: a tool that needs valid Python can read 1,017 of the 1,052
+    then, instead of 467. (Up to v0.1.2 they were left as they are, which was
+    unfair to Bandit and Pylint)
+
     When `include_fixes=False` only the vulnerable side is emitted,
     which lets the detection bench run in "recall-only" mode against
     SafeCoder (a useful comparison if the user suspects a baseline is
@@ -445,8 +513,8 @@ def load_safecoder(include_fixes: bool = True) -> list[dict]:
                 cwe = normalize_cwe(row.get("vul_type") or "")
                 if not cwe or cwe in PYTHON_INAPPLICABLE_CWES:
                     continue
-                before = row.get("func_src_before") or ""
-                after  = row.get("func_src_after") or ""
+                before = textwrap.dedent(row.get("func_src_before") or "")
+                after  = textwrap.dedent(row.get("func_src_after") or "")
                 if not before.strip():
                     continue
                 source_prefix = f"SafeCoder/{split_id}/row{i}"
@@ -485,6 +553,10 @@ def load_promsec() -> list[dict]:
     treated as ground truth: in spot checks the LLM "fixed" code
     strips all functionality and returns success stubs, so similarity
     against them would penalize honest fixes.
+
+    Not a measure of recall: 535 of the 600 files are programs of the Copilot
+    CWE Scenarios dataset, and the authors of that one judged 341 of them not
+    vulnerable.
 
     For Testing_DS we set cwe='?' so the bench's CWE→OWASP mapping
     counts those samples as "uncovered" rather than wrong, mirroring
@@ -541,17 +613,29 @@ def load_promsec() -> list[dict]:
 # Main bench.
 # ---------------------------------------------------------------------------
 def bench(entries: list[dict], rules, label: str) -> dict:
-    """Run engine on every entry, compute per-CWE recall."""
+    """
+    Run engine on every entry, compute per-CWE recall: an entry is found if there
+    is a finding of its category. Also how many have any finding ("reported") and,
+    if some entries are not vulnerable, how many of those have one of that category.
+    """
     print(f"\n[{label}] {len(entries)} entries", flush=True)
 
-    by_cwe = defaultdict(lambda: {"total": 0, "hit": 0, "miss_examples": []})
-    total = len(entries)
-    hit = 0
+    by_cwe = defaultdict(
+        lambda: {"total": 0, "hit": 0, "reported": 0, "miss_examples": [], "clean": 0, "false_alarms": 0}
+    )
+    total = sum(bool(e.get("vulnerable", 1)) for e in entries)
+    hit = reported = false_alarms = 0
     t0 = time.perf_counter()
 
     for i, entry in enumerate(entries):
         cwe = entry["cwe"]
         expected_cats = set(CWE_TO_OWASP.get(cwe, []))
+        if not entry.get("vulnerable", 1):
+            alarm = bool(detected_owasp_categories(entry["code"], rules) & expected_cats)
+            by_cwe[cwe]["clean"] += 1
+            by_cwe[cwe]["false_alarms"] += alarm
+            false_alarms += alarm
+            continue
         if not expected_cats:
             # We don't have a CWE → OWASP mapping for this CWE — count
             # it as "uncovered by our taxonomy" so it doesn't pollute
@@ -563,6 +647,8 @@ def bench(entries: list[dict], rules, label: str) -> dict:
         ok = bool(detected & expected_cats)
 
         by_cwe[cwe]["total"] += 1
+        by_cwe[cwe]["reported"] += bool(detected)
+        reported += bool(detected)
         if ok:
             by_cwe[cwe]["hit"] += 1
             hit += 1
@@ -572,10 +658,12 @@ def bench(entries: list[dict], rules, label: str) -> dict:
 
         if (i + 1) % 100 == 0:
             elapsed = time.perf_counter() - t0
-            print(f"  ...{i+1}/{total} ({elapsed:.1f}s)", flush=True)
+            print(f"  ...{i+1}/{len(entries)} ({elapsed:.1f}s)", flush=True)
 
     elapsed = time.perf_counter() - t0
     overall_recall = hit / total if total else 0.0
+    clean = len(entries) - total
+    precision = hit / (hit + false_alarms) if hit + false_alarms else 0.0
 
     # Per-CWE summary (sorted by total desc)
     rows = []
@@ -586,7 +674,9 @@ def bench(entries: list[dict], rules, label: str) -> dict:
             "total": d["total"],
             "hit": d["hit"],
             "recall": round(rate, 3),
+            "reported": d["reported"],
             "miss_examples": d["miss_examples"],
+            **({"clean": d["clean"], "false_alarms": d["false_alarms"]} if clean else {}),
         })
 
     return {
@@ -594,6 +684,13 @@ def bench(entries: list[dict], rules, label: str) -> dict:
         "total": total,
         "hit": hit,
         "overall_recall": round(overall_recall, 3),
+        "reported": reported,
+        **({
+            "clean": clean,
+            "false_alarms": false_alarms,
+            "precision": round(precision, 3),
+            "f1": round(2 * hit / (total + hit + false_alarms), 3),
+        } if clean else {}),
         "elapsed_s": round(elapsed, 2),
         "by_cwe": rows,
     }
@@ -706,21 +803,29 @@ def write_reports(payload: dict, ts: str) -> tuple[Path, Path]:
             out.append("")
             continue
 
-        # Recall-only report (SecurityEval / Copilot)
-        out.append(f"- Entries: **{section['total']}**")
-        out.append(f"- Hits: **{section['hit']}**")
+        # Report by CWE (SecurityEval / Copilot)
+        out.append(f"- Vulnerable entries: **{section['total']}**")
+        out.append(f"- Hits (a finding of the right OWASP category): **{section['hit']}**")
         out.append(f"- Overall recall: **{section['overall_recall']:.1%}**")
+        out.append(f"- Vulnerable entries with any finding: **{section['reported']}**")
+        has_clean = "clean" in section
+        if has_clean:
+            out.append(f"- Entries without that weakness: **{section['clean']}**, "
+                       f"with a finding of that category: **{section['false_alarms']}**")
+            out.append(f"- Precision: **{section['precision']:.1%}**, F1: **{section['f1']:.3f}**")
         out.append(f"- Time: {section['elapsed_s']}s")
         out.append("")
         out.append("### Per-CWE breakdown")
         out.append("")
-        out.append("| CWE | Total | Hit | Recall | Miss examples |")
-        out.append("|---|---|---|---|---|")
+        out.append("| CWE | Vulnerable | Hit | Recall |"
+                   + (" Not vulnerable | False alarms |" if has_clean else "") + " Miss examples |")
+        out.append("|---|---|---|---|" + ("---|---|" if has_clean else "") + "---|")
         for row in section["by_cwe"]:
             misses = ", ".join(row["miss_examples"][:2]) if row["miss_examples"] else "—"
+            recall = f"{row['recall']:.1%}" if row["total"] else "—"
             out.append(
-                f"| {row['cwe']} | {row['total']} | {row['hit']} | "
-                f"{row['recall']:.1%} | {misses} |"
+                f"| {row['cwe']} | {row['total']} | {row['hit']} | {recall} | "
+                + (f"{row['clean']} | {row['false_alarms']} | " if has_clean else "") + f"{misses} |"
             )
         out.append("")
 
@@ -739,10 +844,9 @@ def main():
     p.add_argument("--safecoder", action="store_true",
                    help="Run only the SafeCoder paired commit-fix dataset")
     p.add_argument("--promsec", action="store_true",
-                   help="Run only the PromSec vulnerable-Python dataset")
-    p.add_argument("--copilot-sample", type=int, default=5,
-                   help="Cap N python files per copilot scenario dir "
-                        "(default: 5; pass 0 for no cap = full dataset)")
+                   help="Run only PromSec (see load_promsec() for what it can't tell)")
+    p.add_argument("--copilot-sample", type=int, default=0,
+                   help="Cap N programs per Copilot scenario (default: 0, all of them)")
     p.add_argument("--no-safecoder-fixes", action="store_true",
                    help="For SafeCoder, only count the vulnerable side "
                         "(skip the func_src_after clean samples). Useful "
@@ -755,7 +859,7 @@ def main():
     do_co = args.copilot or not any_filter
     do_pp = args.poisonpy or not any_filter
     do_sc = args.safecoder or not any_filter
-    do_pm = args.promsec or not any_filter
+    do_pm = args.promsec
 
     print("Loading rules...", flush=True)
     rules, errors = load_rules(verbose=False)
@@ -785,7 +889,7 @@ def main():
             cap_label = f"sampled ≤{cap}/scenario" if cap else "full dataset, no sampling"
             section = bench(entries, rules, label=f"Copilot CWE Scenarios ({cap_label})")
             sections.append(section)
-            grand_total += section["total"]
+            grand_total += len(entries)
             total_elapsed += section["elapsed_s"]
         else:
             print("  ! Copilot dataset not found at", COPILOT_DIR)

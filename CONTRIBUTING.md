@@ -20,9 +20,9 @@ If you're not sure where to start, browse issues tagged [`good first issue`](htt
 
 ### Prerequisites
 
-- **Windows 10/11** with [WSL2](https://learn.microsoft.com/windows/wsl/install) (Linux/macOS support is in progress)
-- Inside WSL: Python 3.8+, `jq`, `bash`
-- [Node.js](https://nodejs.org/) 18+ on the host
+- **Windows, macOS or Linux**
+- Python 3.10+, with `pip install -r requirements-dev.txt` for the tests
+- [Node.js](https://nodejs.org/) 18+
 - [VS Code](https://code.visualstudio.com/) 1.89+
 - [`@vscode/vsce`](https://github.com/microsoft/vscode-vsce) for packaging: `npm install -g @vscode/vsce`
 
@@ -51,10 +51,10 @@ Console logs from the extension appear in the original VS Code's `Debug Console`
 vsce package
 ```
 
-This produces `redlyne-x.y.z.vsix` in the project root. Install it locally with:
+This produces `redlyne-ai-x.y.z.vsix` in the project root. Install it locally with:
 
 ```bash
-code --install-extension redlyne-x.y.z.vsix
+code --install-extension redlyne-ai-x.y.z.vsix
 ```
 
 ### Project structure
@@ -64,13 +64,16 @@ extension.js                # entry point, command registration, activation hook
 src/                        # JavaScript: command handlers, remediation flow
   RunPatchitpyFromText.js   #   wraps user selection, prepares the temp file
   execPatchitpy.js          #   spawns the Python engine and parses its JSON output
+  Diagnostics.js            #   marks the findings on their lines (Problems panel)
   Remediation.js            #   applies the fix to the buffer (atomic WorkspaceEdit)
-  utilities/                #   small helpers
 launch_tool/                # Python rule engine
+  redlyne.py                #   starts the engine on one file
   redlyne_engine.py         #   detection + remediation engine, single file
-  rules/                    #   Devaic v2.0 schema rules + Redlyne extensions (459 rules)
+  rules/                    #   Devaic v2.0 schema rules + Redlyne extensions (162 rules)
 tests/                      # parity tests + fixtures + bench harness
-  bench_dataset.py          #   recall/precision benchmark on 3 datasets
+  bench_dataset.py          #   recall/precision benchmark on 4 datasets
+  bench_baselines.py        #   the same datasets with Bandit, Semgrep and Pylint
+  bench_remediation.py      #   how many findings the patches remove
   bench_patching.py         #   patch syntax + regression safety benchmark
 benchmarks/                 # baseline snapshots (committed) + run results (gitignored)
 scripts/preflight.sh        # local pre-vsce-package sanity check
@@ -82,7 +85,7 @@ images/icon.png             # marketplace icon
 1. **Open an issue first** for non-trivial changes so we can align before you spend time
 2. **Fork** the repository and create a branch from `main` (e.g., `fix/wsl-path-spaces`, `feat/rule-jwt-none-alg`)
 3. **Write code** with the existing style as a reference
-4. **Test** locally before opening the PR — run `bash scripts/preflight.sh` (Python 3.10+ required, no other dependency)
+4. **Test** locally before opening the PR — run `bash scripts/preflight.sh` (Python 3.10+ with pytest, and Node.js 18+)
 5. **Open a Pull Request** with a clear title, a summary of the change, and a screenshot or short description of the user-visible behavior if applicable
 6. Be ready to iterate on review feedback
 
@@ -98,7 +101,7 @@ Each commit must be signed off using the [Developer Certificate of Origin](https
 git commit -s -m "feat: detect unsafe yaml.load"
 ```
 
-This appends a `Signed-off-by:` line. By signing off you agree to the DCO.
+This appends a `Signed-off-by:` line. By signing off you agree to the DCO and to [License of Your Contributions](#license-of-your-contributions) below. Where the DCO says "the open source license indicated in the file", read the license described there.
 
 ## Submitting a New Detection Rule
 
@@ -106,15 +109,22 @@ Rules are the most welcome contribution category. A good rule submission include
 
 - The vulnerability pattern (regex or AST shape) and where it appears in real-world AI-generated code
 - A short example of vulnerable code
-- The proposed remediation (replacement code)
-- Edge cases that should NOT trigger the rule (false-positive guard)
-- A reference to a CWE / CVE / OWASP entry where applicable
+- The proposed remediation (replacement code), with a snippet in `tests/test_patches.py` that runs the patched code
+- An example in `tests/fixtures/rules.txt`, with `#!` at the end of the lines to report
+- Edge cases that should NOT trigger the rule (false-positive guard), in the same example without `#!`. A rule must point at something that can be wrong: a function that is right by itself needs no rule
+- If the rule is about a function that does harm only with some values: `"calls": ["os.system"]`, so that calls with what is written in the code, or was checked, are not reported
+- If it is about a value that comes from outside: `"scan": "uses"`, so that `print(name)` or `if name in NAMES` are not reported
+- If it is about what a function gets, whatever the function is called in the file: `"scan": "calls"`, such as `new paramiko.SSHClient.exec_command\\(.*\\)`, and `pattern_text` for what must be in the text
+- If only the structure of the code tells what is wrong, such as a loop that never ends: `"scan": "code"`, no `pattern`, and `"check"` with the name of a function in `_CHECKS_OF_CODE`, at the end of `redlyne_engine.py`. If it only tells that a match is right: `"unless"`
+- What begins in a string is only text: a rule doesn't find `AES.MODE_ECB` in `"never use AES.MODE_ECB"`. If the text is what it looks for, such as `localhost`: `"in_strings": ["pattern"]`, or `["pattern_not"]`
+- If it depends on more than one line, or on how a string is built: a rule with `"scan": "statements"` (see the docstring of `redlyne_engine.py`, and `SQL-VALUE-IN-QUERY-001` in `rules/sql.json`), with safe and unsafe snippets like those in `tests/test_sql_detection.py`
+- The weakness: its CWE in `"cwe"`, and in `"vulnerabilities"` the category that OWASP gives to it (`CWE_TO_OWASP` in `tests/bench_dataset.py` has them). Add the rule to the line of that CWE in [COVERAGE.md](COVERAGE.md), too
 
 Open a [discussion](https://github.com/redlyne-ai/redlyne/discussions) first so we can decide on the rule format together — the rule schema is still evolving.
 
 ## License of Your Contributions
 
-By contributing source code to Redlyne, you agree that your contributions will be licensed under the **Apache License 2.0** (the same license as the project). By contributing detection rules or datasets, you agree they will be licensed under **CC BY-NC-SA 4.0**, consistent with the rest of the bundled rule set.
+By contributing to Redlyne (code, rules, tests or documentation) you agree that your contribution is under the **Functional Source License** (FSL-1.1-ALv2), the license of the project, and that the maintainers of Redlyne, and any person or company they pass the project to, may also license it under other terms, for example to a company that needs a commercial license. This permission is worldwide, permanent and free of charge. You keep the copyright on what you write.
 
 See [LICENSE.md](LICENSE.md) for the full text.
 
@@ -122,4 +132,4 @@ See [LICENSE.md](LICENSE.md) for the full text.
 
 - **Bugs / feature requests**: [GitHub Issues](https://github.com/redlyne-ai/redlyne/issues)
 - **Questions / ideas / showcase**: [GitHub Discussions](https://github.com/redlyne-ai/redlyne/discussions)
-- **Commercial / partnership / press**: [redlyne.io](https://redlyne.io)
+- **Commercial license / partnership / press**: [info@redlyne.io](mailto:info@redlyne.io)

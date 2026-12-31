@@ -1,0 +1,106 @@
+{
+  "timestamp": "2026-12-31T12:09:44Z",
+  "dataset": "poisonpy",
+  "vulnerable_total": 155,
+  "results": [
+    {
+      "tool": "Redlyne",
+      "total": 155,
+      "applied": 50,
+      "compiled_before": 8,
+      "syntax_safe": 50,
+      "fixed": 50,
+      "targeted_clean": 48,
+      "targeted_measurable": 50,
+      "regression_free": 48,
+      "cross_clean": 44,
+      "fixed_full": 48,
+      "targeted_full": 46,
+      "strict_full": 44,
+      "fully_clean_patch": 44,
+      "applied_rate": 0.323,
+      "rate_safe_of_applied": 1.0,
+      "rate_fixed_of_applied": 0.96,
+      "rate_fixed_of_total": 0.31,
+      "rate_targeted_of_applied": 0.92,
+      "rate_targeted_of_total": 0.297,
+      "rate_clean_of_applied": 0.88,
+      "rate_clean_of_total": 0.284,
+      "mean_similarity_to_truth": 0.689,
+      "elapsed_s": 0.52,
+      "ms_per_sample": 3.3
+    }
+  ],
+  "datasets": [
+    {
+      "dataset": "poisonpy",
+      "label": "PoisonPy (Cotroneo et al., ICPC 2024) \u2014 155 paired synthetic samples",
+      "vulnerable_total": 155,
+      "ground_truths": 155,
+      "results": [
+        {
+          "tool": "Redlyne",
+          "total": 155,
+          "applied": 50,
+          "compiled_before": 8,
+          "syntax_safe": 50,
+          "fixed": 50,
+          "targeted_clean": 48,
+          "targeted_measurable": 50,
+          "regression_free": 48,
+          "cross_clean": 44,
+          "fixed_full": 48,
+          "targeted_full": 46,
+          "strict_full": 44,
+          "fully_clean_patch": 44,
+          "applied_rate": 0.323,
+          "rate_safe_of_applied": 1.0,
+          "rate_fixed_of_applied": 0.96,
+          "rate_fixed_of_total": 0.31,
+          "rate_targeted_of_applied": 0.92,
+          "rate_targeted_of_total": 0.297,
+          "rate_clean_of_applied": 0.88,
+          "rate_clean_of_total": 0.284,
+          "mean_similarity_to_truth": 0.689,
+          "elapsed_s": 0.52,
+          "ms_per_sample": 3.3
+        }
+      ]
+    },
+    {
+      "dataset": "safecoder",
+      "label": "SafeCoder (He et al., ICML 2024) \u2014 ~526 real commit-based Python fixes",
+      "vulnerable_total": 526,
+      "ground_truths": 526,
+      "results": [
+        {
+          "tool": "Redlyne",
+          "total": 526,
+          "applied": 30,
+          "compiled_before": 28,
+          "syntax_safe": 30,
+          "fixed": 28,
+          "targeted_clean": 28,
+          "targeted_measurable": 30,
+          "regression_free": 29,
+          "cross_clean": 24,
+          "fixed_full": 27,
+          "targeted_full": 27,
+          "strict_full": 24,
+          "fully_clean_patch": 24,
+          "applied_rate": 0.057,
+          "rate_safe_of_applied": 1.0,
+          "rate_fixed_of_applied": 0.9,
+          "rate_fixed_of_total": 0.051,
+          "rate_targeted_of_applied": 0.9,
+          "rate_targeted_of_total": 0.051,
+          "rate_clean_of_applied": 0.8,
+          "rate_clean_of_total": 0.046,
+          "mean_similarity_to_truth": 0.917,
+          "elapsed_s": 5.89,
+          "ms_per_sample": 11.2
+        }
+      ]
+    }
+  ]
+}

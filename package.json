@@ -2,9 +2,9 @@
   "name": "redlyne-ai",
   "displayName": "Redlyne AI",
   "description": "Detect and patch vulnerabilities in AI-generated Python code (Windows, macOS, Linux)",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "publisher": "redlyne",
-  "license": "Apache-2.0",
+  "license": "FSL-1.1-ALv2",
   "icon": "images/icon.png",
   "repository": {
     "type": "git",
@@ -38,12 +38,16 @@
     "onCommand:redlyne.runAnalysis"
   ],
   "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "contributes": {
     "commands": [
       {
         "command": "redlyne.runAnalysis",
-        "title": "Redlyne: Run Analysis",
-        "category": "Redlyne"
+        "title": "Redlyne: Run Analysis"
       }
     ],
     "menus": {

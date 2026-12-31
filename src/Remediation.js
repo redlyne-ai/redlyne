@@ -1,56 +1,4 @@
 const vscode = require('vscode');
-const replaceQuotes = require('./utilities/replaceQuotes');
-
-
-/**
- * Decode the inline-encoded `remediated_code` field from the engine.
- *
- * The engine emits code with `\n ` as a literal separator (not real
- * newlines) for compatibility with the legacy bash output format. We
- * convert that back into multi-line text and trim a few quirks that
- * crept in during the bash era (leading newline, trailing space).
- */
-function decodeInlineCode(s) {
-    if (typeof s !== 'string' || !s) return '';
-    let out = s.split('\\n ').join('\n').replace(/^\n/, '');
-    if (out.endsWith(' ')) out = out.replace(/ +$/, '');
-    return replaceQuotes(out);
-}
-
-
-/**
- * Compute which import lines to actually insert at the top of the file:
- * skip any import that is already present in the active document or
- * already part of the remediated snippet.
- *
- * The check matches the import statement *as a real Python statement*,
- * i.e. anchored at start-of-line (with optional leading whitespace) —
- * not as a bare substring. Otherwise comments like
- *     # expected: ast.literal_eval + import ast
- * would suppress the insertion of a real `import ast`.
- */
-function escapeRegExp(s) {
-    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function alreadyImported(text, imp) {
-    // Match `imp` only at the start of a line (modulo leading whitespace).
-    // The `m` flag makes ^ match each line start, not just the doc start.
-    const re = new RegExp('^[ \\t]*' + escapeRegExp(imp) + '(?:\\s|$)', 'm');
-    return re.test(text);
-}
-
-function importsToPrepend(imports, remediatedCode, editor) {
-    const text = editor.document.getText();
-    let out = '';
-    for (const imp of imports || []) {
-        if (!imp) continue;
-        if (alreadyImported(text, imp)) continue;
-        if (alreadyImported(remediatedCode, imp)) continue;
-        out += `${imp}\n`;
-    }
-    return out;
-}
 
 
 /**
@@ -60,8 +8,12 @@ function importsToPrepend(imports, remediatedCode, editor) {
  * Replaces the legacy bash workflow that wrote intermediate files into
  * a results_codeFrom_<name> directory — we now consume the JSON output
  * directly, which is faster and works on any OS that has Python.
+ *
+ * `range` holds the lines that were analysed, `version` the version of the
+ * document they come from. `show` marks findings in the editor, instead of
+ * those that it has marked before (see src/Diagnostics.js).
  */
-function remediate(result, editor, selection) {
+function remediate(result, document, range, version, show) {
     if (!result || result.status === 'safe') {
         vscode.window.showInformationMessage('🔴 [Redlyne]: No vulnerabilities found');
         return;
@@ -71,13 +23,21 @@ function remediate(result, editor, selection) {
         return;
     }
 
+    // The findings and the patch are for the text that was analysed. On any
+    // other text they would be about the wrong lines.
+    const hasChanged = () => document.isClosed || document.version !== version;
+    if (hasChanged()) {
+        vscode.window.showWarningMessage(
+            '🔴 [Redlyne]: The file has changed during the analysis — the lines with a problem are not marked. Please run it again.'
+        );
+    } else {
+        show(result.findings || []);
+    }
+
     const vulnList = (result.vulnerabilities || []).join(', ');
     if (vulnList) {
         vscode.window.showInformationMessage(`🔴 [Redlyne]: Detected vulnerabilities of ${vulnList}`);
     }
-
-    const remediatedCode = decodeInlineCode(result.remediated_code);
-    const originalCode = decodeInlineCode(result.original_code);
 
     // Print every comment the engine produced (one per matched rule).
     const comments = (result.comments || []).filter(Boolean);
@@ -86,21 +46,13 @@ function remediate(result, editor, selection) {
         vscode.window.showInformationMessage(`🔴 [Redlyne]:\n${bullet}`);
     }
 
-    // Guard against legacy bash sentinel tokens leaking into the buffer.
-    // The old engine emitted "NO-REM" / "REM-WITH-COMMENT" as the entire
-    // remediated_code string when no real fix could be applied; if a
-    // stale build of the engine ever resurfaces those, treat them as
-    // "no real change" instead of writing the literal string into code.
-    const LEGACY_SENTINELS = new Set(['NO-REM', 'REM-WITH-COMMENT', 'SAFE-CODE']);
-    const trimmed = remediatedCode.trim();
-    const isLegacySentinel = LEGACY_SENTINELS.has(trimmed);
-
-    if (!remediatedCode || isLegacySentinel || remediatedCode === originalCode) {
+    // Not `remediated_code`: its inline encoding can't tell a newline from
+    // a literal `\n ` inside a string.
+    const edit = result.edit;
+    if (!edit) {
         vscode.window.showInformationMessage('🔴 [Redlyne]: No automatic fix available — see comments above.');
         return;
     }
-
-    const importsBlock = importsToPrepend(result.imports, remediatedCode, editor);
 
     vscode.window.showInformationMessage(
         '🔴 [Redlyne]: Do you want to fix the code?',
@@ -112,16 +64,23 @@ function remediate(result, editor, selection) {
             return;
         }
 
+        if (hasChanged()) {
+            vscode.window.showWarningMessage(
+                '🔴 [Redlyne]: The file has changed since the analysis — no change has been applied. Please run it again.'
+            );
+            return;
+        }
+
         // We use a single atomic WorkspaceEdit instead of two chained
         // editor.edit(...) calls. With two edits the second one was
         // dropped silently in some VS Code versions — the buffer got
         // the snippet replaced but the imports never made it in.
         const wsEdit = new vscode.WorkspaceEdit();
-        const uri = editor.document.uri;
-        if (importsBlock !== '') {
-            wsEdit.insert(uri, new vscode.Position(0, 0), importsBlock);
+        const uri = document.uri;
+        if (edit.imports) {
+            wsEdit.insert(uri, new vscode.Position(edit.imports_line, 0), edit.imports);
         }
-        wsEdit.replace(uri, selection, remediatedCode);
+        wsEdit.replace(uri, range, edit.code);
 
         vscode.workspace.applyEdit(wsEdit).then(applied => {
             if (!applied) {
@@ -130,7 +89,9 @@ function remediate(result, editor, selection) {
                 );
                 return;
             }
-            const msg = importsBlock !== ''
+            // What the patch doesn't fix, on the lines where it is now.
+            show(result.remaining || []);
+            const msg = (result.imports || []).length
                 ? '🔴 [Redlyne]: Code modified — imports inserted at the top of the file'
                 : '🔴 [Redlyne]: The code has been modified';
             vscode.window.showInformationMessage(msg);

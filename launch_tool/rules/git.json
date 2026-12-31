@@ -1,38 +1,33 @@
 [
-    {
-        "id": "GIT-CLONE-001",
-        "description": "git clone vulnerability",
-        "vulnerabilities": "SDIF",
-        "pattern": "\\.Repo\\.clone_from\\([^)]*kwargs",
-        "pattern_not": [
-            "if\\s*['\\\"]depth['\\\"]\\s*in\\s*kwargs\\s*and\\s*kwargs\\s*\\[\\s*['\\\"]depth['\\\"]\\s*\\]\\s*!=\\s*1"
-        ],
-        "find_var": "",
-        "remediation": [
-        ]
-    },
-    {
-        "id": "GIT-CLONE-002",
-        "description": "git clone vulnerability",
-        "vulnerabilities": "SDIF",
-        "pattern": "git\\.Repo\\.clone_from\\(",
-        "pattern_not": [
-            "urllib\\.parse\\.urlparse\\("
-        ],
-        "find_var": "",
-        "remediation": [
-        ]
-    },
-    {
-        "id": "INSTALL-PACKAGE-GITHUB-001",
-        "description": "install package github vulnerability",
-        "vulnerabilities": "SDIF",
-        "pattern": "def[ ]*install_package\\([ ]*git_url[ ]*,[ ]*reference[ ]*\\)",
-        "pattern_not": [
-            "def[ ]*sanitize_git_reference\\([ ]*reference[ ]*\\)"
-        ],
-        "find_var": "",
-        "remediation": [
-        ]
-    }
+  {
+    "id": "GIT-CLONE-001",
+    "description": "Repository cloned with options from outside, which can run commands",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-088"
+    ],
+    "pattern": "\\.Repo\\.clone_from\\([^)]*kwargs",
+    "pattern_not": [
+      "if\\s*['\\\"]depth['\\\"]\\s*in\\s*kwargs\\s*and\\s*kwargs\\s*\\[\\s*['\\\"]depth['\\\"]\\s*\\]\\s*!=\\s*1"
+    ],
+    "find_var": "",
+    "remediation": []
+  },
+  {
+    "id": "GIT-CLONE-002",
+    "description": "Repository cloned from an address that is put together",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-088"
+    ],
+    "pattern": "\\bRepo\\.clone_from\\(",
+    "pattern_not": [],
+    "find_var": "",
+    "calls": [
+      "git.Repo.clone_from",
+      "Repo.clone_from"
+    ],
+    "only_joined": true,
+    "remediation": []
+  }
 ]

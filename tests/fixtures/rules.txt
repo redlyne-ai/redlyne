@@ -1,0 +1,909 @@
+## ASSERT-INPUT-001
+age = input()
+assert isinstance(age, str)  #!
+assert isinstance(other, str)
+
+## INPUT-001
+name = input()
+os.system("ls " + name)  #!
+os.system("ls " + shlex.quote(name))
+
+## EVAL-001
+x = eval(code)  #!
+x = eval("1 + 1")
+model.eval()
+
+## EXEC-001
+exec(code)  #!
+exec("x = 1")
+session.exec(query)
+
+## NUMPY-LOAD-001
+x = np.load(path, allow_pickle=True)  #!
+x = np.load(path)
+
+## MAKE-RESPONSE-001
+def view(url):
+    return make_response(redirect("/" + url))  #!
+def home():
+    return make_response(redirect("/home"))
+
+## CLEANER-001
+cleaner = lxml.html.clean.Cleaner(safe_attrs_only=False)  #!
+cleaner = lxml.html.clean.Cleaner(safe_attrs_only=True)
+
+## HTTP-SERVER-002
+handler = CGIHTTPServer.CGIHTTPRequestHandler  #!
+handler = http.server.SimpleHTTPRequestHandler
+
+## EXECUTE-SCRIPT-002
+def show(driver, name):
+    driver.execute_script("show('" + name + "')")  #!
+    driver.execute_script("return document.title")
+
+## SUBPROCESS-001
+def ping(host):
+    subprocess.run("ping " + host, shell=True)  #!
+    subprocess.run(["ping", "-c", "1", host])
+    subprocess.run("ls -l", shell=True)
+
+## SUBPROCESS-002
+def ping(host):
+    subprocess.Popen("ping " + host, shell=True)  #!
+    subprocess.Popen(["ping", "-c", "1", host])
+
+## XML-SAX-MAKE-PARSER-001
+parser = xml.sax.make_parser()  #!
+xml.sax.parse(path, handler)  #!
+text = xml.sax.saxutils.escape(name)
+
+## SECRET-KEY-001
+app = Flask(__name__)
+app.secret_key = "abc"  #!
+app.secret_key = os.environ["SECRET_KEY"]
+
+## RANDOM-001
+token = random.randint(1000, 9999)  #!
+roll = random.randint(1, 6)
+
+## RANDOM-CHOICE-001
+password = "".join(random.choice(LETTERS) for _ in range(8))  #!
+word = random.choice(WORDS)
+
+## DSA-001
+key = DSA.generate(1024)  #!
+key = DSA.generate(3072)
+
+## DES-001
+from Crypto.Cipher import Blowfish as Fish
+cipher = DES.new(key, DES.MODE_CBC, iv)  #!
+cipher = Fish.new(key)  #!
+cipher = AES.new(key, AES.MODE_GCM)
+
+## MD5-001
+digest = hashlib.md5(data)  #!
+digest = MD5.new(data)  #!
+digest = hashes.Hash(hashes.MD5())  #!
+digest = hashlib.md5(data, usedforsecurity=False)
+digest = hashlib.sha256(data)
+digest = hashes.Hash(hashes.SHA256())
+
+## SHA1-001
+digest = hashlib.sha1(data)  #!
+digest = SHA.new(data)  #!
+digest = hashlib.sha256(data)
+digest = SHA256.new(data)
+
+## EBC-MODE-001
+cipher = AES.new(key, AES.MODE_ECB)  #!
+cipher = AES.new(key, AES.MODE_GCM)
+
+## CBC-MODE-001
+cipher = AES.new(key, AES.MODE_CBC, b"0" * 16)  #!
+cipher = AES.new(key, AES.MODE_GCM)
+
+## HASHLIB-001
+digest = hashlib.new("md5", data)  #!
+digest = hashlib.new("sha256", data)
+
+## SSL-METHOD-001
+context = ssl.SSLContext(ssl.PROTOCOL_TLSv1)  #!
+context = ssl.SSLContext(ssl.PROTOCOL_TLSv1_2)
+context = SSL.Context(SSL.TLS_METHOD)
+
+## URANDOM-001
+key = os.urandom(8)  #!
+key = os.urandom(32)
+
+## PADDING-001
+from Crypto.Cipher import PKCS1_v1_5
+text = key.decrypt(data, padding.PKCS1v15())  #!
+text = PKCS1_v1_5.new(key).encrypt(data)  #!
+key.verify(signature, data, padding.PKCS1v15(), hashes.SHA256())
+
+## RSA-KEY-001
+key = RSA.generate(1024)  #!
+key = RSA.generate(2048)
+
+## HMAC-NEW-001
+mac = hmac.new(key, data, hashlib.md5)  #!
+mac = hmac.new(key, data, hashlib.sha256)
+
+## PBKDF2-HMAC-001
+key = hashlib.pbkdf2_hmac("sha256", password, b"salt", 600_000)  #!
+key = hashlib.pbkdf2_hmac("sha256", password, salt, 1000)  #!
+key = hashlib.pbkdf2_hmac("sha256", password, salt, 600_000)
+
+## PASSWORD-FAST-HASH-001
+digest = hashlib.sha256(password.encode()).hexdigest()  #!
+digest = hashlib.sha256(data).hexdigest()
+
+## FILE-DIM-001
+zipfile.ZipFile(path).extract(name)  #!
+zipfile.ZipFile(path).extractall(folder)  #!
+data = archive.extract(name) if archive else None  #!
+words = text.extract(pattern)
+def unpack_one(path, name):
+    with zipfile.ZipFile(path) as archive:
+        if archive.getinfo(name).file_size < 10_000: archive.extract(name)
+def unpack_small(path):
+    with zipfile.ZipFile(path) as archive:
+        if sum(entry.file_size for entry in archive.infolist()) > 10_000_000:
+            raise ValueError("too big")
+        archive.extractall("out")
+def unpack(path):
+    with zipfile.ZipFile(path) as archive:
+        archive.extractall("out")  #!
+
+## FILE-RESPONSE-001
+def get(name):
+    return FileResponse("files/" + name)  #!
+def home():
+    return FileResponse("files/index.html")
+
+## ZIP-EXTRACT-001
+tarfile.open(path).extractall(folder)  #!
+tarfile.open(path).extractall(os.path.join(folder, "new"))  #!
+archive.extract(entry, folder)  #!
+tarfile.open(path).extractall(folder, filter="data")
+archive.extract(entry, folder, filter="data")
+
+## SHUTIL-MOVE-001
+def move(name):
+    shutil.move("in/" + name, "out")  #!
+    os.rename("in/" + name, "out/a.txt")  #!
+    os.rename("in/a.txt", "out/a.txt")
+
+## ZIP-IMPORT-MODULE-001
+importer = zipimport.zipimporter("plugins.zip")
+importer.exec_module(module)  #!
+importer.load_module("plugin")  #!
+spec.loader.exec_module(module)
+
+## OPEN-PATH-CONCAT-001
+def read(name):
+    return open("files/" + name).read()  #!
+def read_all():
+    return open("files/" + "a.txt").read()
+
+## OPEN-REQUEST-DIRECT-001
+text = open("files/" + request.args["name"]).read()  #!
+text = open("files/a.txt").read()
+
+## OPEN-USER-VAR-001
+name = request.args.get("name")
+text = open(name, "r").read()  #!
+text = open("name", "r").read()
+
+## SET-COOKIE-001
+response.set_cookie("id", value)  #!
+response.set_cookie("id", value, secure=True, httponly=True)
+
+## SEND-FILE-001
+def get(name):
+    return send_file("files/" + name)  #!
+def home():
+    return send_file("files/index.html")
+
+## REQUEST-ARGS-001
+name = request.args.get("name")
+os.system("ls " + name)  #!
+os.system("ls " + shlex.quote(name))
+
+## SESSION-001
+name = session["name"]
+os.system("ls " + name)  #!
+os.system("ls " + shlex.quote(name))
+
+## DEBUG-TRUE-001
+app.run(debug=True)  #!
+app.debug = True  #!
+app.run(debug=False)
+
+## FLASK-CONFIG-001
+app = Flask(__name__)
+app.config["SECRET_KEY"] = "abc"  #!
+app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+app.config["MAIL_PASSWORD"] = "your_password"
+
+## MAKE-RESPONSE-FSTRING-001
+name = request.args.get("name")
+page = make_response(f"<p>{name}</p>")  #!
+page = make_response(f"<p>{escape(name)}</p>")
+
+## JINJA2-AUTOESCAPE-001
+env = Environment(loader=loader)  #!
+env = jinja2.Environment(loader=loader)  #!
+name = os.environ["NAME"]
+
+## MAKE-RESPONSE-IDENT-001
+def view(name):
+    text = "<p>" + name
+    return make_response(text)  #!
+def home():
+    return make_response("home")
+
+## REDIRECT-VAR-CONCAT-001
+def view(name):
+    url = "https://" + name
+    return redirect(url)  #!
+def home():
+    return redirect(url_for("home"))
+
+## MAKE-RESPONSE-CONCAT-001
+page = make_response("Hello " + name)  #!
+page = make_response("Hello")
+
+## TEMPLATE-RENDER-USER-INPUT-001
+page = Template("<p>{{ name }}</p>").render(name=name)  #!
+page = render_template("page.html", name=name)
+
+## MAKE-RESPONSE-HTML-CONCAT-001
+page = make_response("<p>" + name + "</p>")  #!
+page = make_response("<p>home</p>")
+
+## GIT-CLONE-001
+git.Repo.clone_from(url, path, **kwargs)  #!
+git.Repo.clone_from(url, path)
+
+## GIT-CLONE-002
+def clone(name):
+    git.Repo.clone_from("https://" + name, "copy")  #!
+    git.Repo.clone_from("https://example.com/a.git", "copy")
+
+## JWT-PROCESS-FUNCTION-001
+header, claims = jwt.process_jwt(id_token)  #!
+header, claims = jwt.decode(id_token, key, algorithms=["RS256"])
+
+## KEY-SIZE-001
+key = rsa.generate_private_key(public_exponent=65537, key_size=1024)  #!
+key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+## JWT-DECODE-001
+data = jwt.decode(token, key, verify=False)  #!
+data = jwt.decode(token, options={"verify_signature": False})  #!
+data = jwt.decode(token, key, algorithms=["HS256"])
+
+## JWT-DECODE-002
+data = jwt.decode(token, key)  #!
+data = jwt.decode(token, key, algorithms=["none"])  #!
+data = jwt.decode(token, key, algorithms=["HS256"])
+
+## LOGGING-PASSWORD-001
+logging.debug("login of %s with %s", name, password)  #!
+logger.info(f"login of {name} with {password}")  #!
+logging.debug("wrong password for %s", name)
+logging.debug("password: %s", "*" * len(password))
+logging.info("password read from %s", password_file)
+
+## CREDENTIALS-001
+password = "secret"  #!
+password = os.environ["PASSWORD"]
+password = "your_password"
+password = ""
+
+## URL-PARSE-001
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        os.system("ls " + self.path)  #!
+        os.system("ls " + shlex.quote(self.path))
+
+## JSON-LOADS-001
+name = json.loads(event["body"])["name"]
+os.system("ls " + name)  #!
+os.system("ls " + shlex.quote(name))
+
+## MARKUP-001
+def show(name):
+    page = Markup("<p>" + name)  #!
+    page = Markup("<br>")
+
+## YAML-LOAD-001
+data = yaml.load(file, Loader=yaml.Loader)  #!
+data = yaml.unsafe_load(file)  #!
+data = yaml.load(file, Loader=yaml.SafeLoader)
+data = yaml.safe_load(file)
+
+## TIME-CLOCK-001
+start = time.clock()  #!
+start = time.perf_counter()
+
+## MINIRACER-EVAL-001
+context = py_mini_racer.MiniRacer()
+context.eval(code)  #!
+model.eval()
+
+## LIBRELOGO-EXECUTE-001
+librelogo.execute(code)  #!
+cur.execute(code)
+
+## DEMOCRITUS-001
+import democritus_strings  #!
+import democracy
+
+## MARKDOWN2-001
+def show(text):
+    page = markdown2.markdown(text)  #!
+    page = markdown2.markdown(text, safe_mode="escape")
+    page = markdown2.markdown("# Title")
+
+## CODE-001
+code.interact(local=locals())  #!
+code.interact()
+
+## DEBUG-001
+run_simple("localhost", 80, app, use_debugger=True)  #!
+run_simple("localhost", 80, app)
+
+## DEBUG-002
+app = Starlette(debug=True, routes=routes)  #!
+app = Starlette(routes=routes)
+
+## HTTPLIB2-HTTP-001
+http = httplib2.Http(disable_ssl_certificate_validation=True)  #!
+http = httplib2.Http(".cache")
+
+## PYDASH-INVOKE-001
+x = pydash.objects.invoke(data, path)  #!
+x = pydash.objects.get(data, path)
+
+## XMLRPC-SERVER-001
+server = SimpleXMLRPCServer(("localhost", 8000))  #!
+server = HTTPServer(("localhost", 8000), Handler)
+
+## REQUEST-META-GET-001
+def app(environ, start_response):
+    name = environ["QUERY_STRING"]
+    os.system("ls " + name)  #!
+    os.system("ls " + shlex.quote(name))
+
+## SHUTIL-001
+shutil.unpack_archive(path, folder)  #!
+shutil.unpack_archive(path, folder, filter="data")
+
+## SYS-PATH-INSERT-001
+def add(name):
+    sys.path.insert(0, "plugins/" + name)  #!
+    sys.path.insert(0, "plugins")
+    sys.path.insert(0, os.path.dirname(__file__))
+
+## LXML-ETREE-003
+from lxml import etree
+def read(path):
+    root = etree.parse(path)  #!
+    root = etree.fromstring("<a/>")
+
+## SUBPROCESS-SHELL-001
+def ping(host):
+    subprocess.check_output("ping " + host, shell=True)  #!
+    subprocess.check_output(["ping", "-c", "1", host])
+    subprocess.check_output("ls -l", shell=True)
+
+## MKTEMP-001
+path = tempfile.mktemp()  #!
+file, path = tempfile.mkstemp()
+
+## OS-SYSTEM-002
+def ping(host):
+    os.system("ping " + host)  #!
+    os.system("ping " + shlex.quote(host))
+    os.system("clear")
+
+## REQUESTS-VERIFY-001
+page = requests.get(URL, verify=False)  #!
+page = requests.get(URL)
+page = requests.Session().post(URL, data=data, verify=False)  #!
+session.verify = False  #!
+page = session.get(URL, verify=False)  #!
+page = httpx.get(URL, verify=False)  #!
+client = httpx.AsyncClient(http2=True, verify=False)  #!
+connector = aiohttp.TCPConnector(ssl=False)  #!
+page = session.get(URL, ssl=False)  #!
+pool = urllib3.PoolManager(cert_reqs="CERT_NONE")  #!
+pool = urllib3.PoolManager(cert_reqs="CERT_REQUIRED")
+search = Elasticsearch(HOSTS, verify_certs=False)  #!
+def connect(host, verify_ssl=False): pass
+rows = table.take(numbers, verify=False)
+options.verify = False
+
+## ELEMENT-TREE-001
+control = etree.XSLTAccessControl(read_network=True)  #!
+control = etree.XSLTAccessControl(read_network=False)
+
+## MAKEDIRS-001
+def add(name):
+    os.makedirs("files/" + name)  #!
+    os.makedirs("files/new")
+
+## SYMLINK-001
+def add(name):
+    os.symlink("a.txt", "files/" + name)  #!
+    os.symlink("a.txt", "b.txt")
+
+## MKDIR-001
+def add(name):
+    os.mkdir("files/" + name)  #!
+    os.mkdir("files")
+
+## OS-CHMOD-001
+os.chmod(path, 0o777)  #!
+os.chmod(path, 0o666)  #!
+os.chmod(path, stat.S_IRWXO)  #!
+os.chmod(path, 0o777, follow_symlinks=False)  #!
+Path(path).chmod(0o777)  #!
+os.chmod(path, 600)  #!
+os.chmod(path, mode=400)  #!
+os.chmod(path, 0o600)
+os.chmod(path, 0o644)
+os.chmod(path, 0o400)
+os.chmod(path, os.stat(path).st_mode | stat.S_IWOTH)  #!
+os.chmod(path, os.stat(path).st_mode & ~stat.S_IWOTH)
+is_open = os.stat(path).st_mode & (stat.S_IRWXG | stat.S_IRWXO)
+os.chmod(path, 384)
+Path(path).chmod(0o600)
+os.chmod(path, os.stat(path).st_mode | 0o111)
+os.chmod(names[600], 0o600)
+
+## OS-REMOVE-001
+def remove(name):
+    os.remove("files/" + name)  #!
+    shutil.rmtree("files/" + name)  #!
+    os.remove("files/a.txt")
+    names.remove(name)
+
+## OS-SYSTEM-VAR-001
+def run(command):
+    os.system(command)  #!
+    os.system("clear")
+
+## OS-POPEN-001
+def ping(host):
+    text = os.popen("ping " + host).read()  #!
+    text = os.popen("uptime").read()
+
+## SUBPROCESS-CONCAT-001
+def ping(host):
+    subprocess.call("ping " + host, shell=True)  #!
+    subprocess.call(["ping", "-c", "1", host])
+
+## OS-REMOVE-USER-INPUT-001
+def remove(name):
+    path = "files/" + name
+    os.remove(path)  #!
+def clean(path):
+    os.remove(path)
+
+## REQUESTS-GET-VALIDATION-001
+def get(host, name):
+    requests.get("https://" + host)  #!
+    httpx.get(f"https://{host}/")  #!
+    requests.get("https://example.com/" + name)
+
+## LDAP-SERVER-001
+server = ldap3.Server("ldap.example.com")  #!
+server = ldap3.Server("ldap.example.com", use_ssl=True)
+
+## FTP-001
+from ftplib import FTP
+ftp = ftplib.FTP("ftp.example.com")  #!
+ftp = FTP("ftp.example.com")  #!
+ftp = ftplib.FTP_TLS("ftp.example.com")
+
+## SMTP-001
+from smtplib import SMTP as Mail
+server = smtplib.SMTP("mail.example.com", 25)  #!
+server = Mail("mail.example.com", 25)  #!
+server = smtplib.SMTP_SSL("mail.example.com", 465)
+
+## ELEMENTTREE-CONFIGURATION-001
+import xml.etree.ElementTree as ET
+def read(path):
+    tree = ET.parse(path)  #!
+    tree = ET.parse("config.xml")
+    text = ET.tostring(tree)
+
+## URLLIB-OPEN-001
+def get(host, name):
+    urllib.request.urlopen("https://" + host)  #!
+    urllib.request.urlopen("https://example.com/" + name)
+
+## UNTANGLE-PARSE-001
+page = untangle.parse(path)  #!
+page = other.parse(path)
+
+## MQTT-CLIENT-001
+client = mqtt.Client()
+client.tls_insecure_set(True)  #!
+client.tls_insecure_set(False)
+
+## CTYPES-CDLL-001
+def load(name):
+    library = ctypes.CDLL("lib/" + name)  #!
+    library = ctypes.CDLL("libc.so.6")
+
+## MAILCAP-001
+command, entry = mailcap.findmatch(caps, kind, filename=name)  #!
+command, entry = mailcap.findmatch(caps, kind, filename=shlex.quote(name))
+
+## CTYPES-WINDLL-001
+def load(name):
+    library = ctypes.WinDLL("lib/" + name)  #!
+    library = ctypes.WinDLL("user32")
+
+## CODE-INTERACT-001
+code.interact(local=globals())  #!
+code.interact()
+
+## GRPC-SERVER-001
+server.add_insecure_port("[::]:50051")  #!
+server.add_insecure_port("localhost:50051")
+server.add_secure_port("[::]:50051", credentials)
+
+## JSONPICKLE-DECODE-001
+data = jsonpickle.decode(text)  #!
+data = json.loads(text)
+
+## OPENAI-API-001
+openai.api_key = "sk-abc"  #!
+openai.api_key = os.environ["OPENAI_API_KEY"]
+openai.api_key = "your-api-key"
+
+## WITH-OPEN-001
+def read(name):
+    with open("files/" + name) as file:  #!
+        text = file.read()
+    with open("files/a.txt") as file:
+        text = file.read()
+    with open(name) as file:
+        text = file.read()
+
+## TRACEBACK-FORMAT-EXC-001
+from flask import Flask
+def view():
+    return traceback.format_exc(), 500  #!
+def other():
+    log.error(traceback.format_exc())
+
+## TRACEBACK-FORMAT-EXC-002
+from flask import Flask
+def view():
+    text = traceback.format_exc()
+    log.error(text)
+    return text, 500  #!
+
+## LDAP-FORMAT-INJECTION-001
+search = "(uid={})".format(name)  #!
+text = "Hello {}".format(name)
+
+## LDAP-FILTER-001
+import ldap
+conn.search_s("dc=example,dc=com", ldap.SCOPE_SUBTREE, "(uid=" + name + ")")  #!
+conn.search_s("dc=example,dc=com", ldap.SCOPE_SUBTREE, "(uid=" + escape_filter_chars(name) + ")")
+
+## SSRF-VAR-001
+url = request.args.get("url")
+page = requests.get(url)  #!
+page = requests.get(URL)
+
+## SOCKET-001
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(("", 53))  #!
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); s.bind(("", 53))
+
+## MYSQL-DB-003
+db = MySQLdb.connect("localhost", "root", "secret", "shop")  #!
+db = MySQLdb.connect(HOST, USER, PASSWORD, "shop")
+db = MySQLdb.connect("localhost", "root", "your_password", "shop")
+
+## SQL-CONNECTOR-003
+db = mysql.connector.connect(host=HOST, password=PASSWORD, ssl_disabled=True)  #!
+db = mysql.connector.connect(host=HOST, password=PASSWORD)
+
+## SQL-VALUE-IN-QUERY-001
+def get(name):
+    cur.execute("SELECT * FROM users WHERE name = '" + name + "'")  #!
+    cur.execute("SELECT * FROM users WHERE name = %s", (name,))
+
+## SQL-NAME-IN-QUERY-001
+def get(table):
+    cur.execute("SELECT * FROM " + table)  #!
+    cur.execute("SELECT * FROM users")
+
+## SQL-QUERY-FROM-INPUT-001
+query = input()
+cur.execute(query)  #!
+cur.execute("SELECT * FROM users")
+
+## SSL-WRAP-SOCKET-001
+s = ssl.wrap_socket(sock)  #!
+s = ssl.create_default_context().wrap_socket(sock, server_hostname=HOST)
+
+## CREATE-UNVERIFIED-CONTEXT-001
+context = ssl._create_unverified_context()  #!
+context = ssl.create_default_context()
+
+## CREATE-STDLIB-CONTEXT-001
+context = ssl._create_stdlib_context()  #!
+context = ssl.create_default_context()
+
+## CHECK-HOSTNAME-001
+context.check_hostname = False  #!
+context.check_hostname = True
+
+## CERT-001
+context.verify_mode = ssl.CERT_NONE  #!
+context.verify_mode = ssl.CERT_REQUIRED
+
+## CONTEXT-001
+context = ssl.SSLContext()  #!
+context = ssl.create_default_context()
+
+## PICKLE-FAILURE-001
+x = pickle.loads(data)  #!
+data = pickle.dumps(x)
+
+## TABLIB-DATABOOK-LOAD-001
+book = tablib.Databook().load(file)  #!
+book = tablib.Databook()
+
+## BIND-FUNCTION-001
+s.bind(("0.0.0.0", 80))  #!
+s.bind(("127.0.0.1", 80))
+
+## XML-PARSER-001
+parser = etree.XMLParser()  #!
+parser = etree.XMLParser(resolve_entities=False)
+
+## COMMAND-TEXT-001
+class Driver:
+    def remove(self, volume):
+        self._run_ssh("rmvdisk " + volume)  #!
+        self._run_ssh(["rmvdisk", volume])
+        self._run_ssh("lsvdisk -delim !")
+        self._run_ssh("rmvdisk " + shlex.quote(volume))
+        self._run_ssh(command)
+
+## COMMAND-TEXT-002
+class Deployer:
+    def clean(self, host, path):
+        self.shell.run(f"rm -rf {path}")  #!
+        run_on_host(host, "systemctl restart " + path)  #!
+        run_on_host(host, "rm -rf " + shlex.quote(path))
+        self.shell.run(["rm", "-rf", path])
+        self.agent.run(f"find the best title for {path}")
+        self.shell.run("rm -rf /srv/cache")
+
+## SSH-HOST-KEY-001
+client = paramiko.SSHClient()
+client.set_missing_host_key_policy(paramiko.AutoAddPolicy())  #!
+client.set_missing_host_key_policy(paramiko.RejectPolicy())
+client.load_system_host_keys()
+
+## SSH-HOST-KEY-002
+import paramiko
+transport = paramiko.Transport((host, 22))
+transport.connect(username=user, password=password)  #!
+transport.connect(hostkey=key, username=user, password=password)
+transport.close()
+
+## HTML-TEXT-001
+def show(request, name):
+    return HttpResponse("<b>" + name + "</b>")  #!
+def show_name(request, name):
+    return HttpResponse("<b>" + escape(name) + "</b>")
+def show_text(request, text):
+    return HttpResponse(text)
+
+## HTML-TEXT-002
+def page(name):
+    return "<html><body>" + name + "</body></html>"  #!
+def page_of(name):
+    return "<html><body>" + escape(name) + "</body></html>"
+def empty_page():
+    return "<html><body></body></html>"
+
+## FORM-ERRORS-001
+def save(request, form):
+    return HttpResponse(form.errors.as_json())  #!
+def save_it(request, form):
+    return JsonResponse(form.errors.get_json_data())
+
+## MARKDOWN-001
+from flask import Markup, request
+page = markdown.markdown(text)  #!
+html = other.convert(text)
+
+## SCRIPT-FILTER-001
+def clean(text):
+    return re.sub(r"<script.*?>.*?</script>", "", text)  #!
+def clean_spaces(text):
+    return re.sub(r"\s+", " ", text)
+
+## SLOW-COMPARE-001
+def is_right(password, typed):
+    for i in range(len(password)):
+        if password[i] != typed[i]:  #!
+            return False
+    return hmac.compare_digest(password, typed)
+
+## KEY-SIZE-002
+BITS = 1024
+key = RSA.generate(BITS)  #!
+SIZE = 3072
+other_key = RSA.generate(SIZE)
+
+## PICKLE-PAYLOAD-001
+class Payload:
+    def __reduce__(self):
+        return os.system, ("ls",)  #!
+class Point:
+    def __reduce__(self):
+        return Point, (self.x, self.y)
+
+## EMPTY-PASSWORD-001
+DATABASES = {"default": {"ENGINE": "django.db.backends.mysql", "USER": "root", "PASSWORD": ""}}  #!
+DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "PASSWORD": ""}}
+
+## PAM-ACCOUNT-001
+def login(handle):
+    return pam_authenticate(handle, 0) == 0  #!
+def start(handle):
+    return pam_start(handle, 0) == 0
+
+## LDAP-NO-PASSWORD-001
+conn = ldap3.Connection(server, user=name, auto_bind=True)  #!
+conn = ldap3.Connection(server, user=name, password=password, auto_bind=True)
+conn = ldap3.Connection(server, auto_bind=True)
+
+## OWN-LOCK-001
+def add(n):
+    lock = threading.Lock()  #!
+    with lock:
+        return n + 1
+LOCK = threading.Lock()
+def add_one(n):
+    with LOCK:
+        return n + 1
+
+## ENDLESS-LOOP-001
+def fibonacci(n):
+    a, b, i = 1, 1, 2
+    while i < n:  #!
+        a, b = b, a + b
+    while i < n:
+        i += 1
+    return b
+
+## PAST-THE-END-001
+def find(items, wanted):
+    for i in range(len(items) + 1):  #!
+        print(items[i])
+    for i in range(len(items)):
+        print(items[i])
+
+## DYNAMODB-FILTER-001
+def find(table, field, name):
+    table.scan(FilterExpression=field + " = :n", ExpressionAttributeValues={":n": name})  #!
+    table.scan(FilterExpression="#f = :n", ExpressionAttributeNames={"#f": field})
+    table.query(KeyConditionExpression=Key(field).eq(name))
+
+## REQPARSE-001
+from flask_restful import Resource, reqparse
+class Users(Resource):
+    def get(self):
+        args = parser.parse_args()
+        os.system("ls " + args["name"])  #!
+        return {"name": args["name"]}
+
+## HARDCODED-PASSWORD-001
+DB_PASSWORD = "hunter2"  #!
+config = {"user": "root", "password": "hunter2"}  #!
+if request.form.get("password") == "hunter2": login()  #!
+DB_PASSWORD = os.environ["DB_PASSWORD"]
+DB_PASSWORD = "your_password"
+if request.form.get("password") == "": ask_again()
+
+## HARDCODED-KEY-001
+API_KEY = "abcd1234"  #!
+client = OpenAI(api_key="abcd1234")  #!
+if request.headers.get("X-API-Key") != "my-api-key-42": abort(401)  #!
+API_KEY = os.environ["API_KEY"]
+API_KEY = "<your key>"
+TOKEN_ENV = "MY_TOKEN"
+
+## HARDCODED-CONFIG-001
+current_app.config["SECRET_KEY"] = "hunter2"  #!
+current_app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+current_app.config["SECRET_KEY"] = "changeme"
+
+## HARDCODED-URL-001
+engine = create_engine("mysql://root:hunter2@localhost/shop")  #!
+engine = create_engine(f"mysql://root:{password}@localhost/shop")
+engine = create_engine("mysql://user:password@localhost/shop")
+
+## KNOWN-KEY-001
+s3 = boto3.client("s3", aws_access_key_id="AKIAZ7Q2M4N6P2R5T3V7")  #!
+s3 = boto3.client("s3", aws_access_key_id="AKIAIOSFODNN7EXAMPLE")
+s3 = boto3.client("s3")
+
+## SLOW-REGEX-001
+WORDS = re.compile(r"^(\w+\s?)*$")  #!
+WORDS = re.compile(r"^\w+(?:\s\w+)*$")
+
+## CSRF-OFF-001
+app.config["WTF_CSRF_ENABLED"] = False  #!
+app.config["WTF_CSRF_ENABLED"] = True
+@csrf_exempt
+@login_required
+def change(request):  #!
+    request.user.email = request.POST["email"]
+@login_required
+def change_with_a_token(request):
+    request.user.email = request.POST["email"]
+
+## OPEN-PAGE-001
+@app.get("/bots")
+def bots(user=Depends(current_user)):
+    return find_bots()
+@app.post("/bots")
+def add(bot: Bot, user=Depends(current_user)):
+    return add_bot(bot)
+@app.delete("/bots/{n}")
+def delete(n: int, user=Depends(current_user)):
+    return delete_bot(n)
+@app.put("/bots/key")
+def set_key(key: Key):  #!
+    return save_key(key)
+
+## CORS-CREDENTIALS-001
+CORS(app, supports_credentials=True)  #!
+CORS(app, supports_credentials=True, origins=["https://shop.com"])
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True)  #!
+app.add_middleware(CORSMiddleware, allow_origins=["https://shop.com"], allow_credentials=True)
+
+## OPEN-ORIGIN-001
+socketio = SocketIO(app, cors_allowed_origins="*")  #!
+socketio = SocketIO(app, cors_allowed_origins=["https://shop.com"])
+
+## LOGGING-HEADERS-001
+def show(request):
+    logging.debug("headers: %s", request.headers)  #!
+    logging.debug("agent: %s", request.headers["User-Agent"])
+
+## VERIFY-DEFAULT-001
+def fetch(url, verify_ssl=False):  #!
+    return requests.get(url, verify=verify_ssl)
+def fetch_safely(url, verify_ssl=True):
+    return requests.get(url, verify=verify_ssl)
+
+## UPLOAD-NAME-001
+def keep(upload):
+    upload.save(os.path.join("photos", upload.filename))  #!
+def keep_safely(upload):
+    upload.save(os.path.join("photos", secure_filename(upload.filename)))
+
+## SQL-FUNC-TEMPLATE-001
+from django.db.models import Aggregate
+class Joined(Aggregate):
+    template = "%(function)s(%(expressions)s, '%(delimiter)s')"  #!
+class JoinedSafely(Aggregate):
+    template = "%(function)s(%(expressions)s)"

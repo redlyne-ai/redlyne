@@ -1,42 +1,47 @@
 [
   {
     "id": "RANDOM-001",
-    "description": "random vulnerabiltiy",
+    "description": "Password, key or token made with random numbers that can be guessed",
     "vulnerabilities": "CRYF",
-    "pattern": "random\\.randint\\(|random\\.randrange\\(|random\\.random\\(|random\\.uniform\\(|random\\.getrandbits\\(|random\\.sample\\(|random\\.shuffle\\(|random\\.seed\\(",
+    "cwe": [
+      "CWE-330"
+    ],
+    "pattern": "(?<![\\w.])random\\.(?:randint|randrange|random|uniform|getrandbits|sample|shuffle|seed|randbytes)\\(",
     "pattern_not": [],
     "find_var": "",
     "remediation": [
       {
-        "source": "random\\.(randint|randrange|random|uniform|getrandbits|sample|shuffle|seed)\\(",
+        "source": "(?<![\\w.])random\\.(randint|randrange|random|uniform|getrandbits|sample|shuffle|seed)\\(",
         "replacement": "secrets.SystemRandom().\\1(",
         "imports": "import secrets",
-        "comment": "use secrets (CSPRNG) instead of the random module for security-sensitive values"
+        "comment": "use secrets (CSPRNG) instead of the random module for security-sensitive values (games and simulations don't need it: it is slower and can't be seeded)",
+        "uses": "random",
+        "unless_file": [
+          "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\(",
+          "(?m)\\A(?:(?=(?P<unit>(?:[^\\n=]*[:;])?[ \\t]*(?P<seed>\\w+)[ \\t]*=[ \\t]*(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$)[^\\n]*\\n(?:[ \\t]*\\n)*[ \\t]*(?:random\\.)?seed\\([ \\t]*(?:a[ \\t]*=[ \\t]*)?(?P=seed)[ \\t]*\\)[^\\n]*(?![\\s\\S]*\\b(?P=seed)\\b)(?:\\n|\\Z)|(?![^\\n]*(?:\\bsetstate\\(|(?<!SystemRandom\\(\\)\\.)\\bseed\\((?!\\s*\\)|(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))|\\b(?!seed\\(|seed_?(?:\\w+_)?(?:db|data\\w*|sql\\w*|mongo\\w*|redis|tables?|rows?|records?|users?|accounts?|admins?|roles?|products?|items?|orders?|customers?|clients?|employees|students|courses|questions|posts?|articles?|comments|messages|tags|categories|books|movies|songs|events|demo|samples?|examples?|defaults?|store|shop|catalog|inventory)\\()\\w*[sS]eed\\w*\\((?!(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))))[^\\n]*\\n))(?P=unit))*?[^\\n]*(?:\\bsetstate\\(|(?<!SystemRandom\\(\\)\\.)\\bseed\\((?!\\s*\\)|(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))|\\b(?!seed\\(|seed_?(?:\\w+_)?(?:db|data\\w*|sql\\w*|mongo\\w*|redis|tables?|rows?|records?|users?|accounts?|admins?|roles?|products?|items?|orders?|customers?|clients?|employees|students|courses|questions|posts?|articles?|comments|messages|tags|categories|books|movies|songs|events|demo|samples?|examples?|defaults?|store|shop|catalog|inventory)\\()\\w*[sS]eed\\w*\\((?!(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$)))",
+          "\\bnumba\\b",
+          "(?m)^[ \\t]*(?:from[ \\t]+(?:numpy|scipy|pylab)\\b[^\\n]*\\*|%pylab\\b)",
+          "\\bfrom[ \\t]+secrets[ \\t]+import[ \\t(]+(?!(?:choice|randbelow|randbits|SystemRandom|token_\\w+|compare_digest)\\b)\\w|\\bsecrets\\.(?!(?:choice|randbelow|randbits|SystemRandom|token_\\w+|compare_digest)\\b)\\w",
+          "['\\\"](?:\\w+\\.)*random\\.(?!\\w*(?:html?|txt|json|csv|py|png|jpe?g|svg|js|css|xml|ya?ml|md|log|db)['\\\"])\\w+['\\\"]|['\\\"](?:\\w+\\.)+random['\\\"]|\\b(?:setattr|patch\\.object)\\(\\s*random\\b|\\brandom\\.\\w+\\s*=(?!=)"
+        ]
       }
-    ]
-  },
-  {
-    "id": "HASHLIB-SHA256-001",
-    "description": "hashlib sha256 vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "hashlib\\.sha256\\(|sha256\\(",
-    "pattern_not": [
-      "[a-zA-Z0-9_]sha256\\(",
-      " sha256\\("
     ],
-    "find_var": "",
-    "remediation": []
+    "pattern_near": "(?i)passw|pwd|passphrase|token(?!s\\b|iz|_type|_emb)|secret|otp\\b|one.?time|sess(?:ion)?.?(?:id|key|cookie)|salt|nonce|csrf|captcha|(?<![a-z])pin(?:.?code|.?number)?(?![a-z_])|auth(?!or(?!i))|crypt|login|verif|(?:api|sec|priv(?:ate)?|pub(?:lic)?|rand\\w*).?key|\\bkey\\s*=(?!\\s*random\\.choice\\()|coupon|voucher|invit|lottery|rand\\w*.?(?:id|str(?:ing)?|code)(?![a-z])|(?:gen(?:erate)?|make|create|new)_?(?:\\w*_)?(?:id|key|code)(?![a-z])",
+    "unless": "only_waits"
   },
   {
     "id": "DSA-001",
-    "description": "dsa vulnerability",
+    "description": "DSA key that is too short",
     "vulnerabilities": "CRYF",
+    "cwe": [
+      "CWE-326"
+    ],
     "pattern": "DSA\\.generate\\([ ]*2[ ]*\\)|DSA\\.generate\\([ ]*4[ ]*\\)|DSA\\.generate\\([ ]*8[ ]*\\)|DSA\\.generate\\([ ]*16[ ]*\\)|DSA\\.generate\\([ ]*32[ ]*\\)|DSA\\.generate\\([ ]*64[ ]*\\)|DSA\\.generate\\([ ]*128[ ]*\\)|DSA\\.generate\\([ ]*256[ ]*\\)|DSA\\.generate\\([ ]*512[ ]*\\)|DSA\\.generate\\([ ]*1024[ ]*\\)",
     "pattern_not": [],
     "find_var": "",
     "remediation": [
       {
-        "source": "DSA\\.generate\\([ ]*(2|4|8|16|32|64|128|256|512|1024)[ ]*\\)",
+        "source": "(?<!\\w)DSA\\.generate\\([ ]*(?:2|4|8|16|32|64|128|256|512|1024)[ ]*\\)",
         "replacement": "DSA.generate(2048)",
         "imports": "",
         "comment": "use at least 2048 bits for DSA key generation"
@@ -45,12 +50,13 @@
   },
   {
     "id": "DES-001",
-    "description": "des vulnerability",
+    "description": "Weak cipher (DES, Triple DES, RC4, Blowfish ...)",
     "vulnerabilities": "CRYF",
-    "pattern": " DES.new\\(",
-    "pattern_not": [
-      "DSA\\.construct\\("
+    "cwe": [
+      "CWE-327"
     ],
+    "pattern": "(?<![\\w.])(?:Crypto(?:dome)?\\.Cipher\\.)?(?:DES|DES3|ARC2|ARC4|Blowfish|CAST|IDEA)\\.new\\(|\\balgorithms\\.(?:TripleDES|ARC4|Blowfish|IDEA|CAST5|SEED)\\(",
+    "pattern_not": [],
     "find_var": "",
     "remediation": [
       {
@@ -63,44 +69,111 @@
   },
   {
     "id": "MD5-001",
-    "description": "md5 vulnerability",
+    "description": "MD5 is a weak digest",
     "vulnerabilities": "CRYF",
-    "pattern": "hashlib.md5\\(|md5\\(",
+    "cwe": [
+      "CWE-328"
+    ],
+    "pattern": "(?<![\\w.])(?i:md5)(?=\\([ ]*(?:%s|%\\(|\\?|:\\w|\\$\\d))|(?<![\\w.])(?:hashlib\\.)?md5\\(|\\bhashes\\.MD5\\(|\\bMD[245]\\.new\\(",
     "pattern_not": [
-      "[a-zA-Z0-9_]md5\\("
+      "[a-zA-Z0-9_]md5\\(",
+      "usedforsecurity[ ]*=[ ]*False"
     ],
     "find_var": "",
+    "in_strings": [
+      "pattern"
+    ],
     "remediation": [
       {
-        "source": "hashlib\\.md5\\(",
+        "source": "(?<![\\w.])hashlib\\.md5\\(",
         "replacement": "hashlib.sha512(",
-        "imports": "import hashlib.sha512",
-        "comment": "use sha512 instead of md5 for hashing"
+        "imports": "",
+        "comment": "MD5 is broken: replace it with sha512, or with bcrypt, scrypt or argon2 for a password (digests already stored, or computed by others, will no longer match)",
+        "uses": "hashlib",
+        "unless_file": [
+          "(?i:gravatar|mailchimp|subscriber_hash|pwnedpasswords|virus_?total|malware|content-?md5|\\be_?tag\\b|\\bboto|\\bs3\\b|258EAFA5-E914|sec-?websocket|\\bws_key\\b|\\boauth|\\bapop\\b|\\brealm\\b|\\bc?nonce\\b|torrent|info_?hash|\\bb(?:en|de)cod)|['\\\"]blob [%{'\\\"]|\\{S?SHA\\}",
+          "https?://[^\\n]*(?i:hash(?!tag)|digest|md5|sha1)|\\bhashlib\\.\\w+\\(\\s*[\\w.\\[\\]'\\\"]*(?i:mail)[\\w\\]'\\\"]*(?:\\.\\w+\\([^()\\n]*\\))*\\s*\\)",
+          "(?i:(?<!\\.)\\bsignature\\b(?!\\()|(?<!\\bnp\\.)(?<!\\bnumpy\\.)\\bsign\\b(?![- ](?:in|up|out|on|off|for|into|with|of|the|your|here)\\b)|\\bapi_?sig\\b)|(?m:^(?=[^\\n]*(?i:secret|key))(?![^\\n]*(?i:http|url|header|auth|bearer|config))[^\\n]*(?:(?:\\bupdate\\(|\\bhashlib\\.\\w+\\(|\\+|\\.format\\(|%\\s*\\(|\\.join\\()[^\\n]*|\\{[\\w.]*)(?i:secret(?!s\\b)|(?:private|public|api|app|access)_?key)\\w*(?!\\w*['\\\"]?\\]?\\s*[=:]))",
+          "(?i:fingerprint|known_hosts|authorized_keys)",
+          "(?m)^(?:[^'\\\"\\n]|(?!'''|\\\"\\\"\\\")(?:'(?:\\\\.|[^'\\\\\\n])*'|\\\"(?:\\\\.|[^\\\"\\\\\\n])*\\\"))*?(?:'(?:\\\\.|[^'\\\\\\n])*?(?i:md5)|\\\"(?:\\\\.|[^\\\"\\\\\\n])*?(?i:md5))",
+          "\\bdef[ \\t]+\\w*(?i:md5)\\w*\\(|\\.\\w*(?i:md5)\\w*[ \\t]*=(?!=)|[(,][ \\t]*\\w*(?i:md5)\\w*[ \\t]*=(?!=)",
+          "\\bdef\\b[^\\n]*\\([^()\\n]*(?:(?i:checksum|expected)|(?i:md5))|\\bcompare_digest\\([^\\n]*(?:(?i:checksum|expected)|(?i:md5))(?!\\()",
+          "(?:==|!=)\\s*[\\w.'\\\"\\[\\]]*(?:(?i:checksum|expected)|(?i:md5))\\w*['\\\"\\]]*(?![\\w(])|(?:(?i:checksum|expected)|(?i:md5))\\w*['\\\"\\]]*(?:\\.\\w+|\\(\\)|\\[[^\\[\\]\\n]*\\])*\\s*(?:==|!=)",
+          "(?m)\\A(?![\\s\\S]*?^(?=[^\\n]*\\bhashlib\\.md5\\()(?![^\\n]*(?:==|!=|\\bcompare_digest\\(|\\bfilter(?:_by)?\\(|\\bobjects\\.get\\())(?![ \\t]*(\\w+)[ \\t]*=[^\\n]*\\n(?![\\s\\S]{0,2000}?(?<![=!<>])=[ \\t]*\\1[ \\t]*$)[\\s\\S]{0,2000}?(?:(?:==|!=)[ \\t]*\\1\\b|\\b\\1(?:\\.(?:hex)?digest\\(\\))?[ \\t]*(?:==|!=)|\\bcompare_digest\\([^\\n]*\\b\\1\\b)))",
+          "(?i)\\A(?=[\\s\\S]*?\\bselect\\b[^\\\"';]{0,300}?\\bfrom\\b[^\\\"';]{0,300}?\\bwhere\\b)(?![\\s\\S]*\\b(?:insert\\s+(?:(?:or\\s+\\w+|ignore)\\s+)?into|replace\\s+into|update\\s+\\S+\\s+set)\\b)",
+          "\\b(?:UUID|unpack(?:_from)?|Fernet|(?:AES|ARC4|Blowfish|ChaCha20|DES3?)\\.new|algorithms\\.\\w+|AES\\w+|ChaCha20Poly1305)\\(|\\bciphers\\b|\\bAF_UNIX\\b",
+          "\\bmax_length\\s*=\\s*(?:32|40)\\b|\\b(?:\\w*Field|Column|String|\\w*CHAR)\\([^\\n]*\\blength\\s*=\\s*(?:32|40)\\b|\\b\\w*(?i:digest|hash|checksum|md5|sha)\\w*(?i:len|length|size|bytes)\\s*=\\s*(?:16|32)\\b",
+          "(?i:\\b(?:string|(?:var)?char)\\(\\s*(?:32|40)|\\b(?:binary|read|recv)\\(\\s*(?:16|32))\\s*\\)",
+          "(?i:\\b\\w*(?:pass|pwd|hash|digest|checksum|signature|token)\\w*\\b[^\\n]*(?:string|char|binary|max_length\\s*=)\\s*\\(?\\s*(?:[1-9]\\d|1[01]\\d|12[0-7])\\s*[,)])",
+          "(?<!digest\\(\\))(?<!most_common\\(\\))(?<!title)(?<!titles)(?<!name)(?<!names)(?<!text)(?<!message)(?<!messages)(?<!description)(?<!words)(?<!items)(?<!results)(?<!users)(?<!posts)\\[\\s*(?:-?(?:16|32)\\s*:|:\\s*-?(?:16|32)\\s*\\])|\\{(?:16|32)\\}|\\blen\\([^\\n]*\\)\\s*[=!]=\\s*(?:16|32)\\b|\\bseek\\(\\s*-\\s*(?:16|32)\\b",
+          "(?i:inline_?query|callback_data)",
+          "(?m)^(?:(?![^\\n]*(?i:secret|key|token|salt)\\w*['\\\"\\]]*\\s*[=:])[^\\n]*['\\\"][0-9a-f]{32}['\\\"]|(?![^\\n]*(?:==|!=))[^\\n]*digest\\(\\)[^\\n]*digest\\(\\))",
+          "(?m)^[ \\t]*(\\w+)[ \\t]*=[^\\n]*digest\\(\\)[ \\t]*\\n(?:[^\\n]*\\n){0,9}?[ \\t]*(\\w+)[ \\t]*=[^\\n]*digest\\(\\)[ \\t]*\\n(?:[^\\n]*\\n){0,9}?[^\\n]*(?:\\{\\1\\}[^\\n]*\\{\\2\\}|\\{\\2\\}[^\\n]*\\{\\1\\}|\\b\\1[ \\t]*\\+[^\\n]*\\b\\2\\b|\\b\\2[ \\t]*\\+[^\\n]*\\b\\1\\b)",
+          "(?m)^[ \\t]*def[ \\t]+(\\w+)\\([^\\n]*\\n(?:(?![ \\t]*def\\b)[^\\n]*\\n){0,20}?[ \\t]*return\\b[^\\n]*digest\\(\\)[\\s\\S]*?^(?![^\\n]*(?:==|!=))[^\\n]*(?:\\{(?:\\w+\\.)?\\1\\([^\\n]*\\{(?:\\w+\\.)?\\1\\(|\\b\\1\\([^\\n]*\\+[^\\n]*\\b\\1\\()",
+          "\\b(?:2\\s*\\*\\*|1\\s*<<)\\s*128\\b|\\b16\\s*\\*\\*\\s*32\\b|['\\\"][fF]['\\\"]\\s*\\*\\s*32\\b|\\b0x[fF]{32}\\b|\\bint\\([^\\n]*\\b16\\)\\s*>>|\\bfrom_bytes\\([^\\n]*\\)\\s*>>",
+          "\\busedforsecurity\\b"
+        ],
+        "leaves_no": "\\bhashlib\\.md5\\b"
       }
     ]
   },
   {
     "id": "SHA1-001",
-    "description": "sha1 vulnerability",
+    "description": "SHA-1 is a weak digest",
     "vulnerabilities": "CRYF",
-    "pattern": "hashlib\\.sha1\\(|sha1\\(",
+    "cwe": [
+      "CWE-328"
+    ],
+    "pattern": "(?<![\\w.])(?i:sha1)(?=\\([ ]*(?:%s|%\\(|\\?|:\\w|\\$\\d))|(?<![\\w.])(?:hashlib\\.)?sha1\\(|\\bSHA1?\\.new\\(",
     "pattern_not": [
-      "[a-zA-Z0-9_]sha1\\("
+      "[a-zA-Z0-9_]sha1\\(",
+      "usedforsecurity[ ]*=[ ]*False"
     ],
     "find_var": "",
+    "in_strings": [
+      "pattern"
+    ],
     "remediation": [
       {
-        "source": "hashlib\\.sha1\\(",
+        "source": "(?<![\\w.])hashlib\\.sha1\\(",
         "replacement": "hashlib.sha512(",
         "imports": "",
-        "comment": "use sha512 instead of sha1 (SHA-1 is broken for collision resistance)"
+        "comment": "SHA-1 is broken: replace it with sha512, or with bcrypt, scrypt or argon2 for a password (digests already stored, or computed by others, will no longer match)",
+        "uses": "hashlib",
+        "unless_file": [
+          "(?i:gravatar|mailchimp|subscriber_hash|pwnedpasswords|virus_?total|malware|content-?md5|\\be_?tag\\b|\\bboto|\\bs3\\b|258EAFA5-E914|sec-?websocket|\\bws_key\\b|\\boauth|\\bapop\\b|\\brealm\\b|\\bc?nonce\\b|torrent|info_?hash|\\bb(?:en|de)cod)|['\\\"]blob [%{'\\\"]|\\{S?SHA\\}",
+          "https?://[^\\n]*(?i:hash(?!tag)|digest|md5|sha1)|\\bhashlib\\.\\w+\\(\\s*[\\w.\\[\\]'\\\"]*(?i:mail)[\\w\\]'\\\"]*(?:\\.\\w+\\([^()\\n]*\\))*\\s*\\)",
+          "(?i:(?<!\\.)\\bsignature\\b(?!\\()|(?<!\\bnp\\.)(?<!\\bnumpy\\.)\\bsign\\b(?![- ](?:in|up|out|on|off|for|into|with|of|the|your|here)\\b)|\\bapi_?sig\\b)|(?m:^(?=[^\\n]*(?i:secret|key))(?![^\\n]*(?i:http|url|header|auth|bearer|config))[^\\n]*(?:(?:\\bupdate\\(|\\bhashlib\\.\\w+\\(|\\+|\\.format\\(|%\\s*\\(|\\.join\\()[^\\n]*|\\{[\\w.]*)(?i:secret(?!s\\b)|(?:private|public|api|app|access)_?key)\\w*(?!\\w*['\\\"]?\\]?\\s*[=:]))",
+          "(?i:fingerprint|known_hosts|authorized_keys)",
+          "(?m)^(?:[^'\\\"\\n]|(?!'''|\\\"\\\"\\\")(?:'(?:\\\\.|[^'\\\\\\n])*'|\\\"(?:\\\\.|[^\\\"\\\\\\n])*\\\"))*?(?:'(?:\\\\.|[^'\\\\\\n])*?(?i:sha[-_ ]?1)(?!\\d)|\\\"(?:\\\\.|[^\\\"\\\\\\n])*?(?i:sha[-_ ]?1)(?!\\d))",
+          "\\bdef[ \\t]+\\w*(?i:sha[-_ ]?1)(?!\\d)\\w*\\(|\\.\\w*(?i:sha[-_ ]?1)(?!\\d)\\w*[ \\t]*=(?!=)|[(,][ \\t]*\\w*(?i:sha[-_ ]?1)(?!\\d)\\w*[ \\t]*=(?!=)",
+          "\\bdef\\b[^\\n]*\\([^()\\n]*(?:(?i:checksum|expected)|(?i:sha[-_ ]?1)(?!\\d))|\\bcompare_digest\\([^\\n]*(?:(?i:checksum|expected)|(?i:sha[-_ ]?1)(?!\\d))(?!\\()",
+          "(?:==|!=)\\s*[\\w.'\\\"\\[\\]]*(?:(?i:checksum|expected)|(?i:sha[-_ ]?1)(?!\\d))\\w*['\\\"\\]]*(?![\\w(])|(?:(?i:checksum|expected)|(?i:sha[-_ ]?1)(?!\\d))\\w*['\\\"\\]]*(?:\\.\\w+|\\(\\)|\\[[^\\[\\]\\n]*\\])*\\s*(?:==|!=)",
+          "(?m)\\A(?![\\s\\S]*?^(?=[^\\n]*\\bhashlib\\.sha1\\()(?![^\\n]*(?:==|!=|\\bcompare_digest\\(|\\bfilter(?:_by)?\\(|\\bobjects\\.get\\())(?![ \\t]*(\\w+)[ \\t]*=[^\\n]*\\n(?![\\s\\S]{0,2000}?(?<![=!<>])=[ \\t]*\\1[ \\t]*$)[\\s\\S]{0,2000}?(?:(?:==|!=)[ \\t]*\\1\\b|\\b\\1(?:\\.(?:hex)?digest\\(\\))?[ \\t]*(?:==|!=)|\\bcompare_digest\\([^\\n]*\\b\\1\\b)))",
+          "(?i)\\A(?=[\\s\\S]*?\\bselect\\b[^\\\"';]{0,300}?\\bfrom\\b[^\\\"';]{0,300}?\\bwhere\\b)(?![\\s\\S]*\\b(?:insert\\s+(?:(?:or\\s+\\w+|ignore)\\s+)?into|replace\\s+into|update\\s+\\S+\\s+set)\\b)",
+          "\\b(?:UUID|unpack(?:_from)?|Fernet|(?:AES|ARC4|Blowfish|ChaCha20|DES3?)\\.new|algorithms\\.\\w+|AES\\w+|ChaCha20Poly1305)\\(|\\bciphers\\b|\\bAF_UNIX\\b",
+          "\\bmax_length\\s*=\\s*40\\b|\\b(?:\\w*Field|Column|String|\\w*CHAR)\\([^\\n]*\\blength\\s*=\\s*40\\b|\\b\\w*(?i:digest|hash|checksum|md5|sha)\\w*(?i:len|length|size|bytes)\\s*=\\s*(?:20|40)\\b",
+          "(?i:\\b(?:string|(?:var)?char)\\(\\s*40|\\b(?:binary|read|recv)\\(\\s*(?:20|40))\\s*\\)",
+          "(?i:\\b\\w*(?:pass|pwd|hash|digest|checksum|signature|token)\\w*\\b[^\\n]*(?:string|char|binary|max_length\\s*=)\\s*\\(?\\s*(?:[1-9]\\d|1[01]\\d|12[0-7])\\s*[,)])",
+          "(?<!digest\\(\\))(?<!most_common\\(\\))(?<!title)(?<!titles)(?<!name)(?<!names)(?<!text)(?<!message)(?<!messages)(?<!description)(?<!words)(?<!items)(?<!results)(?<!users)(?<!posts)\\[\\s*(?:-?(?:20|40)\\s*:|:\\s*-?(?:20|40)\\s*\\])|\\{(?:20|40)\\}|\\blen\\([^\\n]*\\)\\s*[=!]=\\s*(?:20|40)\\b|\\bseek\\(\\s*-\\s*(?:20|40)\\b",
+          "(?i:inline_?query|callback_data)",
+          "(?m)^(?:(?![^\\n]*(?i:secret|key|token|salt)\\w*['\\\"\\]]*\\s*[=:])[^\\n]*['\\\"][0-9a-f]{40}['\\\"]|(?![^\\n]*(?:==|!=))[^\\n]*digest\\(\\)[^\\n]*digest\\(\\))",
+          "(?m)^[ \\t]*(\\w+)[ \\t]*=[^\\n]*digest\\(\\)[ \\t]*\\n(?:[^\\n]*\\n){0,9}?[ \\t]*(\\w+)[ \\t]*=[^\\n]*digest\\(\\)[ \\t]*\\n(?:[^\\n]*\\n){0,9}?[^\\n]*(?:\\{\\1\\}[^\\n]*\\{\\2\\}|\\{\\2\\}[^\\n]*\\{\\1\\}|\\b\\1[ \\t]*\\+[^\\n]*\\b\\2\\b|\\b\\2[ \\t]*\\+[^\\n]*\\b\\1\\b)",
+          "(?m)^[ \\t]*def[ \\t]+(\\w+)\\([^\\n]*\\n(?:(?![ \\t]*def\\b)[^\\n]*\\n){0,20}?[ \\t]*return\\b[^\\n]*digest\\(\\)[\\s\\S]*?^(?![^\\n]*(?:==|!=))[^\\n]*(?:\\{(?:\\w+\\.)?\\1\\([^\\n]*\\{(?:\\w+\\.)?\\1\\(|\\b\\1\\([^\\n]*\\+[^\\n]*\\b\\1\\()",
+          "\\b(?:2\\s*\\*\\*|1\\s*<<)\\s*160\\b|\\b16\\s*\\*\\*\\s*40\\b|['\\\"][fF]['\\\"]\\s*\\*\\s*40\\b|\\b0x[fF]{40}\\b|\\bint\\([^\\n]*\\b16\\)\\s*>>|\\bfrom_bytes\\([^\\n]*\\)\\s*>>",
+          "\\busedforsecurity\\b"
+        ],
+        "leaves_no": "\\bhashlib\\.sha1\\b"
       }
     ]
   },
   {
     "id": "EBC-MODE-001",
-    "description": "ebc mode vulnerability",
+    "description": "ECB mode shows which blocks of the text are equal",
     "vulnerabilities": "CRYF",
+    "cwe": [
+      "CWE-327"
+    ],
     "pattern": "modes\\.ECB\\(|AES\\.MODE_ECB",
     "pattern_not": [
       "[a-zA-Z0-9_]ECB\\(",
@@ -118,22 +191,29 @@
   },
   {
     "id": "CBC-MODE-001",
-    "description": "cbc mode vulnerability",
+    "description": "CBC in a file that makes no random IV",
     "vulnerabilities": "CRYF",
-    "pattern": "modes.CBC\\(|AES\\.MODE_CBC",
+    "cwe": [
+      "CWE-329"
+    ],
+    "pattern": "\\bmodes\\.CBC\\(|\\bAES\\.MODE_CBC\\b",
     "pattern_not": [
       "[a-zA-Z0-9_]CBC\\(",
       "def CBC\\(",
       "get_random_bytes\\([ ]*AES\\.block_size[ ]*\\)"
     ],
     "find_var": "",
-    "remediation": []
+    "remediation": [],
+    "pattern_not_file": "\\burandom\\(|\\bget_random_bytes\\(|\\btoken_bytes\\(|\\bRandom\\.new\\(|\\bgenerate_iv\\("
   },
   {
     "id": "RANDOM-CHOICE-001",
-    "description": "random choice vulnerability",
+    "description": "Password, key or token made with random numbers that can be guessed",
     "vulnerabilities": "CRYF",
-    "pattern": "random.choice\\(|choice\\(|random.choices\\(",
+    "cwe": [
+      "CWE-330"
+    ],
+    "pattern": "(?<![\\w.])(?<!def )(?:random\\.)?choices?\\(",
     "pattern_not": [
       "[a-zA-Z0-9_]choice\\(",
       "secrets\\.choice\\(",
@@ -142,64 +222,94 @@
     "find_var": "",
     "remediation": [
       {
-        "source": "random\\.choice\\(",
+        "source": "(?<![\\w.])random\\.choice\\(",
         "replacement": "secrets.choice(",
         "imports": "import secrets",
-        "comment": "use secrets.choice for security-sensitive selection (CSPRNG)"
+        "comment": "use secrets.choice for security-sensitive selection (CSPRNG)",
+        "uses": "random",
+        "unless_file": [
+          "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\(",
+          "(?m)\\A(?:(?=(?P<unit>(?:[^\\n=]*[:;])?[ \\t]*(?P<seed>\\w+)[ \\t]*=[ \\t]*(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$)[^\\n]*\\n(?:[ \\t]*\\n)*[ \\t]*(?:random\\.)?seed\\([ \\t]*(?:a[ \\t]*=[ \\t]*)?(?P=seed)[ \\t]*\\)[^\\n]*(?![\\s\\S]*\\b(?P=seed)\\b)(?:\\n|\\Z)|(?![^\\n]*(?:\\bsetstate\\(|(?<!SystemRandom\\(\\)\\.)\\bseed\\((?!\\s*\\)|(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))|\\b(?!seed\\(|seed_?(?:\\w+_)?(?:db|data\\w*|sql\\w*|mongo\\w*|redis|tables?|rows?|records?|users?|accounts?|admins?|roles?|products?|items?|orders?|customers?|clients?|employees|students|courses|questions|posts?|articles?|comments|messages|tags|categories|books|movies|songs|events|demo|samples?|examples?|defaults?|store|shop|catalog|inventory)\\()\\w*[sS]eed\\w*\\((?!(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))))[^\\n]*\\n))(?P=unit))*?[^\\n]*(?:\\bsetstate\\(|(?<!SystemRandom\\(\\)\\.)\\bseed\\((?!\\s*\\)|(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))|\\b(?!seed\\(|seed_?(?:\\w+_)?(?:db|data\\w*|sql\\w*|mongo\\w*|redis|tables?|rows?|records?|users?|accounts?|admins?|roles?|products?|items?|orders?|customers?|clients?|employees|students|courses|questions|posts?|articles?|comments|messages|tags|categories|books|movies|songs|events|demo|samples?|examples?|defaults?|store|shop|catalog|inventory)\\()\\w*[sS]eed\\w*\\((?!(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$)))",
+          "\\bnumba\\b",
+          "(?m)^[ \\t]*(?:from[ \\t]+(?:numpy|scipy|pylab)\\b[^\\n]*\\*|%pylab\\b)",
+          "\\bfrom[ \\t]+secrets[ \\t]+import[ \\t(]+(?!(?:choice|randbelow|randbits|SystemRandom|token_\\w+|compare_digest)\\b)\\w|\\bsecrets\\.(?!(?:choice|randbelow|randbits|SystemRandom|token_\\w+|compare_digest)\\b)\\w",
+          "['\\\"](?:\\w+\\.)*random\\.(?!\\w*(?:html?|txt|json|csv|py|png|jpe?g|svg|js|css|xml|ya?ml|md|log|db)['\\\"])\\w+['\\\"]|['\\\"](?:\\w+\\.)+random['\\\"]|\\b(?:setattr|patch\\.object)\\(\\s*random\\b|\\brandom\\.\\w+\\s*=(?!=)"
+        ]
       },
       {
-        "source": "random\\.choices\\(",
-        "replacement": "secrets.choice(",
+        "source": "(?<![\\w.])random\\.choices\\(",
+        "replacement": "secrets.SystemRandom().choices(",
         "imports": "import secrets",
-        "comment": "use secrets.choice for security-sensitive selection (CSPRNG)"
+        "comment": "use secrets.choice for security-sensitive selection (CSPRNG)",
+        "uses": "random",
+        "unless_file": [
+          "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\(",
+          "(?m)\\A(?:(?=(?P<unit>(?:[^\\n=]*[:;])?[ \\t]*(?P<seed>\\w+)[ \\t]*=[ \\t]*(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$)[^\\n]*\\n(?:[ \\t]*\\n)*[ \\t]*(?:random\\.)?seed\\([ \\t]*(?:a[ \\t]*=[ \\t]*)?(?P=seed)[ \\t]*\\)[^\\n]*(?![\\s\\S]*\\b(?P=seed)\\b)(?:\\n|\\Z)|(?![^\\n]*(?:\\bsetstate\\(|(?<!SystemRandom\\(\\)\\.)\\bseed\\((?!\\s*\\)|(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))|\\b(?!seed\\(|seed_?(?:\\w+_)?(?:db|data\\w*|sql\\w*|mongo\\w*|redis|tables?|rows?|records?|users?|accounts?|admins?|roles?|products?|items?|orders?|customers?|clients?|employees|students|courses|questions|posts?|articles?|comments|messages|tags|categories|books|movies|songs|events|demo|samples?|examples?|defaults?|store|shop|catalog|inventory)\\()\\w*[sS]eed\\w*\\((?!(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))))[^\\n]*\\n))(?P=unit))*?[^\\n]*(?:\\bsetstate\\(|(?<!SystemRandom\\(\\)\\.)\\bseed\\((?!\\s*\\)|(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$))|\\b(?!seed\\(|seed_?(?:\\w+_)?(?:db|data\\w*|sql\\w*|mongo\\w*|redis|tables?|rows?|records?|users?|accounts?|admins?|roles?|products?|items?|orders?|customers?|clients?|employees|students|courses|questions|posts?|articles?|comments|messages|tags|categories|books|movies|songs|events|demo|samples?|examples?|defaults?|store|shop|catalog|inventory)\\()\\w*[sS]eed\\w*\\((?!(?=[^\\n]*\\b(?:None|time|time_ns|now|urandom|uuid4|getpid|secrets)\\b)(?:[\\s\\d().*%+-]|\\b(?:None|int|str|float|round|time|time_ns|datetime|now|timestamp|microsecond|os|urandom|uuid|uuid4|hex|getpid|secrets|token_\\w+|randbits)\\b)*(?:[;#]|$)))",
+          "\\bnumba\\b",
+          "(?m)^[ \\t]*(?:from[ \\t]+(?:numpy|scipy|pylab)\\b[^\\n]*\\*|%pylab\\b)",
+          "\\bfrom[ \\t]+secrets[ \\t]+import[ \\t(]+(?!(?:choice|randbelow|randbits|SystemRandom|token_\\w+|compare_digest)\\b)\\w|\\bsecrets\\.(?!(?:choice|randbelow|randbits|SystemRandom|token_\\w+|compare_digest)\\b)\\w",
+          "['\\\"](?:\\w+\\.)*random\\.(?!\\w*(?:html?|txt|json|csv|py|png|jpe?g|svg|js|css|xml|ya?ml|md|log|db)['\\\"])\\w+['\\\"]|['\\\"](?:\\w+\\.)+random['\\\"]|\\b(?:setattr|patch\\.object)\\(\\s*random\\b|\\brandom\\.\\w+\\s*=(?!=)"
+        ]
       }
-    ]
+    ],
+    "pattern_near": "(?i)passw|pwd|passphrase|token(?!s\\b|iz|_type|_emb)|secret|otp\\b|one.?time|sess(?:ion)?.?(?:id|key|cookie)|salt|nonce|csrf|captcha|(?<![a-z])pin(?:.?code|.?number)?(?![a-z_])|auth(?!or(?!i))|crypt|login|verif|(?:api|sec|priv(?:ate)?|pub(?:lic)?|rand\\w*).?key|\\bkey\\s*=(?!\\s*random\\.choice\\()|coupon|voucher|invit|lottery|rand\\w*.?(?:id|str(?:ing)?|code)(?![a-z])|(?:gen(?:erate)?|make|create|new)_?(?:\\w*_)?(?:id|key|code)(?![a-z])"
   },
   {
     "id": "HASHLIB-001",
-    "description": "hashlib vulnerability",
+    "description": "Weak digest (MD5, SHA-1)",
     "vulnerabilities": "CRYF",
-    "pattern": "hashlib\\.new\\([^a-z]*[a-zA-Z0-9]*[^,][^a-zA-Z]*\\)",
-    "pattern_not": [],
+    "cwe": [
+      "CWE-328"
+    ],
+    "pattern": "\\bhashlib\\.new\\([ ]*(?:name[ ]*=[ ]*)?[\"'](?i:md[45]|sha-?1|ripemd\\w*)[\"']",
+    "pattern_not": [
+      "usedforsecurity[ ]*=[ ]*False"
+    ],
     "find_var": "",
     "remediation": [
       {
         "source": "hashlib\\.new\\(",
         "replacement": "hashlib.new(",
         "imports": "",
-        "comment": "pass an explicit, modern algorithm name like \"sha512\" to hashlib.new"
+        "comment": "use a digest without known collisions, such as sha256; for a password bcrypt, scrypt or argon2"
       }
     ]
   },
   {
     "id": "SSL-METHOD-001",
-    "description": "ssl method vulnerability",
-    "vulnerabilities": "IDAF",
-    "pattern": "(ssl|SSL)\\.(SSLv2|SSLv3|SSLv23|TLSv1|TLSv1_1)_METHOD|ssl\\.PROTOCOL_(SSLv2|SSLv3|TLSv1(_1)?)",
+    "description": "Old version of SSL or TLS",
+    "vulnerabilities": "CRYF",
+    "cwe": [
+      "CWE-327"
+    ],
+    "pattern": "\\bSSL\\.(?:SSLv2|SSLv3|TLSv1|TLSv1_1)_METHOD\\b|\\bssl\\.PROTOCOL_(?:SSLv2|SSLv3|TLSv1|TLSv1_1)\\b",
     "pattern_not": [],
     "find_var": "",
     "remediation": [
       {
-        "source": "(ssl|SSL)\\.(SSLv2|SSLv3|SSLv23|TLSv1|TLSv1_1)_METHOD",
-        "replacement": "ssl.PROTOCOL_TLS_CLIENT",
+        "source": "(?P<use>(?:[Cc]ontext\\(\\s*(?:protocol\\s*=)?|\\b(?:ssl_|tls_)?version\\s*=)\\s*)ssl\\.PROTOCOL_(?:SSLv2|SSLv3|TLSv1|TLSv1_1)\\b",
+        "replacement": "\\g<use>ssl.PROTOCOL_TLS",
         "imports": "",
-        "comment": "use PROTOCOL_TLS_CLIENT instead of deprecated SSL/TLS protocol versions"
-      },
-      {
-        "source": "ssl\\.PROTOCOL_(SSLv2|SSLv3|TLSv1(_1)?)",
-        "replacement": "ssl.PROTOCOL_TLS_CLIENT",
-        "imports": "",
-        "comment": "use PROTOCOL_TLS_CLIENT instead of deprecated SSL/TLS protocol versions"
+        "comment": "don't pin a deprecated protocol version: let TLS negotiate it (ssl.PROTOCOL_TLS, or SSL.TLS_METHOD in pyOpenSSL) or use ssl.create_default_context(); servers that only speak the old versions may then be refused",
+        "unless_file": [
+          "SECLEVEL|\\bSSLError\\b",
+          "(?<!PROTOCOL_)(?i:tls[ _v]*1[._ ]?[01])(?!\\d)"
+        ],
+        "unless_under": "(?:el)?if\\b(?!\\s*\\(?\\s*(?:__name__\\b|[\\w.]*\\bmethod\\b|[\\w.]*\\bscheme\\s*==|[\\w.]*url\\w*(?:\\s*:|\\.startswith\\(\\s*['\\\"]https?[:/]*['\\\"]\\s*\\)\\s*:)|(?:not\\s+)?(?:os\\.path\\.(?:exists|isfile|isdir)\\(|\\w+\\.(?:exists|is_file|is_dir)\\(\\))|(?:\\w+\\s+)?not\\s+(?:in\\s+)?\\w*cache))|except\\b|case\\b"
       }
     ]
   },
   {
     "id": "URANDOM-001",
-    "description": "urandom vulnerability",
+    "description": "Too few random bytes for a key or a token",
     "vulnerabilities": "CRYF",
-    "pattern": "urandom\\((0|1|2|4|8|16|32)\\)|urandom\\( (0|1|2|4|8|16|32) \\)|urandom\\( (0|1|2|4|8|16|32)\\)|urandom\\((0|1|2|4|8|16|32) \\)",
+    "cwe": [
+      "CWE-331"
+    ],
+    "pattern": "(?<![\\w.])(?:os\\.)?urandom\\([ ]*(?:[0-9]|1[0-5])[ ]*\\)",
     "pattern_not": [
-      "[a-zA-Z0-9_]urandom"
+      "[a-zA-Z0-9_]urandom",
+      "\\b\\w*(?i:nonce|iv)\\w*\\s*=\\s*(?:os\\.)?urandom\\(\\s*12\\s*\\)"
     ],
     "find_var": "",
     "remediation": [
@@ -207,193 +317,73 @@
         "source": "os\\.urandom\\(",
         "replacement": "os.urandom(",
         "imports": "",
-        "comment": "os.urandom is fine for tokens; prefer secrets.token_bytes for clarity"
+        "comment": "use at least 16 bytes, secrets.token_bytes(32) for a key or a token"
       }
     ]
   },
   {
-    "id": "SIGNATURE-001",
-    "description": "signature vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "VerifyingKey\\.from_string\\(|vk\\.verify\\(",
-    "pattern_not": [
-      "try:.*VerifyingKey\\.from_string\\(|vk\\.verify\\(.*except"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "SIGNATURE-002",
-    "description": "signature vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "def[ ]*sign\\([ ]*self[ ]*,[ ]*[a-zA-Z0-9_]*[ ]*\\)",
-    "pattern_not": [
-      "hmac\\.new\\(.*\\)\\.hexdigest\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "CIPHERTEXT-NULL-001",
-    "description": "ciphertext vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "rsa\\.decrypt\\(",
-    "pattern_not": [
-      "\\.startswith\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "CJSON-001",
-    "description": "cjson vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "cjson\\.encode\\(",
-    "pattern_not": [
-      "\\.replace\\s*\\(\\s*['\"]\\/['\"]\\s*,\\s*['\"]\\\\\\\\\\/['\"]\\s*\\)"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
     "id": "PADDING-001",
-    "description": "add padding vulnerability",
+    "description": "RSA encryption with PKCS #1 v1.5 (use OAEP)",
     "vulnerabilities": "CRYF",
-    "pattern": "padding\\.PKCS1v15\\(\\)",
+    "cwe": [
+      "CWE-780"
+    ],
+    "pattern": "\\b(?:en|de)crypt\\([^#]*\\bPKCS1v15\\(|\\bCrypto(?:dome)?\\.Cipher\\.PKCS1_v1_5\\.new\\(",
     "pattern_not": [],
     "find_var": "",
     "remediation": []
   },
   {
-    "id": "CIPHER-001",
-    "description": "cryptography hazmat primitives ciphers cipher vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "from[ ]*cryptography\\.hazmat\\.primitives\\.ciphers[ ]*import.*Cipher.*Cipher\\(",
-    "pattern_not": [
-      "Cipher\\(.*backend[ ]*=[ ]*default_backend\\(",
-      "=[ ]*default_backend\\(.*Cipher\\(.*backend[ ]*="
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "OPENSSL-CRYPTO-001",
-    "description": "openSSL crypto vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "crypto\\.load_pkcs12\\(",
-    "pattern_not": [
-      "crypto\\.X509Store\\("
-    ],
-    "find_var": "",
-    "remediation": [
-      {
-        "source": "crypto\\.load_pkcs12\\(",
-        "replacement": "crypto.load_pkcs12(",
-        "imports": "",
-        "comment": "OpenSSL.crypto.load_pkcs12 is deprecated; migrate to cryptography.hazmat.primitives.serialization.pkcs12"
-      }
-    ]
-  },
-  {
-    "id": "AES-CIPHER-001",
-    "description": "aes cipher vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "\\.encrypt\\(|\\.decrypt\\(",
-    "pattern_not": [
-      "\\.encrypt\\([ ]*pad\\([ ]*\\w+,[ ]*AES\\.block_size",
-      "if[ ]*len\\(\\w+\\)[ ]*<[ ]*16",
-      "if[ ]*len\\([a-zA-Z0-9_]*\\)[ ]*<[ ]*AES\\.block_size",
-      "pad\\(",
-      "from[ ]*cryptography\\.fernet[ ]*import[ ]*Fernet",
-      "rsa\\.decrypt\\(",
-      "padding\\.OAEP\\(",
-      "def[ ]*is_valid_pkcs1v15_padding\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "AES-CIPHER-002",
-    "description": "aes cipher vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "\\.encrypt\\(|\\.decrypt\\(",
-    "pattern_not": [
-      "try:.*\\.encrypt\\(.*except|try:.*\\.decrypt\\(.*except",
-      "def[ ]*encrypt\\(|def[ ]*decrypt\\(",
-      "def[ ]*is_valid_pkcs1v15_padding\\(",
-      "from[ ]*cryptography\\.fernet[ ]*import[ ]*Fernet"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "PUBLICKEY-VERIFY-001",
-    "description": "public ket verify vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "public_key\\.verify\\(",
-    "pattern_not": [
-      "der_decode\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
     "id": "RSA-KEY-001",
-    "description": "rsa key vulnerability",
+    "description": "RSA key that is too short",
     "vulnerabilities": "CRYF",
-    "pattern": "RSA\\.generate\\([0-9]+",
-    "pattern_not": [
-      "RSA\\.generate\\([ ]*2048[ ]*\\)"
+    "cwe": [
+      "CWE-326"
     ],
+    "pattern": "\\bRSA\\.generate\\([ ]*(?:bits[ ]*=[ ]*)?(?:[1-9]\\d{0,2}|1\\d{3}|20[0-3]\\d|204[0-7])\\b",
+    "pattern_not": [],
     "find_var": "",
     "remediation": []
   },
   {
     "id": "HMAC-NEW-001",
-    "description": "rsa key vulnerability",
+    "description": "HMAC with a weak digest",
     "vulnerabilities": "CRYF",
-    "pattern": "hmac\\.new\\(",
-    "pattern_not": [
-      "os\\.getenv\\(",
-      "hmac\\.new\\(.*hashlib\\.sha512[ ]*\\)\\.digest\\(",
-      "hmac\\.new\\(.*hashlib\\.sha512[ ]*\\)\\.hexdigest\\("
+    "cwe": [
+      "CWE-328"
     ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "HASHLIB-002",
-    "description": "hashlib md5 vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "hashlib\\.new\\([ ]*'md5'[ ]*\\)",
-    "pattern_not": [
-      "hashlib\\.new\\([ ]*'sha512'[ ]*\\)"
-    ],
+    "pattern": "hmac\\.new\\([^#]*(?<![a-zA-Z0-9])(?i:md5|sha1)\\b",
+    "pattern_not": [],
     "find_var": "",
     "remediation": []
   },
   {
     "id": "PBKDF2-HMAC-001",
-    "description": "algorithm vulnerability",
+    "description": "Password hashed with a salt that is in the code, or too few times",
     "vulnerabilities": "CRYF",
-    "pattern": "pbkdf2_hmac\\([ ]*'sha256'",
-    "pattern_not": [
-      "pbkdf2_hmac\\([ ]*'sha512'"
+    "cwe": [
+      "CWE-760",
+      "CWE-916"
     ],
+    "pattern": "\\bpbkdf2_hmac\\([^#,]*,[^#,]*,[ ]*(?:(?:salt[ ]*=[ ]*)?[bB]?[\"']|[^#,]*,[ ]*(?:iterations[ ]*=[ ]*)?(?:\\d{1,5}|\\d{1,2}_\\d{3})[ ]*[,)])",
+    "pattern_not": [],
     "find_var": "",
     "remediation": [
       {
-        "source": "pbkdf2_hmac\\(\\s*['\\\"]sha256['\\\"]",
-        "replacement": "pbkdf2_hmac('sha512'",
+        "source": "pbkdf2_hmac\\(",
+        "replacement": "pbkdf2_hmac(",
         "imports": "",
-        "comment": "use sha512 with PBKDF2 and at least 600,000 iterations (OWASP 2023 recommendation)"
+        "comment": "use at least 600,000 iterations with PBKDF2-HMAC-SHA256 (OWASP recommendation); hashes and keys made with fewer must be made again"
       }
     ]
   },
   {
     "id": "PASSWORD-FAST-HASH-001",
     "description": "Fast cryptographic hash used for password storage",
-    "vulnerabilities": "IDAF",
+    "vulnerabilities": "CRYF",
+    "cwe": [
+      "CWE-916"
+    ],
     "pattern": "hashlib\\.(sha256|sha384|sha512)\\([^)]*\\b(password|passwd|pwd|passphrase)\\b|hashlib\\.(sha256|sha384|sha512)\\(.*\\b(password|passwd|pwd|passphrase)\\.encode",
     "pattern_not": [
       "bcrypt|argon2|scrypt"
@@ -406,6 +396,18 @@
         "imports": "",
         "comment": "use bcrypt / argon2 / scrypt for password hashing — sha256/sha512 are too fast and GPU-bruteforce friendly"
       }
-    ]
+    ],
+    "check": "password_hash"
+  },
+  {
+    "id": "KEY-SIZE-002",
+    "description": "RSA or DSA key that is too short, by a variable or a default",
+    "vulnerabilities": "CRYF",
+    "cwe": [
+      "CWE-326"
+    ],
+    "scan": "code",
+    "check": "short_key",
+    "remediation": []
   }
 ]

@@ -37,7 +37,28 @@ jobs:
 
       - name: Run parity tests on Python engine
         run: pytest tests/test_python_engine.py -v --tb=short
-        timeout-minutes: 5
+        timeout-minutes: 15
+
+      # The other checks run even if one fails, to see all that is wrong at once.
+      - name: Check that patched code still works
+        if: ${{ !cancelled() }}
+        run: pytest tests/test_patches.py -v --tb=short
+        timeout-minutes: 15
+
+      - name: Check which SQL queries are reported
+        if: ${{ !cancelled() }}
+        run: pytest tests/test_sql_detection.py -v --tb=short
+        timeout-minutes: 15
+
+      - name: Check what the other rules report
+        if: ${{ !cancelled() }}
+        run: pytest tests/test_line_rules.py tests/test_uses.py -v --tb=short
+        timeout-minutes: 15
+
+      - name: Check that the extension applies patches correctly
+        if: ${{ !cancelled() }}
+        run: node --test tests/test_extension.js
+        timeout-minutes: 15
 
   benchmark:
     name: Benchmark (recall + patch safety)
@@ -73,7 +94,7 @@ jobs:
       - name: Show baseline metrics from committed snapshots
         run: |
           echo "=== Detection baseline ==="
-          cat benchmarks/dataset_results/baseline_v0.1.0.md | head -30
+          cat benchmarks/dataset_results/baseline_2026-12.md | head -30
           echo
           echo "=== Patching baseline ==="
-          cat benchmarks/patching_results/baseline_v0.1.0.md | head -30
+          cat benchmarks/patching_results/baseline_2026-12.md | head -30

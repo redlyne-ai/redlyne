@@ -1,0 +1,766 @@
+{
+  "engine": "launch_tool/redlyne_engine.py",
+  "packages": 41,
+  "files": 7142,
+  "lines": 3077554,
+  "alerts": 1362,
+  "alerts_per_1000_lines": 0.44,
+  "by_rule": {
+    "WITH-OPEN-001": 354,
+    "SQL-NAME-IN-QUERY-001": 75,
+    "INPUT-001": 74,
+    "OS-REMOVE-001": 67,
+    "PICKLE-FAILURE-001": 66,
+    "REQUEST-ARGS-001": 65,
+    "EXEC-001": 63,
+    "MAKEDIRS-001": 46,
+    "EVAL-001": 46,
+    "RANDOM-001": 40,
+    "SQL-VALUE-IN-QUERY-001": 37,
+    "MD5-001": 28,
+    "SHUTIL-MOVE-001": 26,
+    "ELEMENTTREE-CONFIGURATION-001": 26,
+    "SHA1-001": 22,
+    "MARKUP-001": 20,
+    "SET-COOKIE-001": 19,
+    "SUBPROCESS-002": 18,
+    "OS-REMOVE-USER-INPUT-001": 16,
+    "SUBPROCESS-SHELL-001": 13,
+    "ZIP-EXTRACT-001": 13,
+    "OS-SYSTEM-002": 13,
+    "URL-PARSE-001": 13,
+    "FILE-DIM-001": 12,
+    "HASHLIB-001": 10,
+    "JSON-LOADS-001": 10,
+    "MKDIR-001": 10,
+    "REQUEST-META-GET-001": 10,
+    "CHECK-HOSTNAME-001": 9,
+    "COMMAND-TEXT-002": 8,
+    "LXML-ETREE-003": 7,
+    "HTML-TEXT-002": 6,
+    "SLOW-REGEX-001": 6,
+    "URANDOM-001": 6,
+    "NUMPY-LOAD-001": 6,
+    "FILE-RESPONSE-001": 5,
+    "FTP-001": 5,
+    "OS-CHMOD-001": 5,
+    "OS-SYSTEM-VAR-001": 5,
+    "OS-POPEN-001": 5,
+    "MKTEMP-001": 5,
+    "HMAC-NEW-001": 5,
+    "XML-PARSER-001": 4,
+    "REQUESTS-GET-VALIDATION-001": 4,
+    "REDIRECT-VAR-CONCAT-001": 4,
+    "JINJA2-AUTOESCAPE-001": 4,
+    "CERT-001": 3,
+    "HTML-TEXT-001": 3,
+    "SSH-HOST-KEY-001": 3,
+    "REQUESTS-VERIFY-001": 3,
+    "SYMLINK-001": 3,
+    "COMMAND-TEXT-001": 3,
+    "BIND-FUNCTION-001": 3,
+    "URLLIB-OPEN-001": 3,
+    "SUBPROCESS-001": 3,
+    "CREDENTIALS-001": 3,
+    "CREATE-STDLIB-CONTEXT-001": 3,
+    "HARDCODED-PASSWORD-001": 2,
+    "RANDOM-CHOICE-001": 2,
+    "SSL-METHOD-001": 2,
+    "XML-SAX-MAKE-PARSER-001": 2,
+    "GIT-CLONE-001": 1,
+    "SYS-PATH-INSERT-001": 1,
+    "HARDCODED-URL-001": 1,
+    "TRACEBACK-FORMAT-EXC-001": 1,
+    "KNOWN-KEY-001": 1,
+    "SEND-FILE-001": 1,
+    "SOCKET-001": 1,
+    "SLOW-COMPARE-001": 1,
+    "SMTP-001": 1,
+    "XMLRPC-SERVER-001": 1
+  },
+  "rows": [
+    {
+      "package": "aiohttp",
+      "version": "3.8.4",
+      "files": 44,
+      "lines": 19476,
+      "seconds": 10.855498583987355,
+      "alerts": {
+        "SHA1-001": 2,
+        "CERT-001": 1,
+        "CHECK-HOSTNAME-001": 1,
+        "PICKLE-FAILURE-001": 1,
+        "REQUEST-ARGS-001": 2,
+        "FILE-RESPONSE-001": 1,
+        "HTML-TEXT-002": 1,
+        "HTML-TEXT-001": 1
+      }
+    },
+    {
+      "package": "bs4",
+      "version": "4.11.2",
+      "files": 9,
+      "lines": 6511,
+      "seconds": 3.7023569169687107,
+      "alerts": {
+        "XML-PARSER-001": 1,
+        "WITH-OPEN-001": 1
+      }
+    },
+    {
+      "package": "click",
+      "version": "8.1.8",
+      "files": 16,
+      "lines": 10205,
+      "seconds": 5.78716412500944,
+      "alerts": {
+        "SUBPROCESS-002": 1,
+        "SUBPROCESS-SHELL-001": 1
+      }
+    },
+    {
+      "package": "conda",
+      "version": "23.1.0",
+      "files": 134,
+      "lines": 40226,
+      "seconds": 29.987164791091345,
+      "alerts": {
+        "WITH-OPEN-001": 13,
+        "OS-REMOVE-001": 3,
+        "HASHLIB-001": 2,
+        "JSON-LOADS-001": 1,
+        "PICKLE-FAILURE-001": 1,
+        "MD5-001": 1,
+        "FTP-001": 1,
+        "REQUEST-ARGS-001": 1,
+        "OS-CHMOD-001": 1,
+        "SUBPROCESS-002": 2,
+        "SUBPROCESS-SHELL-001": 1
+      }
+    },
+    {
+      "package": "datasets",
+      "version": "2.20.0",
+      "files": 132,
+      "lines": 45596,
+      "seconds": 34.92696395900566,
+      "alerts": {
+        "OS-REMOVE-001": 7,
+        "WITH-OPEN-001": 13,
+        "SHUTIL-MOVE-001": 6,
+        "MAKEDIRS-001": 10,
+        "ELEMENTTREE-CONFIGURATION-001": 3,
+        "OS-REMOVE-USER-INPUT-001": 1,
+        "ZIP-EXTRACT-001": 6,
+        "FILE-DIM-001": 7,
+        "REQUESTS-GET-VALIDATION-001": 1
+      }
+    },
+    {
+      "package": "fastapi",
+      "version": "0.115.5",
+      "files": 44,
+      "lines": 17847,
+      "seconds": 9.969739000080153,
+      "alerts": {
+        "REQUEST-ARGS-001": 3,
+        "HTML-TEXT-001": 2
+      }
+    },
+    {
+      "package": "fsspec",
+      "version": "2023.6.0",
+      "files": 41,
+      "lines": 15900,
+      "seconds": 10.791814583004452,
+      "alerts": {
+        "PICKLE-FAILURE-001": 2,
+        "WITH-OPEN-001": 5,
+        "OS-REMOVE-001": 1,
+        "FTP-001": 3,
+        "SSH-HOST-KEY-001": 1,
+        "MD5-001": 1
+      }
+    },
+    {
+      "package": "git",
+      "version": "3.1.43",
+      "files": 37,
+      "lines": 18540,
+      "seconds": 10.889418917009607,
+      "alerts": {
+        "SUBPROCESS-002": 1,
+        "WITH-OPEN-001": 6,
+        "MAKEDIRS-001": 2,
+        "GIT-CLONE-001": 1,
+        "OS-REMOVE-001": 5,
+        "SHUTIL-MOVE-001": 1,
+        "OS-CHMOD-001": 1
+      }
+    },
+    {
+      "package": "gradio",
+      "version": "5.6.0",
+      "files": 142,
+      "lines": 39235,
+      "seconds": 29.528061000048183,
+      "alerts": {
+        "EVAL-001": 2,
+        "EXEC-001": 6,
+        "MD5-001": 3,
+        "WITH-OPEN-001": 11,
+        "INPUT-001": 1,
+        "REQUESTS-VERIFY-001": 1,
+        "REQUEST-ARGS-001": 22,
+        "REDIRECT-VAR-CONCAT-001": 2,
+        "FILE-RESPONSE-001": 4,
+        "OS-REMOVE-001": 1,
+        "OS-REMOVE-USER-INPUT-001": 1,
+        "SET-COOKIE-001": 1,
+        "SLOW-REGEX-001": 1
+      }
+    },
+    {
+      "package": "httpx",
+      "version": "0.27.2",
+      "files": 24,
+      "lines": 9159,
+      "seconds": 5.8409314170712605,
+      "alerts": {
+        "URANDOM-001": 1,
+        "SHA1-001": 1,
+        "REQUEST-ARGS-001": 9,
+        "CHECK-HOSTNAME-001": 1,
+        "CERT-001": 1,
+        "SET-COOKIE-001": 3
+      }
+    },
+    {
+      "package": "huggingface_hub",
+      "version": "0.26.2",
+      "files": 109,
+      "lines": 41788,
+      "seconds": 25.06890974997077,
+      "alerts": {
+        "MAKEDIRS-001": 4,
+        "WITH-OPEN-001": 7,
+        "JSON-LOADS-001": 3,
+        "SYMLINK-001": 1,
+        "SHUTIL-MOVE-001": 2,
+        "COMMAND-TEXT-002": 8,
+        "SUBPROCESS-002": 1,
+        "OS-REMOVE-001": 2,
+        "OS-REMOVE-USER-INPUT-001": 1,
+        "REQUEST-ARGS-001": 1,
+        "SHA1-001": 1
+      }
+    },
+    {
+      "package": "IPython",
+      "version": "8.20.0",
+      "files": 163,
+      "lines": 51744,
+      "seconds": 29.505576458992437,
+      "alerts": {
+        "COMMAND-TEXT-001": 2,
+        "SHA1-001": 1,
+        "EVAL-001": 17,
+        "WITH-OPEN-001": 5,
+        "URANDOM-001": 1,
+        "SUBPROCESS-SHELL-001": 4,
+        "SUBPROCESS-002": 5,
+        "SYS-PATH-INSERT-001": 1,
+        "OS-SYSTEM-002": 2,
+        "EXEC-001": 7,
+        "OS-SYSTEM-VAR-001": 2,
+        "SHUTIL-MOVE-001": 1,
+        "OS-REMOVE-001": 1,
+        "MKDIR-001": 2
+      }
+    },
+    {
+      "package": "ipykernel",
+      "version": "6.28.0",
+      "files": 42,
+      "lines": 8920,
+      "seconds": 5.523031375021674,
+      "alerts": {
+        "EVAL-001": 2,
+        "EXEC-001": 1,
+        "PICKLE-FAILURE-001": 4,
+        "COMMAND-TEXT-001": 1
+      }
+    },
+    {
+      "package": "jinja2",
+      "version": "3.1.2",
+      "files": 25,
+      "lines": 14233,
+      "seconds": 8.982294667046517,
+      "alerts": {
+        "MKDIR-001": 1,
+        "PICKLE-FAILURE-001": 2,
+        "OS-REMOVE-001": 1,
+        "SHUTIL-MOVE-001": 1,
+        "SHA1-001": 3,
+        "WITH-OPEN-001": 3,
+        "EXEC-001": 2,
+        "MARKUP-001": 16
+      }
+    },
+    {
+      "package": "jupyter_client",
+      "version": "8.6.0",
+      "files": 38,
+      "lines": 9419,
+      "seconds": 5.24142287496943,
+      "alerts": {
+        "SSH-HOST-KEY-001": 2,
+        "BIND-FUNCTION-001": 1
+      }
+    },
+    {
+      "package": "jupyter_server",
+      "version": "2.12.4",
+      "files": 88,
+      "lines": 19299,
+      "seconds": 14.218148292042315,
+      "alerts": {
+        "REQUEST-ARGS-001": 12,
+        "RANDOM-001": 1,
+        "WITH-OPEN-001": 9,
+        "JSON-LOADS-001": 1,
+        "SHUTIL-MOVE-001": 2,
+        "OS-REMOVE-001": 2
+      }
+    },
+    {
+      "package": "jupyterlab",
+      "version": "4.0.10",
+      "files": 27,
+      "lines": 8607,
+      "seconds": 6.745250000036322,
+      "alerts": {
+        "OS-REMOVE-USER-INPUT-001": 1,
+        "OS-REMOVE-001": 4,
+        "HASHLIB-001": 1,
+        "SYMLINK-001": 1,
+        "MAKEDIRS-001": 2,
+        "ELEMENTTREE-CONFIGURATION-001": 1,
+        "SHA1-001": 1
+      }
+    },
+    {
+      "package": "keras",
+      "version": "2.13.1",
+      "files": 594,
+      "lines": 162410,
+      "seconds": 80.74142191826832,
+      "alerts": {
+        "NUMPY-LOAD-001": 5,
+        "PICKLE-FAILURE-001": 2,
+        "MD5-001": 4,
+        "RANDOM-001": 8,
+        "FILE-DIM-001": 3,
+        "MAKEDIRS-001": 1,
+        "OS-REMOVE-001": 1,
+        "WITH-OPEN-001": 1,
+        "ZIP-EXTRACT-001": 2,
+        "URLLIB-OPEN-001": 1
+      }
+    },
+    {
+      "package": "langchain",
+      "version": "0.0.197",
+      "files": 772,
+      "lines": 83969,
+      "seconds": 37.25160375004634,
+      "alerts": {
+        "MD5-001": 3,
+        "SHA1-001": 3,
+        "MAKEDIRS-001": 3,
+        "WITH-OPEN-001": 5,
+        "LXML-ETREE-003": 1,
+        "HARDCODED-PASSWORD-001": 2,
+        "PICKLE-FAILURE-001": 3,
+        "SQL-VALUE-IN-QUERY-001": 6,
+        "HARDCODED-URL-001": 1,
+        "JINJA2-AUTOESCAPE-001": 1,
+        "EXEC-001": 5,
+        "REQUESTS-GET-VALIDATION-001": 1,
+        "EVAL-001": 1,
+        "SUBPROCESS-001": 1,
+        "SUBPROCESS-SHELL-001": 1,
+        "SQL-NAME-IN-QUERY-001": 8
+      }
+    },
+    {
+      "package": "matplotlib",
+      "version": "3.7.2",
+      "files": 145,
+      "lines": 122676,
+      "seconds": 65.70949849986937,
+      "alerts": {
+        "WITH-OPEN-001": 1,
+        "SQL-VALUE-IN-QUERY-001": 1,
+        "EVAL-001": 2,
+        "MD5-001": 3,
+        "MAKEDIRS-001": 1,
+        "EXEC-001": 2
+      }
+    },
+    {
+      "package": "nbconvert",
+      "version": "7.14.1",
+      "files": 71,
+      "lines": 8024,
+      "seconds": 3.7636379579780623,
+      "alerts": {
+        "MARKUP-001": 4,
+        "WITH-OPEN-001": 7,
+        "SUBPROCESS-002": 2,
+        "JINJA2-AUTOESCAPE-001": 1,
+        "MD5-001": 1,
+        "MAKEDIRS-001": 1
+      }
+    },
+    {
+      "package": "nltk",
+      "version": "3.8.1",
+      "files": 292,
+      "lines": 129332,
+      "seconds": 61.91512433392927,
+      "alerts": {
+        "PICKLE-FAILURE-001": 8,
+        "URL-PARSE-001": 2,
+        "BIND-FUNCTION-001": 2,
+        "HTML-TEXT-002": 1,
+        "ELEMENTTREE-CONFIGURATION-001": 21,
+        "WITH-OPEN-001": 7,
+        "EVAL-001": 5,
+        "SLOW-REGEX-001": 1,
+        "URLLIB-OPEN-001": 2,
+        "INPUT-001": 14,
+        "MD5-001": 1,
+        "OS-REMOVE-001": 1,
+        "FILE-DIM-001": 1,
+        "OS-REMOVE-USER-INPUT-001": 1,
+        "MAKEDIRS-001": 1,
+        "RANDOM-001": 1,
+        "RANDOM-CHOICE-001": 1,
+        "SUBPROCESS-002": 1,
+        "SUBPROCESS-SHELL-001": 1,
+        "EXEC-001": 1
+      }
+    },
+    {
+      "package": "pandas",
+      "version": "2.3.3",
+      "files": 298,
+      "lines": 230145,
+      "seconds": 112.94469541590661,
+      "alerts": {
+        "WITH-OPEN-001": 1,
+        "JINJA2-AUTOESCAPE-001": 2,
+        "LXML-ETREE-003": 6,
+        "XML-PARSER-001": 3,
+        "PICKLE-FAILURE-001": 1,
+        "SQL-NAME-IN-QUERY-001": 4
+      }
+    },
+    {
+      "package": "peewee",
+      "version": "3.19.0",
+      "files": 1,
+      "lines": 8220,
+      "seconds": 6.146453415974975,
+      "alerts": {
+        "SQL-NAME-IN-QUERY-001": 23,
+        "SQL-VALUE-IN-QUERY-001": 1,
+        "MD5-001": 1
+      }
+    },
+    {
+      "package": "pip",
+      "version": "22.3.1",
+      "files": 152,
+      "lines": 29997,
+      "seconds": 16.869636790943332,
+      "alerts": {
+        "OS-REMOVE-001": 5,
+        "SUBPROCESS-SHELL-001": 1,
+        "CREDENTIALS-001": 1,
+        "OS-REMOVE-USER-INPUT-001": 1,
+        "WITH-OPEN-001": 6,
+        "SHUTIL-MOVE-001": 1,
+        "MKDIR-001": 1
+      }
+    },
+    {
+      "package": "plumbum",
+      "version": "1.8.2",
+      "files": 44,
+      "lines": 10318,
+      "seconds": 5.836624542018399,
+      "alerts": {
+        "EVAL-001": 1,
+        "EXEC-001": 1,
+        "OS-POPEN-001": 1
+      }
+    },
+    {
+      "package": "requests",
+      "version": "2.32.3",
+      "files": 18,
+      "lines": 5642,
+      "seconds": 3.30012479191646,
+      "alerts": {
+        "REQUESTS-VERIFY-001": 2,
+        "REQUEST-ARGS-001": 2,
+        "SHA1-001": 2,
+        "MD5-001": 1,
+        "URANDOM-001": 1,
+        "SET-COOKIE-001": 6
+      }
+    },
+    {
+      "package": "rich",
+      "version": "15.0.0",
+      "files": 100,
+      "lines": 38515,
+      "seconds": 16.94339712499641,
+      "alerts": {
+        "PICKLE-FAILURE-001": 1
+      }
+    },
+    {
+      "package": "setuptools",
+      "version": "65.6.3",
+      "files": 124,
+      "lines": 35808,
+      "seconds": 25.138408751110546,
+      "alerts": {
+        "OS-REMOVE-001": 13,
+        "OS-REMOVE-USER-INPUT-001": 2,
+        "OS-POPEN-001": 1,
+        "INPUT-001": 2,
+        "EXEC-001": 4,
+        "MKDIR-001": 2,
+        "WITH-OPEN-001": 16,
+        "MKTEMP-001": 1,
+        "SHUTIL-MOVE-001": 3,
+        "PICKLE-FAILURE-001": 2,
+        "MAKEDIRS-001": 1,
+        "OS-SYSTEM-002": 5
+      }
+    },
+    {
+      "package": "sklearn",
+      "version": "",
+      "files": 265,
+      "lines": 191899,
+      "seconds": 69.20449525001459,
+      "alerts": {
+        "WITH-OPEN-001": 2,
+        "MAKEDIRS-001": 1,
+        "SHUTIL-MOVE-001": 2,
+        "OS-REMOVE-USER-INPUT-001": 2,
+        "OS-REMOVE-001": 4,
+        "MD5-001": 1,
+        "PICKLE-FAILURE-001": 2,
+        "ZIP-EXTRACT-001": 1
+      }
+    },
+    {
+      "package": "sqlalchemy",
+      "version": "2.0.17",
+      "files": 213,
+      "lines": 206204,
+      "seconds": 87.4687661670614,
+      "alerts": {
+        "SQL-NAME-IN-QUERY-001": 40,
+        "SQL-VALUE-IN-QUERY-001": 26,
+        "CREDENTIALS-001": 2,
+        "SLOW-REGEX-001": 1,
+        "OS-REMOVE-001": 1,
+        "OS-REMOVE-USER-INPUT-001": 1,
+        "PICKLE-FAILURE-001": 5,
+        "EVAL-001": 2,
+        "EXEC-001": 4,
+        "MD5-001": 1,
+        "SUBPROCESS-001": 1
+      }
+    },
+    {
+      "package": "starlette",
+      "version": "1.0.0",
+      "files": 34,
+      "lines": 6584,
+      "seconds": 4.092120166984387,
+      "alerts": {
+        "REDIRECT-VAR-CONCAT-001": 2,
+        "TRACEBACK-FORMAT-EXC-001": 1,
+        "REQUEST-ARGS-001": 1
+      }
+    },
+    {
+      "package": "streamlit",
+      "version": "1.40.1",
+      "files": 293,
+      "lines": 59248,
+      "seconds": 25.27914166613482,
+      "alerts": {
+        "MD5-001": 5,
+        "HASHLIB-001": 7,
+        "WITH-OPEN-001": 2,
+        "MAKEDIRS-001": 1,
+        "EXEC-001": 2,
+        "PICKLE-FAILURE-001": 1,
+        "OS-REMOVE-001": 2,
+        "OS-REMOVE-USER-INPUT-001": 2,
+        "SET-COOKIE-001": 1
+      }
+    },
+    {
+      "package": "tornado",
+      "version": "6.4",
+      "files": 35,
+      "lines": 24563,
+      "seconds": 10.509028665954247,
+      "alerts": {
+        "SET-COOKIE-001": 4,
+        "HMAC-NEW-001": 3,
+        "EXEC-001": 2,
+        "REQUEST-ARGS-001": 9,
+        "CHECK-HOSTNAME-001": 2,
+        "CERT-001": 1,
+        "WITH-OPEN-001": 2,
+        "SHA1-001": 2,
+        "URANDOM-001": 2
+      }
+    },
+    {
+      "package": "tqdm",
+      "version": "4.66.4",
+      "files": 32,
+      "lines": 4454,
+      "seconds": 2.1135514170164242,
+      "alerts": {}
+    },
+    {
+      "package": "transformers",
+      "version": "4.46.2",
+      "files": 1813,
+      "lines": 1002918,
+      "seconds": 525.1000985440332,
+      "alerts": {
+        "INPUT-001": 28,
+        "MAKEDIRS-001": 15,
+        "WITH-OPEN-001": 188,
+        "JSON-LOADS-001": 5,
+        "REQUESTS-GET-VALIDATION-001": 2,
+        "RANDOM-001": 28,
+        "PICKLE-FAILURE-001": 18,
+        "SHUTIL-MOVE-001": 5,
+        "SLOW-REGEX-001": 3,
+        "NUMPY-LOAD-001": 1,
+        "RANDOM-CHOICE-001": 1,
+        "FILE-DIM-001": 1,
+        "ZIP-EXTRACT-001": 1,
+        "KNOWN-KEY-001": 1,
+        "OS-REMOVE-001": 1
+      }
+    },
+    {
+      "package": "urllib3",
+      "version": "2.7.0",
+      "files": 36,
+      "lines": 11914,
+      "seconds": 5.448609082959592,
+      "alerts": {
+        "CHECK-HOSTNAME-001": 3,
+        "REQUEST-ARGS-001": 2,
+        "SSL-METHOD-001": 2
+      }
+    },
+    {
+      "package": "uvicorn",
+      "version": "0.46.0",
+      "files": 40,
+      "lines": 6014,
+      "seconds": 3.211670833057724,
+      "alerts": {}
+    },
+    {
+      "package": "werkzeug",
+      "version": "2.3.6",
+      "files": 52,
+      "lines": 22868,
+      "seconds": 11.040911166928709,
+      "alerts": {
+        "SHA1-001": 3,
+        "EXEC-001": 2,
+        "REQUEST-META-GET-001": 6,
+        "SEND-FILE-001": 1,
+        "WITH-OPEN-001": 1
+      }
+    },
+    {
+      "package": "yaml",
+      "version": "6.0",
+      "files": 17,
+      "lines": 5890,
+      "seconds": 2.9385767499916255,
+      "alerts": {}
+    },
+    {
+      "package": "stdlib",
+      "version": "3.10.9",
+      "files": 586,
+      "lines": 293237,
+      "seconds": 132.76094033219852,
+      "alerts": {
+        "EXEC-001": 24,
+        "OS-SYSTEM-VAR-001": 3,
+        "OS-SYSTEM-002": 6,
+        "WITH-OPEN-001": 42,
+        "SOCKET-001": 1,
+        "CHECK-HOSTNAME-001": 2,
+        "SUBPROCESS-002": 5,
+        "MKTEMP-001": 4,
+        "EVAL-001": 14,
+        "REQUEST-META-GET-001": 4,
+        "INPUT-001": 29,
+        "OS-REMOVE-001": 12,
+        "OS-POPEN-001": 3,
+        "OS-REMOVE-USER-INPUT-001": 3,
+        "MKDIR-001": 4,
+        "RANDOM-001": 2,
+        "SUBPROCESS-001": 1,
+        "SET-COOKIE-001": 4,
+        "URL-PARSE-001": 11,
+        "CREATE-STDLIB-CONTEXT-001": 3,
+        "SUBPROCESS-SHELL-001": 4,
+        "PICKLE-FAILURE-001": 13,
+        "SHUTIL-MOVE-001": 2,
+        "SLOW-COMPARE-001": 1,
+        "HMAC-NEW-001": 2,
+        "MD5-001": 2,
+        "HTML-TEXT-002": 4,
+        "URANDOM-001": 1,
+        "ZIP-EXTRACT-001": 3,
+        "SMTP-001": 1,
+        "SQL-VALUE-IN-QUERY-001": 3,
+        "OS-CHMOD-001": 3,
+        "MAKEDIRS-001": 3,
+        "SYMLINK-001": 1,
+        "SHA1-001": 3,
+        "FTP-001": 1,
+        "REQUEST-ARGS-001": 1,
+        "XML-SAX-MAKE-PARSER-001": 2,
+        "ELEMENTTREE-CONFIGURATION-001": 1,
+        "XMLRPC-SERVER-001": 1
+      }
+    }
+  ]
+}

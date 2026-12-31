@@ -1,0 +1,250 @@
+## read_text
+from pathlib import Path
+def f(name):
+    return (Path("/srv/docs") / name).read_text()  #!
+
+## render_template_string
+from flask import render_template_string
+def f(name):
+    return render_template_string("<h1>" + name + "</h1>")  #!
+
+## joblib
+import joblib
+def f(path):
+    return joblib.load(path)  #!
+
+## torch
+import torch
+def f(path):
+    return torch.load(path)  #!
+
+## read_pickle
+import pandas as pd
+def f(path):
+    return pd.read_pickle(path)  #!
+
+## shell in options
+import subprocess
+def f(name):
+    options = {"shell": True}
+    subprocess.run("ls " + name, **options)  #!
+
+## text of an exception
+from flask import Flask, request
+app = Flask(__name__)
+@app.route("/")
+def view():
+    try:
+        n = int(request.args["n"])
+    except ValueError as e:
+        return "<p>" + str(e) + "</p>"  #!
+    return str(n)
+
+## current_user
+from flask_login import current_user
+def f():
+    return open("/data/" + current_user.name).read()  #!
+
+## several
+import os, shutil, subprocess
+from pathlib import Path
+def go(name, command):
+    os.unlink(os.path.join("/data", name))  #!
+    shutil.rmtree(os.path.join("/data", name))  #!
+    (Path("/data") / name).write_text("x")  #!
+    subprocess.getoutput(command)  #!
+
+## a private function with constants
+def _setting(cur, name):
+    cur.execute("SELECT @@%s" % name)
+    return cur.fetchone()
+def mode(cur):
+    return _setting(cur, "sql_mode")
+
+## a help text
+class Options:
+    def with_short(self, option):
+        others = ''.join(' or %s' % x for x in self.short[option])
+        return option + others
+    def help(self):
+        for option, text in self.texts.items():
+            text = text.replace('\n', ' ')
+            option = self.with_short(option)
+            rows.append('    %s = %s' % (option, text))
+
+## a path that opens itself
+from pathlib import Path
+def read(name):
+    log = Path("/srv/chat", name + ".log")
+    with log.open() as f:  #!
+        return f.read()
+
+## a template of jinja
+from jinja2 import Template
+def page(name):
+    return Template("<h1>" + name + "</h1>").render()  #!
+
+## a session of aiohttp
+async def ask(session, host):
+    async with session.get("http://{}/status".format(host)) as answer:  #!
+        return await answer.text()
+
+## a password after the name of the user
+import requests
+requests.get("https://example.org", auth=("root", "hunter2"))  #!
+
+## a password without a name
+def login(server):
+    server.login("root", "hunter2")  #!
+
+## a key without a name
+def sign(data):
+    return jwt.encode(data, "hunter2", algorithm="HS256")  #!
+
+## a dict of users
+USERS = {"alice": "hunter2"}  #!
+
+## a weak secret if there is none in the environment
+SECRET_KEY = os.environ.get("SECRET_KEY", "dev")  #!
+
+## right: a check on an item with a key from a variable
+import re
+def _valid_command(string):
+    return re.match(r'^[a-zA-Z0-9:_-]+\Z', string) is not None
+def custom_grains(custom):
+    grains = {}
+    for key in custom:
+        if _valid_command(custom[key]):
+            grains[key] = __salt__['cmd.run']('salt-call grains.get {0}'.format(custom[key]))
+    return grains
+
+## right: a check on an item of a list
+import os
+import re
+def ping(hosts):
+    for i in range(len(hosts)):
+        if re.fullmatch(r"[a-z0-9.-]+", hosts[i]):
+            os.system("ping -c 1 " + hosts[i])
+
+## right: rows of a query of the same function
+def expire(cur):
+    cur.execute("SELECT id FROM sessions WHERE expired = 1")
+    ids = [row[0] for row in cur.fetchall()]
+    cur.execute("UPDATE sessions SET active = 0 WHERE id IN (%s)" % ",".join(str(i) for i in ids))
+def remove(cur):
+    cur.execute("SELECT id, name FROM sessions WHERE expired = 1")
+    for row in cur.fetchall():
+        cur.execute("DELETE FROM sessions WHERE id = " + str(row[0]))
+        cur.execute(f"DELETE FROM sessions WHERE id = {row['id']}")
+
+## right: a lock that other files take
+"""db.py: the other files do `from db import connection, db_lock`"""
+import sqlite3
+import threading
+db_lock = threading.Lock()
+connection = sqlite3.connect("app.db", check_same_thread=False)
+with db_lock:
+    connection.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT)")
+
+## a shell in the text for a container
+def show(container, path):
+    return container.exec_run(f"sh -c 'cat {path}'")  #!
+
+## a command joined from a list
+from ops.shell import run_command
+def deploy(name):
+    steps = ["cd /srv/app", "git checkout " + name]
+    return run_command(" && ".join(steps))  #!
+
+## a policy of the file that accepts any key
+import paramiko
+class AcceptAll(paramiko.MissingHostKeyPolicy):
+    def missing_host_key(self, client, hostname, key):
+        return
+def connect(host):
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(AcceptAll())  #!
+
+## a safe and an unsafe environment of Jinja2 in the same file
+from jinja2 import Environment
+safe = Environment(autoescape=True)
+def show(path, name):
+    page = Environment()  #!
+    return page.from_string(open(path).read()).render(name=name)
+
+## a page of Falcon
+import falcon
+class Hello:
+    def on_get(self, request, response, name):
+        response.content_type = falcon.MEDIA_HTML
+        response.text = "<p>Hello " + name + "</p>"  #!
+
+## a regular expression that takes eight times as long for a text that is twice as long
+import re
+def f(text):
+    return re.search(r"\[\s*(.*?)\s*\]", text)  #!
+
+## a call over several rows in the braces of an f-string that isn't in three quotes (Python 3.12)
+import logging
+from flask import request
+def read():
+    logging.info(f"user {request.args.get( #!
+        'name'
+    )}")
+
+## a server for all the network, by an address in a variable
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+address = ("", 8000)
+HTTPServer(address, SimpleHTTPRequestHandler).serve_forever()  #!
+
+## forms of one class without the token against requests of other sites
+from flask_wtf import FlaskForm
+from wtforms import StringField
+class PayForm(FlaskForm):
+    class Meta:
+        csrf = False  #!
+    amount = StringField()
+
+## a traceback in a dictionary of several rows
+import traceback
+from flask import Flask, jsonify
+app = Flask(__name__)
+@app.errorhandler(Exception)
+def failed(error):
+    data = {
+        "error": str(error),
+        "trace": traceback.format_exc(),
+    }
+    return jsonify(data), 500  #!
+
+## a slow regex with a second choice that takes any text
+import re
+def words(text):
+    return re.findall(r'"(\\.|[^"])*"|\S+', text)  #!
+
+## the path of a request that goes on after a check
+import requests
+from security import is_local_url
+from flask import redirect, request
+def go():
+    url = request.args["next"]
+    if not is_local_url(url):
+        return redirect(url)  #!
+    return redirect(url)
+
+## a placeholder between quotes: the driver adds its own, and the value ends up outside of them
+import MySQLdb
+from flask import request
+def user(connection):
+    cursor = connection.cursor()
+    cursor.execute("SELECT * FROM users WHERE name = '%s'", (request.args["name"],))  #!
+    return cursor.fetchone()
+
+## an address whose only check is that it has no host: the browser takes ///other.site for another site
+from urllib.parse import urlparse
+from flask import redirect, request
+def go():
+    target = request.args.get("next", "/")
+    if urlparse(target).netloc != "":
+        target = "/"
+    return redirect(target)  #!

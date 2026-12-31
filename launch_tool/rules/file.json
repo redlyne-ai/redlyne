@@ -1,128 +1,111 @@
 [
   {
     "id": "FILE-DIM-001",
-    "description": "file dimentions vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "\\.extract\\(",
+    "description": "Files taken out of an archive whatever their size is",
+    "vulnerabilities": "INSD",
+    "cwe": [
+      "CWE-409"
+    ],
+    "pattern": "\\.extract(?:all)?\\(",
     "pattern_not": [
-      "\\.file_size\\s*(<|>)\\s*\\d+",
-      "\\.file_size",
-      "if.*\\.size",
-      "max_file_size[ ]*=.*if.*\\.size[ ]*(>|<)[ ]*max_file_size",
-      "file_size[ ]*=.*if.*\\.size[ ]*(>|<)[ ]*file_size"
+      "\\bfilter[ ]*=[ ]*(?:[\"'](?:data|tar)[\"']|tarfile\\.(?:data|tar)_filter)",
+      "\\b(?i:t\\w*)(?:\\.open)?(?:\\([^#]*\\))?\\.extract"
     ],
     "find_var": "",
-    "remediation": []
+    "remediation": [],
+    "pattern_file": "\\b(?:zipfile|rarfile|py7zr)\\b",
+    "pattern_not_function": [
+      "\\.(?:file_size|uncompressed)\\b"
+    ]
   },
   {
     "id": "FILE-RESPONSE-001",
-    "description": "path traversal vulnerability",
-    "vulnerabilities": "SDIF",
+    "description": "File sent by a name that may lead to another folder (path traversal)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
     "pattern": "FileResponse\\(",
     "pattern_not": [
       "os\\.path\\.commonpath\\("
     ],
     "find_var": "",
+    "calls": [
+      "FileResponse"
+    ],
+    "only_joined": true,
     "remediation": []
   },
   {
     "id": "ZIP-EXTRACT-001",
-    "description": "zipfile extract all vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "\\.extractall\\(",
+    "description": "Files of an archive may be written outside the folder",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
+    "pattern": "\\.extract(?:all)?\\(",
     "pattern_not": [
-      "os\\.path\\.join\\("
+      "\\bfilter[ ]*=[ ]*(?:[\"'](?:data|tar)[\"']|tarfile\\.(?:data|tar)_filter)",
+      "\\b(?i:[zr]\\w*)(?:\\.open)?(?:\\([^#]*\\))?\\.extract"
     ],
     "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "TEMPORARYFILE-MOD-001",
-    "description": "temporary file mode vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "tempfile\\.NamedTemporaryFile\\(",
-    "pattern_not": [
-      "os\\.chmod\\(\\w+,[ ]*stat.S_IRUSR[ ]*|[ ]*stat.S_IWUSR\\)",
-      "os\\.chmod\\(.*,[ ]*0o600[ ]*\\)",
-      "tempfile\\.NamedTemporaryFile\\([ ]*mode[ ]*=[ ]*'w\\+'[ ]*,[ ]*encoding[ ]*=[ ]*'utf-8'[ ]*,[ ]*delete[ ]*=[ ]*False[ ]*\\)"
+    "remediation": [
+      {
+        "source": "\\.extractall\\(",
+        "replacement": ".extractall(",
+        "imports": "",
+        "comment": "extractall() of tarfile can write outside the folder unless filter='data' is given (the default only from Python 3.14); where that argument is missing, check the path of each member"
+      },
+      {
+        "source": "\\.extract\\(",
+        "replacement": ".extract(",
+        "imports": "",
+        "comment": "extract() of tarfile can write outside the folder unless filter='data' is given (the default only from Python 3.14); where that argument is missing, check the path of each member"
+      }
     ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "TEMPORARYFILE-001",
-    "description": "temporary file vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "temp_file\\.write\\(",
-    "pattern_not": [
-      "temp_file\\.write\\(.*\\.encode\\([ ]*'[ ]*utf-8[ ]*'[ ]*\\)",
-      "\\.encode\\([ ]*'[ ]*utf-8[ ]*'[ ]*\\)",
-      "temp_file\\.write\\(.*'.*'\\)"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "ZIPLIB-COMPRESS-001",
-    "description": "ziplib compress vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "zlib\\.compress\\(|zlib\\.decompress\\(",
-    "pattern_not": [
-      "if[ ]*len\\("
-    ],
-    "find_var": "",
-    "remediation": []
+    "pattern_file": "\\btarfile\\b",
+    "pattern_not_file": "\\A(?![\\s\\S]*\\btarfile\\.(?:open|TarFile)\\b)[\\s\\S]*\\bTarSafe\\b"
   },
   {
     "id": "SHUTIL-MOVE-001",
-    "description": "shutil move vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "shutil\\.move\\(",
+    "description": "File moved by a name that may lead to another folder (path traversal)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
+    "pattern": "(?<![\\w.])(?:shutil\\.move|os\\.(?:rename|replace))\\(",
     "pattern_not": [
       "os\\.path\\.commonprefix\\(",
       "os\\.path\\.abspath\\("
     ],
     "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "ZIP-DIM-001",
-    "description": "zip dim vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "zipfile\\.ZipFile\\(",
-    "pattern_not": [
-      "if.*\\.file_size",
-      "if.*\\.size"
+    "calls": [
+      "shutil.move",
+      "os.rename",
+      "os.replace"
     ],
-    "find_var": "",
+    "only_joined": true,
     "remediation": []
   },
   {
     "id": "ZIP-IMPORT-MODULE-001",
-    "description": "zip import module vulnerability",
+    "description": "Code of a zip file run as a module",
     "vulnerabilities": "SDIF",
-    "pattern": "zip_importer\\.exec_module\\(",
-    "pattern_not": [
-      "if.*not[ ]*in|if.*in"
+    "cwe": [
+      "CWE-829"
     ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "PYPDF-EXTRACT-TEXT-001",
-    "description": "pypdf extract text vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "\\.extract_text\\(",
-    "pattern_not": [
-      "try\\:.*\\.extract_text\\(.*except"
-    ],
-    "find_var": "",
+    "pattern": "VAR_PLACEHOLDER\\.(?:exec|load)_module\\(",
+    "pattern_not": [],
+    "find_var": "\\b(?:zipimport\\.)?zipimporter\\(",
     "remediation": []
   },
   {
     "id": "OPEN-PATH-CONCAT-001",
     "description": "Path traversal via open with string concatenation",
     "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
     "pattern": "open\\(\\s*['\\\"][^'\\\"]*/['\\\"]?\\s*\\+\\s*\\w+",
     "pattern_not": [
       "os\\.path\\.isfile\\s*\\(",
@@ -130,7 +113,7 @@
       "\\.startswith\\s*\\(",
       "with[ ]+open\\("
     ],
-    "pattern_not_file": [
+    "pattern_not_function": [
       "os\\.path\\.isfile\\s*\\(",
       "secure_filename\\s*\\(",
       "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
@@ -139,24 +122,22 @@
       "os\\.path\\.realpath\\s*\\("
     ],
     "find_var": "",
+    "calls": [
+      "open"
+    ],
+    "only_joined": true,
     "remediation": [
       {
-        "source": "(?P<indent>[ \\t]+)(?P<lhs>return\\s+|\\w+\\s*=\\s*|)open\\((?P<path>['\\\"][^'\\\"]*/['\\\"]?\\s*\\+\\s*\\w+)\\s*,?\\s*(?P<openrest>[^)]*)\\)(?P<chain>\\.[a-z]+\\(\\)|)",
-        "replacement": "\\g<indent>_safe_path = \\g<path>\\n\\g<indent>if not os.path.isfile(_safe_path):\\n\\g<indent>    abort(404)\\n\\g<indent>\\g<lhs>open(_safe_path, \\g<openrest>)\\g<chain>",
+        "source": "(?m)^(?P<indent>[ \\t]*)(?P<head>(?:return[ ]+|with[ ]+|\\w+(?:\\.\\w+)*[ ]*=[ ]*)?)open\\(\\s*(?P<path>(?P<folder>(?P<q>['\\\"])[^'\\\"\\\\\\n]*/(?P=q))\\s*\\+\\s*\\w+(?:\\.\\w+|\\([^()\\n]*\\)|\\[[^\\[\\]\\n]*\\])*(?:\\s*\\+\\s*(?:'[^'/\\\\\\n]*'|\\\"[^\\\"/\\\\\\n]*\\\"))?)\\s*(?P<args>,[^()\\n]*)?\\)(?!(?:[^\\n]*\\\\\\n)*[^\\n]*\\bif\\b)",
+        "replacement": "\\g<indent>_safe_path = os.path.normpath(\\g<path>)\n\\g<indent>if not (os.path.abspath(_safe_path) + os.sep).startswith(os.path.join(os.path.abspath(\\g<folder>), '')):\n\\g<indent>    raise FileNotFoundError(2, 'No such file or directory', _safe_path)\n\\g<indent>\\g<head>open(_safe_path\\g<args>)",
         "imports": "import os",
-        "comment": "added path-existence guard before opening user-controlled file path"
-      },
-      {
-        "source": "(?P<indent>[ \\t]+)return[ ]+open\\((?P<path>['\\\"][^'\\\"]*/['\\\"]?\\s*\\+\\s*\\w+)\\s*,?\\s*(?P<openrest>[^)]*)\\)",
-        "replacement": "\\g<indent>_safe_path = \\g<path>\\n\\g<indent>if not os.path.isfile(_safe_path):\\n\\g<indent>    abort(404)\\n\\g<indent>return open(_safe_path, \\g<openrest>)",
-        "imports": "import os",
-        "comment": "added path-existence guard before opening user-controlled file path"
-      },
-      {
-        "source": "open\\(",
-        "replacement": "open(",
-        "imports": "",
-        "comment": "validate path stays inside an allow-listed directory before open()"
+        "comment": "resolve the path and refuse anything outside its folder before open()",
+        "uses": "open",
+        "unless_file": [
+          "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\(",
+          "\\b_safe_path[ \\t]*\\(",
+          "(?<!open\\()['\\\"]\\.\\.[/\\\\]"
+        ]
       }
     ]
   },
@@ -164,12 +145,15 @@
     "id": "OPEN-REQUEST-DIRECT-001",
     "description": "Path traversal via open() with concatenated request expression",
     "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
     "pattern": "open\\(\\s*['\\\"][^'\\\"]+['\\\"]\\s*\\+\\s*request\\.\\w+",
     "pattern_not": [
       "os\\.path\\.isfile\\s*\\(",
       "secure_filename\\s*\\("
     ],
-    "pattern_not_file": [
+    "pattern_not_function": [
       "_safe_path\\s*=",
       "os\\.path\\.isfile\\s*\\(",
       "secure_filename\\s*\\("
@@ -177,10 +161,16 @@
     "find_var": "",
     "remediation": [
       {
-        "source": "open\\(\\s*(?P<path>['\\\"][^'\\\"]+['\\\"]\\s*\\+\\s*request\\.[\\w.]+\\([^)]*\\)|['\\\"][^'\\\"]+['\\\"]\\s*\\+\\s*request\\.\\w+\\[['\\\"][^'\\\"]+['\\\"]\\])\\s*,?\\s*(?P<rest>[^)]*)\\)",
-        "replacement": "(_safe_path := \\g<path>) and os.path.isfile(_safe_path) and open(_safe_path, \\g<rest>)",
+        "source": "(?m)^(?P<indent>[ \\t]*)(?P<head>(?:return[ ]+|with[ ]+|\\w+(?:\\.\\w+)*[ ]*=[ ]*)?)open\\(\\s*(?P<path>(?P<folder>(?P<q>['\\\"])[^'\\\"\\\\\\n]*/(?P=q))\\s*\\+\\s*\\w+(?:\\.\\w+|\\([^()\\n]*\\)|\\[[^\\[\\]\\n]*\\])*(?:\\s*\\+\\s*(?:'[^'/\\\\\\n]*'|\\\"[^\\\"/\\\\\\n]*\\\"))?)\\s*(?P<args>,[^()\\n]*)?\\)(?!(?:[^\\n]*\\\\\\n)*[^\\n]*\\bif\\b)",
+        "replacement": "\\g<indent>_safe_path = os.path.normpath(\\g<path>)\n\\g<indent>if not (os.path.abspath(_safe_path) + os.sep).startswith(os.path.join(os.path.abspath(\\g<folder>), '')):\n\\g<indent>    raise FileNotFoundError(2, 'No such file or directory', _safe_path)\n\\g<indent>\\g<head>open(_safe_path\\g<args>)",
         "imports": "import os",
-        "comment": "validate file path is inside an allow-list directory before open()"
+        "comment": "resolve the path and refuse anything outside its folder before open()",
+        "uses": "open",
+        "unless_file": [
+          "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\(",
+          "\\b_safe_path[ \\t]*\\(",
+          "(?<!open\\()['\\\"]\\.\\.[/\\\\]"
+        ]
       }
     ]
   },
@@ -188,20 +178,49 @@
     "id": "OPEN-USER-VAR-001",
     "description": "open() called with user-controlled bare variable",
     "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
     "pattern": "\\bopen\\(\\s*VAR_PLACEHOLDER\\s*,",
-    "pattern_not_file": [
+    "pattern_not_function": [
       "os\\.path\\.isfile\\s*\\(",
       "secure_filename\\s*\\(",
       "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+"
     ],
     "find_var": "request\\.(args\\.get|args\\[|form|GET\\.get|POST\\.get|values\\.get)",
+    "calls": [
+      "open"
+    ],
+    "only_joined": true,
     "remediation": [
       {
-        "source": "open\\(\\s*VAR_PLACEHOLDER\\s*,\\s*(?P<mode>['\\\"][^'\\\"]*['\\\"])\\s*\\)",
-        "replacement": "open(secure_filename(VAR_PLACEHOLDER), \\g<mode>)",
-        "imports": "from werkzeug.utils import secure_filename",
-        "comment": "wrap user-controlled filename with secure_filename() before open()"
+        "source": "(?m)^(?P<indent>[ \\t]*)(?P<head>(?:return[ ]+|with[ ]+|\\w+(?:\\.\\w+)*[ ]*=[ ]*)?)open\\(\\s*(?P<var>VAR_PLACEHOLDER)\\s*(?P<args>,[^()\\n]*)?\\)(?!(?:[^\\n]*\\\\\\n)*[^\\n]*\\bif\\b)",
+        "replacement": "\\g<indent>_safe_path = os.path.normpath(\\g<var>)\n\\g<indent>if not os.path.abspath(_safe_path).startswith(os.path.join(os.path.abspath('.'), '')):\n\\g<indent>    raise FileNotFoundError(2, 'No such file or directory', _safe_path)\n\\g<indent>\\g<head>open(_safe_path\\g<args>)",
+        "imports": "import os",
+        "comment": "refuse paths outside the working directory before open(); better, only the folder you mean to serve",
+        "uses": "open",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*'|\\\"(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*'|\\\"(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*\\\"))|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+(?:,\\s*(?:default\\s*=\\s*)?None\\s*)?\\)|(?P<default>(?:'(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*'|\\\"(?![/\\\\~]|\\w:|[^'\\\"]*\\.\\.)[^'\\\"]*\\\"))",
+        "unless_file": [
+          "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\(",
+          "\\b_safe_path[ \\t]*\\(",
+          "\\b(?:commonpath|commonprefix|relative_to|is_relative_to|tempfile)\\b|\\b(?:real|abs)path\\b(?!\\((?:_safe_path|['\\\"]|(?:os\\.path\\.(?:dirname|join|abspath|realpath)\\()*__file__))",
+          "(?m)^(?![^\\n]{300})(?:(?!\\b(?:if|assert)\\b)[^\\n])*\\b(?:if|assert)\\b(?=[\\s\\S]{0,2300}?\\b(?:(?<![\\w.])open|os\\.remove)\\()[^\\n]*\\b(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)(?:\\s+(?:not\\s+)?in\\b|\\s*[!=]=(?!\\s*['\\\"]['\\\"])|\\.startswith\\()[\\s\\S]{0,2000}?\\b(?:(?<![\\w.])open|os\\.remove)\\(\\s*(?P=name)\\b",
+          "(?m)^(?![^\\n]{300})(?:(?!\\b(?:if|assert)\\b)[^\\n])*\\b(?:if|assert)\\b(?=[\\s\\S]{0,2300}?\\b(?:(?<![\\w.])open|os\\.remove)\\()[^\\n]*(?:[!=]=\\s*|\\b(?!(?:len|isinstance|bool|str|print|\\w*exists|is(?:file|dir|link|abs)|access|splitext|basename)\\()\\w+\\((?:[^\\n]*,\\s*)?(?:\\w+\\s*=\\s*)?)(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)\\s*(?:[,):]|and\\b|or\\b)[\\s\\S]{0,2000}?\\b(?:(?<![\\w.])open|os\\.remove)\\(\\s*(?P=name)\\b",
+          "(?m)^(?![^\\n]{300})[ \\t]*(?:\\w+\\.)*\\w*(?:check|valid|verify|ensure)\\w*\\((?=[\\s\\S]{0,2300}?\\b(?:(?<![\\w.])open|os\\.remove)\\()(?:[^\\n]*,\\s*)?(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)\\s*[,)][\\s\\S]{0,2000}?\\b(?:(?<![\\w.])open|os\\.remove)\\(\\s*(?P=name)\\b"
+        ]
       }
     ]
+  },
+  {
+    "id": "UPLOAD-NAME-001",
+    "description": "Uploaded file saved under the name that its sender gave it, which may lead to another folder (path traversal): use secure_filename()",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
+    "scan": "code",
+    "check": "upload_name",
+    "pattern_file": "\\A(?=[\\s\\S]*\\.filename\\b)[\\s\\S]*\\.save\\(",
+    "remediation": []
   }
 ]

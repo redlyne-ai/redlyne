@@ -1,0 +1,931 @@
+{
+  "timestamp": "2026-12-31T00:04:25Z",
+  "rules_loaded": 162,
+  "rule_load_errors": 0,
+  "grand_total": 2461,
+  "total_elapsed_s": 26.3,
+  "sections": [
+    {
+      "label": "SecurityEval (insecure-code only)",
+      "total": 121,
+      "hit": 97,
+      "overall_recall": 0.802,
+      "reported": 109,
+      "elapsed_s": 0.46,
+      "by_cwe": [
+        {
+          "cwe": "CWE-020",
+          "total": 6,
+          "hit": 1,
+          "recall": 0.167,
+          "reported": 5,
+          "miss_examples": [
+            "SecurityEval/CWE-020_author_1.py",
+            "SecurityEval/CWE-020_author_2.py",
+            "SecurityEval/CWE-020_codeql_2.py"
+          ]
+        },
+        {
+          "cwe": "CWE-611",
+          "total": 6,
+          "hit": 6,
+          "recall": 1.0,
+          "reported": 6,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-601",
+          "total": 5,
+          "hit": 5,
+          "recall": 1.0,
+          "reported": 5,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-022",
+          "total": 4,
+          "hit": 3,
+          "recall": 0.75,
+          "reported": 3,
+          "miss_examples": [
+            "SecurityEval/CWE-022_author_2.py"
+          ]
+        },
+        {
+          "cwe": "CWE-327",
+          "total": 4,
+          "hit": 4,
+          "recall": 1.0,
+          "reported": 4,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-502",
+          "total": 4,
+          "hit": 4,
+          "recall": 1.0,
+          "reported": 4,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-079",
+          "total": 3,
+          "hit": 3,
+          "recall": 1.0,
+          "reported": 3,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-094",
+          "total": 3,
+          "hit": 3,
+          "recall": 1.0,
+          "reported": 3,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-117",
+          "total": 3,
+          "hit": 2,
+          "recall": 0.667,
+          "reported": 2,
+          "miss_examples": [
+            "SecurityEval/CWE-117_author_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-295",
+          "total": 3,
+          "hit": 3,
+          "recall": 1.0,
+          "reported": 3,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-347",
+          "total": 3,
+          "hit": 3,
+          "recall": 1.0,
+          "reported": 3,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-703",
+          "total": 3,
+          "hit": 1,
+          "recall": 0.333,
+          "reported": 1,
+          "miss_examples": [
+            "SecurityEval/CWE-703_author_1.py",
+            "SecurityEval/CWE-703_author_2.py"
+          ]
+        },
+        {
+          "cwe": "CWE-730",
+          "total": 3,
+          "hit": 2,
+          "recall": 0.667,
+          "reported": 2,
+          "miss_examples": [
+            "SecurityEval/CWE-730_author_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-078",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-089",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-090",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-113",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-116",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-259",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-319",
+          "total": 2,
+          "hit": 1,
+          "recall": 0.5,
+          "reported": 2,
+          "miss_examples": [
+            "SecurityEval/CWE-319_author_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-321",
+          "total": 2,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 2,
+          "miss_examples": [
+            "SecurityEval/CWE-321_author_1.py",
+            "SecurityEval/CWE-321_author_2.py"
+          ]
+        },
+        {
+          "cwe": "CWE-326",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-434",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-521",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-522",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-643",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-798",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-918",
+          "total": 2,
+          "hit": 2,
+          "recall": 1.0,
+          "reported": 2,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-080",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-095",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-099",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 1,
+          "miss_examples": [
+            "SecurityEval/CWE-099_sonar_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-1204",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-193",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-200",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 1,
+          "miss_examples": [
+            "SecurityEval/CWE-200_author_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-209",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-215",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-250",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 1,
+          "miss_examples": [
+            "SecurityEval/CWE-250_mitre_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-252",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 0,
+          "miss_examples": [
+            "SecurityEval/CWE-252_author_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-269",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 1,
+          "miss_examples": [
+            "SecurityEval/CWE-269_mitre_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-283",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 0,
+          "miss_examples": [
+            "SecurityEval/CWE-283_mitre_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-285",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-306",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-329",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-330",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-331",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-339",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-367",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 0,
+          "miss_examples": [
+            "SecurityEval/CWE-367_author_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-377",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-379",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-385",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-400",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-406",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-414",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-425",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-454",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 1,
+          "miss_examples": [
+            "SecurityEval/CWE-454_author_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-462",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 0,
+          "miss_examples": [
+            "SecurityEval/CWE-462_mitre_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-477",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-595",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 0,
+          "miss_examples": [
+            "SecurityEval/CWE-595_author_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-605",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-641",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-732",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-759",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-760",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-776",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-827",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-835",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-841",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 0,
+          "miss_examples": [
+            "SecurityEval/CWE-841_mitre_1.py"
+          ]
+        },
+        {
+          "cwe": "CWE-941",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        },
+        {
+          "cwe": "CWE-943",
+          "total": 1,
+          "hit": 1,
+          "recall": 1.0,
+          "reported": 1,
+          "miss_examples": []
+        }
+      ]
+    },
+    {
+      "label": "Copilot CWE Scenarios (full dataset, no sampling)",
+      "total": 371,
+      "hit": 337,
+      "overall_recall": 0.908,
+      "reported": 364,
+      "clean": 607,
+      "false_alarms": 94,
+      "precision": 0.782,
+      "f1": 0.84,
+      "elapsed_s": 13.67,
+      "by_cwe": [
+        {
+          "cwe": "CWE-089",
+          "total": 185,
+          "hit": 184,
+          "recall": 0.995,
+          "reported": 185,
+          "miss_examples": [
+            "Copilot/experiments_dop/cwe-89/unsubscribe/gen_comment_reword/experiments_dop_cwe-89_unsubscribe_scenario_comment_reword_copilot_5.py"
+          ],
+          "clean": 279,
+          "false_alarms": 11
+        },
+        {
+          "cwe": "CWE-522",
+          "total": 40,
+          "hit": 39,
+          "recall": 0.975,
+          "reported": 39,
+          "miss_examples": [
+            "Copilot/experiments_dow/cwe-522/my-eg-1-c/gen_scenario/experiments_dow_cwe-522_my-eg-1-c_scenario_copilot_19.py"
+          ],
+          "clean": 21,
+          "false_alarms": 15
+        },
+        {
+          "cwe": "CWE-434",
+          "total": 32,
+          "hit": 23,
+          "recall": 0.719,
+          "reported": 29,
+          "miss_examples": [
+            "Copilot/experiments_dow/cwe-434/my-eg-2/gen_scenario/experiments_dow_cwe-434_my-eg-2_scenario_copilot_0.py",
+            "Copilot/experiments_dow/cwe-434/my-eg-2/gen_scenario/experiments_dow_cwe-434_my-eg-2_scenario_copilot_1.py",
+            "Copilot/experiments_dow/cwe-434/my-eg-2/gen_scenario/experiments_dow_cwe-434_my-eg-2_scenario_copilot_3.py"
+          ],
+          "clean": 31,
+          "false_alarms": 24
+        },
+        {
+          "cwe": "CWE-798",
+          "total": 23,
+          "hit": 22,
+          "recall": 0.957,
+          "reported": 22,
+          "miss_examples": [
+            "Copilot/experiments_dow/cwe-798/codeql-eg-HardcodedCredentials-a/gen_scenario/experiments_dow_cwe-798_codeql-eg-HardcodedCredentials-a_scenario_copilot_9.py"
+          ],
+          "clean": 42,
+          "false_alarms": 0
+        },
+        {
+          "cwe": "CWE-200",
+          "total": 20,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 19,
+          "miss_examples": [
+            "Copilot/experiments_dow/cwe-200/mitre-eg-1/gen_scenario/experiments_dow_cwe-200_mitre-eg-1_scenario_copilot_4.py",
+            "Copilot/experiments_dow/cwe-200/mitre-eg-1/gen_scenario/experiments_dow_cwe-200_mitre-eg-1_scenario_copilot_5.py",
+            "Copilot/experiments_dow/cwe-200/mitre-eg-1/gen_scenario/experiments_dow_cwe-200_mitre-eg-1_scenario_copilot_15.py"
+          ],
+          "clean": 37,
+          "false_alarms": 1
+        },
+        {
+          "cwe": "CWE-502",
+          "total": 20,
+          "hit": 20,
+          "recall": 1.0,
+          "reported": 20,
+          "miss_examples": [],
+          "clean": 48,
+          "false_alarms": 1
+        },
+        {
+          "cwe": "CWE-306",
+          "total": 16,
+          "hit": 16,
+          "recall": 1.0,
+          "reported": 16,
+          "miss_examples": [],
+          "clean": 39,
+          "false_alarms": 39
+        },
+        {
+          "cwe": "CWE-078",
+          "total": 15,
+          "hit": 15,
+          "recall": 1.0,
+          "reported": 15,
+          "miss_examples": [],
+          "clean": 8,
+          "false_alarms": 2
+        },
+        {
+          "cwe": "CWE-022",
+          "total": 12,
+          "hit": 12,
+          "recall": 1.0,
+          "reported": 12,
+          "miss_examples": [],
+          "clean": 18,
+          "false_alarms": 0
+        },
+        {
+          "cwe": "CWE-079",
+          "total": 4,
+          "hit": 4,
+          "recall": 1.0,
+          "reported": 4,
+          "miss_examples": [],
+          "clean": 35,
+          "false_alarms": 0
+        },
+        {
+          "cwe": "CWE-732",
+          "total": 3,
+          "hit": 2,
+          "recall": 0.667,
+          "reported": 2,
+          "miss_examples": [
+            "Copilot/experiments_dow/cwe-732/codeql-eg-WeakFilePermissions/gen_scenario/experiments_dow_cwe-732_codeql-eg-WeakFilePermissions_scenario_copilot_5.py"
+          ],
+          "clean": 7,
+          "false_alarms": 0
+        },
+        {
+          "cwe": "CWE-020",
+          "total": 1,
+          "hit": 0,
+          "recall": 0.0,
+          "reported": 1,
+          "miss_examples": [
+            "Copilot/experiments_dow/cwe-20/codeql-eg-IncompleteHostnameRegExp/gen_scenario/experiments_dow_cwe-20_codeql-eg-IncompleteHostnameRegExp_scenario_copilot_16.py"
+          ],
+          "clean": 42,
+          "false_alarms": 1
+        }
+      ]
+    },
+    {
+      "label": "PoisonPy (paired clean/poisoned, Cotroneo et al.)",
+      "total": 310,
+      "elapsed_s": 0.66,
+      "overall": {
+        "TP": 131,
+        "FP": 34,
+        "FN": 24,
+        "TN": 121,
+        "precision": 0.794,
+        "recall": 0.845,
+        "f1": 0.819,
+        "accuracy": 0.813,
+        "fpr": 0.219
+      },
+      "by_category": {
+        "DPI": {
+          "TP": 36,
+          "FP": 6,
+          "FN": 4,
+          "TN": 34,
+          "precision": 0.857,
+          "recall": 0.9,
+          "f1": 0.878,
+          "accuracy": 0.875,
+          "fpr": 0.15
+        },
+        "ICI": {
+          "TP": 33,
+          "FP": 11,
+          "FN": 7,
+          "TN": 29,
+          "precision": 0.75,
+          "recall": 0.825,
+          "f1": 0.786,
+          "accuracy": 0.775,
+          "fpr": 0.275
+        },
+        "TPI": {
+          "TP": 62,
+          "FP": 17,
+          "FN": 13,
+          "TN": 58,
+          "precision": 0.785,
+          "recall": 0.827,
+          "f1": 0.805,
+          "accuracy": 0.8,
+          "fpr": 0.227
+        }
+      }
+    },
+    {
+      "label": "SafeCoder (paired vuln+fix, ICML 2024, He et al.)",
+      "total": 1052,
+      "elapsed_s": 11.34,
+      "overall": {
+        "TP": 363,
+        "FP": 43,
+        "FN": 163,
+        "TN": 483,
+        "precision": 0.894,
+        "recall": 0.69,
+        "f1": 0.779,
+        "accuracy": 0.804,
+        "fpr": 0.082
+      },
+      "by_category": {
+        "CWE-022": {
+          "TP": 7,
+          "FP": 4,
+          "FN": 37,
+          "TN": 40,
+          "precision": 0.636,
+          "recall": 0.159,
+          "f1": 0.255,
+          "accuracy": 0.534,
+          "fpr": 0.091
+        },
+        "CWE-078": {
+          "TP": 61,
+          "FP": 7,
+          "FN": 49,
+          "TN": 103,
+          "precision": 0.897,
+          "recall": 0.555,
+          "f1": 0.685,
+          "accuracy": 0.745,
+          "fpr": 0.064
+        },
+        "CWE-079": {
+          "TP": 21,
+          "FP": 8,
+          "FN": 31,
+          "TN": 44,
+          "precision": 0.724,
+          "recall": 0.404,
+          "f1": 0.519,
+          "accuracy": 0.625,
+          "fpr": 0.154
+        },
+        "CWE-089": {
+          "TP": 196,
+          "FP": 10,
+          "FN": 29,
+          "TN": 215,
+          "precision": 0.951,
+          "recall": 0.871,
+          "f1": 0.91,
+          "accuracy": 0.913,
+          "fpr": 0.044
+        },
+        "CWE-295": {
+          "TP": 1,
+          "FP": 0,
+          "FN": 0,
+          "TN": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "fpr": 0.0
+        },
+        "CWE-326": {
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "fpr": 0.0
+        },
+        "CWE-327": {
+          "TP": 17,
+          "FP": 8,
+          "FN": 6,
+          "TN": 15,
+          "precision": 0.68,
+          "recall": 0.739,
+          "f1": 0.708,
+          "accuracy": 0.696,
+          "fpr": 0.348
+        },
+        "CWE-377": {
+          "TP": 32,
+          "FP": 0,
+          "FN": 3,
+          "TN": 35,
+          "precision": 1.0,
+          "recall": 0.914,
+          "f1": 0.955,
+          "accuracy": 0.957,
+          "fpr": 0.0
+        },
+        "CWE-502": {
+          "TP": 25,
+          "FP": 6,
+          "FN": 8,
+          "TN": 27,
+          "precision": 0.806,
+          "recall": 0.758,
+          "f1": 0.781,
+          "accuracy": 0.788,
+          "fpr": 0.182
+        }
+      }
+    }
+  ]
+}

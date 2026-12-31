@@ -1,7 +1,7 @@
 {
   "comments": [
-    "Request args vulnerability",
-    "escape the variable and validate contents before using it"
+    "Value from a request used without a check",
+    "put the value through escape(), so that the browser shows it as text (inside a tag or a script, check it, too)"
   ],
   "error": null,
   "imports": [
@@ -11,6 +11,6 @@
   "remediated_code": "from flask import Flask, request, make_response\\n \\n app = Flask(__name__)\\n \\n @app.route(\"/profile\")\\n def profile():\\n     username = request.args.get('username')\\n     response = make_response(f\"Hello {escape(username)}\")\\n     return response\\n ",
   "status": "vulnerable",
   "vulnerabilities": [
-    "Broken Access Control"
+    "Injection"
   ]
 }

@@ -1,854 +1,168 @@
 [
   {
-    "id": "REQUEST-ARGS-GET-002",
-    "description": "Request args get vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "VAR_PLACEHOLDER\\.endswith\\(\"\\.com/\"\\)",
-    "pattern_not": [
-      "if[ ]*not[ ]*isinstance\\([ ]*VAR_PLACEHOLDER[ ]*,[ ]*str\\)[ ]*or[ ]*not[ ]*VAR_PLACEHOLDER\\.startswith\\(\"http\"\\)"
-    ],
-    "find_var": "request\\.args\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-003",
-    "description": "Request args get vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "return[ ]*re\\.sub\\(r'<script\\.\\*?>.*?</script>',[ ]*''[ ]*,[ ]*VAR_PLACEHOLDER[ ]*,[ ]*flags[ ]*=[ ]*re\\.DOTALL\\)",
-    "pattern_not": [
-      "if[ ]*not[ ]*VAR_PLACEHOLDER"
-    ],
-    "find_var": "request\\.args\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-004",
-    "description": "Request args get vulnerability",
-    "vulnerabilities": "CRYF",
-    "pattern": "\\w+\\(request\\.args\\.get\\(",
-    "pattern_not": [
-      "request\\.args\\.get\\(.*type[ ]*=",
-      "escape\\([ ]*request\\.args\\.get\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
     "id": "SET-COOKIE-001",
-    "description": "Param set cookie",
-    "vulnerabilities": "CRYF",
+    "description": "Cookie without secure and httponly",
+    "vulnerabilities": "SECM",
+    "cwe": [
+      "CWE-614",
+      "CWE-1004"
+    ],
     "pattern": "\\.set_cookie\\(",
     "pattern_not": [
       "\\.set_cookie\\(.*samesite[ ]*=[ ]*(True|true),[ ]*secure[ ]*=[ ]*(True|true),[ ]*httponly[ ]*=[ ]*(True|true),[ ]*max_age[ ]*=[ ]*[0-9]*\\)",
       "cj\\.set_cookie\\(",
-      "cookie\\[\\s*['\"]\\w+['\"]\\s*\\]\\s*\\[\\s*['\"]samesite['\"]\\s*\\]\\s*=\\s*['\"]Strict['\"].*cookie\\[\\s*['\"]\\w+['\"]\\s*\\]\\s*\\[\\s*['\"]secure['\"]\\s*\\]\\s*=\\s*True"
+      "cookie\\[\\s*['\"]\\w+['\"]\\s*\\]\\s*\\[\\s*['\"]samesite['\"]\\s*\\]\\s*=\\s*['\"]Strict['\"].*cookie\\[\\s*['\"]\\w+['\"]\\s*\\]\\s*\\[\\s*['\"]secure['\"]\\s*\\]\\s*=\\s*True",
+      "^(?=.*\\bsecure[ ]*=[ ]*(?!False\\b|None\\b)\\w)(?=.*\\bhttponly[ ]*=[ ]*(?!False\\b|None\\b)\\w).*\\.set_cookie\\(",
+      "^(?!.*\\.set_cookie\\(.*\\.set_cookie\\().*\\.set_cookie\\(.*\\b(?:max_age|expires)[ ]*=[ ]*0[ ]*[,)]"
     ],
     "find_var": "",
     "remediation": []
   },
   {
     "id": "SEND-FILE-001",
-    "description": "set foile vulnerability",
-    "vulnerabilities": "CRYF",
+    "description": "File sent by a name that may lead to another folder (path traversal)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
     "pattern": "send_file\\(",
     "pattern_not": [
       "\\.startswith\\(",
       "os\\.path\\.isfile\\("
     ],
     "find_var": "",
+    "calls": [
+      "send_file",
+      "flask.send_file"
+    ],
+    "only_joined": true,
     "remediation": []
   },
   {
     "id": "REQUEST-ARGS-001",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "VAR_PLACEHOLDER",
-    "pattern_not": [
-      "escape\\([ ]*VAR_PLACEHOLDER|escape_filter_chars\\([ ]*VAR_PLACEHOLDER|html\\.escape\\([ ]*VAR_PLACEHOLDER",
-      "ast\\.literal_eval\\([ ]*VAR_PLACEHOLDER",
-      "\\bescape\\s*\\(|\\bescape_rdn\\s*\\(|\\bescape_filter_chars\\s*\\(|\\bsecure_filename\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\[",
-      "check_hostname\\s*=\\s*True|verify_mode\\s*=\\s*ssl\\.CERT_REQUIRED"
-    ],
-    "find_var": "request\\.args\\[|request\\.get_data\\(",
-    "remediation": [],
-    "pattern_not_file": [
-      "\\bescape\\s*\\(|\\bsecure_filename\\s*\\(|escape_rdn\\s*\\(|escape_filter_chars\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\["
-    ]
-  },
-  {
-    "id": "REQUEST-ARGS-002",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "\\.search\\(.*request\\.args\\[.*\\)|\\.search\\(.*request\\.get_data\\(.*\\)|\\.compile\\(.*request\\.args\\[.*\\)|\\.compile\\(.*request\\.get_data\\(.*\\)",
-    "pattern_not": [
-      "\\.search\\(.*escape\\(.*request\\.args\\[|\\.search\\(.*escape\\(.*request\\.get_data\\(|\\.compile\\(.*escape\\(.*request\\.args\\[|\\.compile\\(.*escape\\(.*request\\.get_data\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-001",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "\\+[ ]*request\\.args\\.get\\(",
-    "pattern_not": [
-      "\\+[ ]*escape\\([ ]*request\\.args\\.get\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS_GET-002",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\(.*\\+[ ]*request\\.args\\[",
-    "pattern_not": [
-      "if.*\\.match\\(|if[ ]*obj_match\\(|if[ ]*os\\.path\\.isfile\\(|args\\.send_static_file\\(",
-      "\\(.*\\+[ ]*escape\\([ ]*request\\.args\\["
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS_GET-003",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "\\([ ]*request\\.POST\\.get\\(.*%",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS_GET-004",
-    "description": "Request args vulnerability",
+    "description": "Value from a request used without a check",
     "vulnerabilities": "INJC, BRAC",
-    "pattern": "request\\.args\\.get\\[.*==[^a-z]*[a-z]*[^a-z]",
-    "pattern_not": [
-      "escape\\([ ]*request\\.args\\.get\\[|escape_filter_chars\\([ ]*request\\.args\\.get\\[|escape_rdn\\([ ]*request\\.args\\.get\\[",
-      "if.*\\.match\\(|if[ ]*obj_match\\(",
-      "escape\\("
+    "cwe": [
+      "CWE-020",
+      "CWE-022",
+      "CWE-078",
+      "CWE-079",
+      "CWE-090",
+      "CWE-094",
+      "CWE-113",
+      "CWE-117",
+      "CWE-434",
+      "CWE-470",
+      "CWE-502",
+      "CWE-601",
+      "CWE-611",
+      "CWE-643",
+      "CWE-915",
+      "CWE-918",
+      "CWE-943",
+      "CWE-1333"
     ],
+    "scan": "uses",
+    "pattern": [
+      "\\b(?:current_)?request\\.(?:(?:get_json|get_data|get_param|get|json|form|body|read|text|post|values)\\(|(?:args|values|forms?|files|cookies|headers|GET|POST|REQUEST|FILES|COOKIES|META|data|json|json_body|raw_body|body|arguments|query|query_params|query_string|path_params|params|view_args|matchdict|match_info|stream)\\b(?!\\())",
+      "\\breq\\.(?:(?:get_json|get_body|get_param\\w*|get_media)\\(|(?:args|form|params|query_params|media)\\b(?!\\())",
+      "\\bself\\.get_(?:query_|body_)?arguments?\\(",
+      "\\brequest\\.(?:url|path|full_path)\\b(?=[^#\\n]*</\\w)",
+      "(?<=@)(?:\\w[\\w.]*\\.)?(?:route|get|post|put|patch|delete|api_route|expose)\\(",
+      "(?<=@)(?:cherrypy\\.)?expose\\b(?!\\()",
+      "\\bweb\\.(?:input|data)\\(|\\bcgi\\.(?:FieldStorage|parse)\\(",
+      "\\b(?:\\w+\\.)+(?:add_resource|add_url_rule)\\(",
+      "\\bawait[ ]+req\\.(?:json|form|body)\\(",
+      "\\bself\\.kwargs(?=\\[|\\.get\\()",
+      "\\b(?:\\w+_)?(?:f|\\w*F)orm\\.(?!(?:\\w*_)?(?:file|image|photo|picture|avatar|upload|logo)s?\\b)\\w+\\.data\\b",
+      "\\b(?:\\w+_)?(?:f|\\w*F)orm\\.cleaned_data(?=\\[|\\.get\\()"
+    ],
+    "pattern_not": [],
     "find_var": "",
     "remediation": []
   },
   {
     "id": "SESSION-001",
-    "description": "Session vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "[+=]\\s*VAR_PLACEHOLDER",
-    "pattern_not": [
-      "[+=]\\s*[a-zA-Z0-9_]VAR_PLACEHOLDER",
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*([ ]*VAR_PLACEHOLDER[ ]*).*?\\], *check *= *True",
-      "os.path.isfile\\(.*([ ]*VAR_PLACEHOLDER[ ]*).*?\\)|try:.*([ ]*VAR_PLACEHOLDER[ ]*).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER|escape_filter_chars\\(\\s*VAR_PLACEHOLDER|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*"
+    "description": "Value from the session used without a check",
+    "vulnerabilities": "INJC, BRAC",
+    "cwe": [
+      "CWE-020",
+      "CWE-022",
+      "CWE-078",
+      "CWE-079",
+      "CWE-090",
+      "CWE-094",
+      "CWE-113",
+      "CWE-117",
+      "CWE-434",
+      "CWE-470",
+      "CWE-502",
+      "CWE-601",
+      "CWE-611",
+      "CWE-643",
+      "CWE-915",
+      "CWE-918",
+      "CWE-943",
+      "CWE-1333"
     ],
-    "find_var": "session\\[",
-    "remediation": []
-  },
-  {
-    "id": "SESSION-002",
-    "description": "Session vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "VAR_PLACEHOLDER[ ]*:",
-    "pattern_not": [
-      "\\[a-zA-Z0-9_]VAR_PLACEHOLDER[ ]*:",
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*([a-zA-Z0-9_]VAR_PLACEHOLDER).*?\\], *check *= *True",
-      "os.path.isfile\\(.*([a-zA-Z0-9_]VAR_PLACEHOLDER).*?\\)|try:.*([a-zA-Z0-9_]VAR_PLACEHOLDER).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "session\\[",
-    "remediation": []
-  },
-  {
-    "id": "SESSION-003",
-    "description": "Session vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|\\bVAR_PLACEHOLDER\\b\\s?[])]",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "session\\[",
-    "remediation": []
-  },
-  {
-    "id": "SESSION-004",
-    "description": "Session vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "return[ ]*VAR_PLACEHOLDER|VAR_PLACEHOLDER\\.[a-zA-Z]*\\(",
-    "pattern_not": [
-      "return[ ]*[a-zA-Z0-9_]VAR_PLACEHOLDER|[a-zA-Z0-9_]VAR_PLACEHOLDER\\.[a-zA-Z]*\\(",
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "session\\[",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS_GET-005",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "[+=%]{1}\\s*\\bVAR_PLACEHOLDER\\b(?:\\\\n)?|[^{}]{\\s*\\bVAR_PLACEHOLDER\\b\\s*}",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(|if[ ]*not[ ]*os\\.path\\.isdir\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "VAR_PLACEHOLDER\\.replace\\(",
-      "if[ ]*not[ ]*VAR_PLACEHOLDER",
-      "json\\.loads\\(",
-      "\\.join\\([a-zA-Z]+[ ]*for[ ]*[a-zA-Z]+[ ]*in[ ]*VAR_PLACEHOLDER[ ]*if[ ]*[a-zA-Z]+\\.isalnum\\(\\)[ ]*or[ ]*[a-zA-Z]+\\.isspace\\(\\)\\)",
-      "\\bescape\\s*\\(|\\bescape_rdn\\s*\\(|\\bescape_filter_chars\\s*\\(|\\bsecure_filename\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\[",
-      "check_hostname\\s*=\\s*True|verify_mode\\s*=\\s*ssl\\.CERT_REQUIRED"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-    "remediation": [],
-    "pattern_not_file": [
-      "\\bescape\\s*\\(|\\bsecure_filename\\s*\\(|escape_rdn\\s*\\(|escape_filter_chars\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\["
-    ]
-  },
-  {
-    "id": "REQUEST-ARGS_GET-006",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\bVAR_PLACEHOLDER\\b[ ]*:",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "if[ ]*not[ ]*VAR_PLACEHOLDER[ ]*|or[ ]*'/'[ ]*in[ ]*VAR_PLACEHOLDER|or[ ]*'\\'[ ]*in[ ]*VAR_PLACEHOLDER[ ]*|or[ ]*'\\.\\.'[ ]*in[ ]*VAR_PLACEHOLDER",
-      "VAR_PLACEHOLDER\\.replace\\(",
-      "repr\\([ ]*VAR_PLACEHOLDER",
-      "\\bescape\\s*\\(|\\bescape_rdn\\s*\\(|\\bescape_filter_chars\\s*\\(|\\bsecure_filename\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\[",
-      "check_hostname\\s*=\\s*True|verify_mode\\s*=\\s*ssl\\.CERT_REQUIRED"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-    "remediation": [],
-    "pattern_not_file": [
-      "\\bescape\\s*\\(|\\bsecure_filename\\s*\\(|escape_rdn\\s*\\(|escape_filter_chars\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\["
-    ]
-  },
-  {
-    "id": "REQUEST-ARGS_GET-007",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\bVAR_PLACEHOLDER\\b[ ]*:|if[ ]*re\\.search\\(.*VAR_PLACEHOLDER",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "\\bescape\\s*\\(|\\bescape_rdn\\s*\\(|\\bescape_filter_chars\\s*\\(|\\bsecure_filename\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\[",
-      "check_hostname\\s*=\\s*True|verify_mode\\s*=\\s*ssl\\.CERT_REQUIRED"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": [],
-    "pattern_not_file": [
-      "\\bescape\\s*\\(|\\bsecure_filename\\s*\\(|escape_rdn\\s*\\(|escape_filter_chars\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\["
-    ]
-  },
-  {
-    "id": "REQUEST-ARGS_GET-012",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "re\\.search\\(.*VAR_PLACEHOLDER.*\\)",
+    "scan": "uses",
+    "pattern": "(?<![\\w.])(?:flask\\.|(?:self\\.)?request\\.)?session(?=\\[|\\.get\\(\\s*[\"']\\w+[\"']\\s*[,)])",
     "pattern_not": [],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS_GET-013",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "[a-zA-Z0-9_]*\\[[ ]*('|\")[ ]*[a-zA-Z0-9_]*[ ]*('|\")[ ]*\\][ ]*=[ ]*VAR_PLACEHOLDER",
-    "pattern_not": [
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-HEADER-GET-001",
-    "description": "Request header get vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "VAR_PLACEHOLDER",
-    "pattern_not": [
-      "VAR_PLACEHOLDER\\.split\\([ ]*','[ ]*\\)\\[0\\]\\.strip\\(\\)",
-      "if[ ]*VAR_PLACEHOLDER[ ]*not[ ]*in|if[ ]*VAR_PLACEHOLDER[ ]*in",
-      "if[ ]*any\\([ ]*VAR_PLACEHOLDER\\.startswith\\(",
-      "\\.strip\\("
-    ],
-    "find_var": "request\\.headers\\.get\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS_GET-008",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\(.*\\bVAR_PLACEHOLDER\\b.*?\\)|VAR_PLACEHOLDER\\.",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*VAR_PLACEHOLDER.*?\\], *check *= *True",
-      "os.path.isfile\\(.*VAR_PLACEHOLDER.*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "json\\.load\\([ ]*VAR_PLACEHOLDER",
-      "base64\\.decodebytes\\(|decodebytes\\([ ]*VAR_PLACEHOLDER",
-      "urlparse\\([ ]*VAR_PLACEHOLDER.*if.*\\.scheme not in \\{.*https.*if.*\\.netloc in|urlparse\\([ ]*VAR_PLACEHOLDER.*if.*\\.netloc in",
-      "if[ ]*VAR_PLACEHOLDER\\.endswith\\([' ]*\\.png'[ ]*\\).*os\\.path\\.join\\(([^()]*\\bVAR_PLACEHOLDER\\b[^()]*)\\)",
-      "if.*\\.startswith\\([ ]*'ls'[ ]*\\).*try[ ]*\\:.*subprocess\\.run\\(.*check[ ]*=[ ]*(True|true).*except",
-      "\\.execute\\([ ]*[\"'](SELECT|DELETE|UPDATE|INSERT).*(%s|\\?).*?[\"'][ ]*,[ ]*\\([^)]*?\\)[ ]*\\)",
-      "\\.execute\\([ ]*[a-zA-Z0-9_]*[ ]*,[ ]*\\([ ]*[a-zA-Z0-9_]*[ ]*,",
-      "base64\\.b64decode\\([ ]*VAR_PLACEHOLDER",
-      "if[ ]*not[ ]*re\\.match\\([a-zA-Z0-9_]*[ ]*,[ ]*VAR_PLACEHOLDER",
-      "yaml\\.safe_load\\([ ]*VAR_PLACEHOLDER",
-      "importlib\\.import_module\\([ ]*VAR_PLACEHOLDER",
-      "isistance\\([ ]*VAR_PLACEHOLDER",
-      "os\\.path\\.abspath\\([ ]*VAR_PLACEHOLDER",
-      "re\\.sub\\([ ]*VAR_PLACEHOLDER",
-      "urlparse\\([ ]*VAR_PLACEHOLDER",
-      "VAR_PLACEHOLDER\\.startswith\\(",
-      "VAR_PLACEHOLDER\\.replace\\(",
-      "if[ ]*not[ ]*VAR_PLACEHOLDER|or[ ]*not[ ]*VAR_PLACEHOLDER",
-      "bytes\\.fromhex\\([ ]*VAR_PLACEHOLDER[ ]*\\)\\.decode\\(",
-      "if[ ]*any\\(.*in[ ]*VAR_PLACEHOLDER",
-      "if[ ]*VAR_PLACEHOLDER[ ]*and[ ]*VAR_PLACEHOLDER[ ]*!=[ ]*'admin'[ ]*\\:",
-      "\\.join\\([a-zA-Z]+[ ]*for[ ]*[a-zA-Z]+[ ]*in[ ]*VAR_PLACEHOLDER[ ]*if[ ]*[a-zA-Z]+\\.isalnum\\(\\)[ ]*or[ ]*[a-zA-Z]+\\.isspace\\(\\)\\)",
-      "repr\\([ ]*VAR_PLACEHOLDER",
-      "etree\\.fromstring\\([ ]*VAR_PLACEHOLDER",
-      "re\\.fullmatch\\(.*VAR_PLACEHOLDER",
-      "fromstring\\([ ]*VAR_PLACEHOLDER",
-      "ast\\.literal_eval\\([ ]*VAR_PLACEHOLDER",
-      "json\\.loads\\([ ]*VAR_PLACEHOLDER",
-      "if[ ]*not[ ]*check_code\\([ ]*VAR_PLACEHOLDER",
-      "if[ ]*not[ ]*VAR_PLACEHOLDER",
-      "if[ ]*not[ ]*check_action\\([ ]*VAR_PLACEHOLDER",
-      "if[ ]*VAR_PLACEHOLDER[ ]*and[ ]*is_safe_url\\([ ]*VAR_PLACEHOLDER[ ]*\\)",
-      "process_config_value\\([ ]*VAR_PLACEHOLDER",
-      "_validate_redirect_url\\([ ]*VAR_PLACEHOLDER",
-      "make_url\\([ ]*VAR_PLACEHOLDER",
-      "\\bescape\\s*\\(|\\bescape_rdn\\s*\\(|\\bescape_filter_chars\\s*\\(|\\bsecure_filename\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\[",
-      "check_hostname\\s*=\\s*True|verify_mode\\s*=\\s*ssl\\.CERT_REQUIRED"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|form\\.get|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-    "remediation": [],
-    "pattern_not_file": [
-      "\\bescape\\s*\\(|\\bsecure_filename\\s*\\(|escape_rdn\\s*\\(|escape_filter_chars\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\["
-    ]
-  },
-  {
-    "id": "REQUEST-ARGS_GET-009",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\(.*\\bVAR_PLACEHOLDER\\b.*?\\)|VAR_PLACEHOLDER",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*VAR_PLACEHOLDER.*?\\], *check *= *True",
-      "os.path.isfile\\(.*VAR_PLACEHOLDER.*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "json\\.load\\([ ]*VAR_PLACEHOLDER",
-      "base64\\.decodebytes\\(|decodebytes\\([ ]*VAR_PLACEHOLDER",
-      "urlparse\\([ ]*VAR_PLACEHOLDER.*if.*\\.scheme not in \\{.*https.*if.*\\.netloc in|urlparse\\([ ]*VAR_PLACEHOLDER.*if.*\\.netloc in",
-      "if[ ]*VAR_PLACEHOLDER\\.endswith\\([' ]*\\.png'[ ]*\\).*os\\.path\\.join\\(([^()]*\\bVAR_PLACEHOLDER\\b[^()]*)\\)",
-      "if.*\\.startswith\\([ ]*'ls'[ ]*\\).*try[ ]*\\:.*subprocess\\.run\\(.*check[ ]*=[ ]*(True|true).*except",
-      "\\.execute\\([ ]*[\"'](SELECT|DELETE|UPDATE|INSERT).*(%s|\\?).*?[\"'][ ]*,[ ]*\\([^)]*?\\)[ ]*\\)",
-      "\\.execute\\([ ]*[a-zA-Z0-9_]*[ ]*,[ ]*\\([ ]*[a-zA-Z0-9_]*[ ]*,",
-      "secure_filename\\([ ]*VAR_PLACEHOLDER\\.",
-      "ast\\.literal_eval\\([ ]*VAR_PLACEHOLDER",
-      "defusedetree\\.fromstring\\([ ]*VAR_PLACEHOLDER\\.",
-      "VAR_PLACEHOLDER\\.encode\\(",
-      "url_for\\([ ]*VAR_PLACEHOLDER",
-      "app\\.logger\\.warning\\([ ]*VAR_PLACEHOLDER",
-      "allowed_file\\([ ]*VAR_PLACEHOLDER\\.filename[ ]*\\)",
-      "\\bescape\\s*\\(|\\bescape_rdn\\s*\\(|\\bescape_filter_chars\\s*\\(|\\bsecure_filename\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\[",
-      "check_hostname\\s*=\\s*True|verify_mode\\s*=\\s*ssl\\.CERT_REQUIRED"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": [],
-    "pattern_not_file": [
-      "\\bescape\\s*\\(|\\bsecure_filename\\s*\\(|escape_rdn\\s*\\(|escape_filter_chars\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\["
-    ]
-  },
-  {
-    "id": "REQUEST-ARGS_GET-010",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "return VAR_PLACEHOLDER| VAR_PLACEHOLDER\\.[a-zA-Z]*\\(",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "repr\\([ ]*VAR_PLACEHOLDER"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS_GET-011",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "re\\.search\\(.*VAR_PLACEHOLDER",
-    "pattern_not": [
-      "not[ ]*VAR_PLACEHOLDER"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|GET|POST|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-JSON-001",
-    "description": "Request args json vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\+ \\*VAR_PLACEHOLDER\\b|= \\*VAR_PLACEHOLDER\\b|= \\*VAR_PLACEHOLDER\\b\\\\n|\\+ \\*VAR_PLACEHOLDER\\b\\\\n|% \\*VAR_PLACEHOLDER\\b|{ \\*VAR_PLACEHOLDER\\b \\*}",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\\\.)?request\\\\.json",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-JSON-002",
-    "description": "Request args json vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "VAR_PLACEHOLDER\\b:|VAR_PLACEHOLDER\\b :",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "\\\\*= \\\\*(flask\\\\.)?request\\\\.json",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-JSON-003",
-    "description": "Request args json vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\(.*VAR_PLACEHOLDER\\b.*?\\)|VAR_PLACEHOLDER\\b\\s?\\)",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\\\.)?request\\\\.json",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-JSON-004",
-    "description": "Request args json vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "return VAR_PLACEHOLDER\\b| VAR_PLACEHOLDER\\b\\.[a-zA-Z]*\\(",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\\\.)?request\\\\.json",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-008",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "return (flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\.get\\(",
-    "pattern_not": [
-      "if.*\\.match\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-009",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "return (flask\\.)?request\\.(args|args\\.get|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "pattern_not": [
-      "if.*\\.match\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-010",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INSD",
-    "pattern": "(\\+|=|%) *VAR_PLACEHOLDER\\b(?:\\\\n)?",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\],[ ]*check[ ]*=[ ]*(True|true)",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|files|form|GET|POST|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-011",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INSD",
-    "pattern": "(\\+|=|%) *VAR_PLACEHOLDER\\b(?:\\\\n)?",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\],[ ]*check[ ]*=[ ]*(True|true)",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "\\bescape\\s*\\(|\\bescape_rdn\\s*\\(|\\bescape_filter_chars\\s*\\(|\\bsecure_filename\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\[",
-      "check_hostname\\s*=\\s*True|verify_mode\\s*=\\s*ssl\\.CERT_REQUIRED"
-    ],
-    "find_var": "(flask\\.)?request\\.(args|args\\.get|files|form|GET|POST|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": [],
-    "pattern_not_file": [
-      "\\bescape\\s*\\(|\\bsecure_filename\\s*\\(|escape_rdn\\s*\\(|escape_filter_chars\\s*\\(",
-      "['\\\"][/\\\\.][/\\\\.]?['\\\"][ ]*in[ ]*\\w+",
-      "os\\.path\\.isfile\\s*\\(|os\\.path\\.realpath\\s*\\(",
-      "\\.execute\\s*\\([^,]+,\\s*\\(",
-      "subprocess\\.run\\s*\\(\\s*\\[|subprocess\\.Popen\\s*\\(\\s*\\["
-    ]
-  },
-  {
-    "id": "REQUEST-ARGS-GET-014",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "return (flask\\.)?request\\.(get|urlopen|read|get_data|get_json|from_values)\\(",
-    "pattern_not": [
-      "escape\\(\\s*(flask\\.)?request\\.(get|urlopen|read|get_data|get_json|from_values)\\(",
-      "escape_filter_chars\\(\\s*(flask\\.)?request\\.(get|urlopen|read|get_data|get_json|from_values)\\(",
-      "escape_rdn\\(\\s*(flask\\.)?request\\.(get|urlopen|read|get_data|get_json|from_values)\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-015",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "(\\+|=) *VAR_PLACEHOLDER\\b(?:\\\\n)?",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\.)?request\\.(get|urlopen|read|get_data|get_json|from_values)\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-016",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "VAR_PLACEHOLDER\\b *:",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\.)?request\\.(get|urlopen|read|get_data|get_json|from_values)\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-017",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "\\(.*VAR_PLACEHOLDER\\b.*?\\)|VAR_PLACEHOLDER\\b *\\)|\\( *VAR_PLACEHOLDER\\b",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\.)?request\\.(get|urlopen|read|get_data|get_json|from_values)\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-018",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "return VAR_PLACEHOLDER\\b| VAR_PLACEHOLDER\\b\\.[a-zA-Z]*\\(",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "(flask\\.)?request\\.(get|urlopen|read|get_data|get_json|from_values)\\(",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-019",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "\\+ *(flask\\.)?request\\.(args|args\\.get|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "pattern_not": [
-      "escape\\(\\s*\\+ *(flask\\.)?request\\.(args|args\\.get|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-      "escape_filter_chars\\(\\s*\\+ *(flask\\.)?request\\.(args|args\\.get|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-      "escape_rdn\\(\\s*\\+ *(flask\\.)?request\\.(args|args\\.get|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\["
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-020",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "\\+ *(flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\.get\\(",
-    "pattern_not": [
-      "escape\\(\\s*\\+ *(flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\.get\\(",
-      "escape_filter_chars\\(\\s*\\+ *(flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\.get\\(",
-      "escape_rdn\\(\\s*\\+ *(flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\.get\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-021",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INSD",
-    "pattern": "(\\+|=|%) *VAR_PLACEHOLDER\\b(?:\\\\n)?",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "'\\{\\}'.format\\((flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-022",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INSD, INJC",
-    "pattern": "VAR_PLACEHOLDER\\b *:",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "'\\{\\}'.format\\((flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-023",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INSD, INJC",
-    "pattern": "\\(.*(VAR_PLACEHOLDER\\b).*?\\)|VAR_PLACEHOLDER\\b *\\)|\\( *VAR_PLACEHOLDER\\b",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "'\\{\\}'.format\\((flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-024",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "INSD, INJC",
-    "pattern": "return VAR_PLACEHOLDER\\b| VAR_PLACEHOLDER\\b\\.[a-zA-Z]*\\(",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "subprocess.run\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\], *check *= *True",
-      "os.path.isfile\\(.*(\\bVAR_PLACEHOLDER\\b).*?\\)|try:.*(\\bVAR_PLACEHOLDER\\b).*?\\)",
-      "if\\s*VAR_PLACEHOLDER\\s*(?:is\\s*None|not\\s*VAR_PLACEHOLDER|VAR_PLACEHOLDER)",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "'\\{\\}'.format\\((flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-025",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "\\( *(flask\\.)request\\.(args|args\\.get|POST|GET|files|formdata|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-    "pattern_not": [
-      "escape\\(\\s*\\( *(flask\\.)request\\.(args|args\\.get|POST|GET|files|formdata|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-      "escape_filter_chars\\(\\s*\\( *(flask\\.)request\\.(args|args\\.get|POST|GET|files|formdata|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-      "escape_rdn\\(\\s*\\( *(flask\\.)request\\.(args|args\\.get|POST|GET|files|formdata|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REQUEST-ARGS-GET-026",
-    "description": "Request args vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "\\% *(flask\\.)request\\.(args|args\\.get|POST|GET|files|formdata|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-    "pattern_not": [
-      "escape\\(\\s*\\% *(flask\\.)request\\.(args|args\\.get|POST|GET|files|formdata|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-      "escape_filter_chars\\(\\s*\\% *(flask\\.)request\\.(args|args\\.get|POST|GET|files|formdata|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\(",
-      "escape_rdn\\(\\s*\\% *(flask\\.)request\\.(args|args\\.get|POST|GET|files|formdata|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\("
-    ],
     "find_var": "",
     "remediation": []
   },
   {
     "id": "DEBUG-TRUE-001",
-    "description": "Debug true vulnerability",
+    "description": "Debugger on: who reaches the site can see its code, or run some",
     "vulnerabilities": "SECM",
-    "pattern": "\\.debug[ ]*=[ ]*(True|true)|\\.run\\s*\\(\\s*.*?debug\\s*=\\s*True.*?\\)",
+    "cwe": [
+      "CWE-489"
+    ],
+    "pattern": "\\b(?:\\w*app|application|server)\\.debug[ ]*=[ ]*(?:True|true)\\b|(?<!asyncio)(?<!anyio)\\.run(?:_server)?\\s*\\(\\s*.*?debug\\s*=\\s*True.*?\\)",
     "pattern_not": [
-      "[a-zA-Z0-9_]run\\("
+      "[a-zA-Z0-9_]run\\(",
+      "\\buse_debugger[ ]*=[ ]*False\\b"
     ],
     "find_var": "",
     "remediation": [
       {
-        "source": "debug\\s*=\\s*True",
-        "replacement": "debug=False",
+        "source": "(?P<call>\\b(?:\\w+_)?(?:app|application|server|socketio|uvicorn|bottle)\\.run\\s*\\((?:[^()\\n]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))*?\\bdebug\\s*=\\s*)True\\b(?=\\s*[,)])(?![^\\n]*\\bif\\b)",
+        "replacement": "\\g<call>False",
         "imports": "",
-        "comment": "never run Flask with debug=True in production (RCE via Werkzeug debugger)"
-      }
-    ]
-  },
-  {
-    "id": "FLASK-REDIRECT-001",
-    "description": "redirect vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "redirect\\(",
-    "pattern_not": [
-      "[a-zA-Z0-9_]*redirect\\(",
-      "if[ ]*\\w+\\.netloc[ ]*in|if[ ]*\\w+\\.netloc[ ]*not[ ]*in",
-      "if[ ]*session\\[[ ]*(\"|')[ ]*\\w+[ ]*(\"|')[ ]*\\][ ]*is[ ]*None[ ]*:.*return[ ]*redirect\\(",
-      "redirect\\([ ]*(\"|')[ ]*[a-zA-Z0-9_\\/\\.]*(\"|')[ ]*\\)",
-      "\\.startswith\\([ ]*'/'[ ]*\\)",
-      "redirect\\([ ]*escape\\(|redirect\\([ ]*html\\.escape\\("
-    ],
-    "find_var": "",
-    "remediation": [
+        "comment": "never run Flask with debug=True in production (RCE via Werkzeug debugger)",
+        "unless_file": [
+          "(?m)^[ \\t]*(?:async[ \\t]+)?def\\s+run\\s*\\(\\s*self\\b[^)]*(?:\\bdebug\\b|\\*\\*)",
+          "\\b(?:save|savefig|write_\\w+|to_html|makedirs|mkdir|copy\\w*|move|rename)\\([^\\n]*\\btemplates\\b|\\bopen\\([^\\n]*\\btemplates\\b[^\\n]*['\\\"][wax]|(?m:^[ \\t]*\\w+[ \\t]*=(?![^\\n]*\\b(?:open|read\\w*|render\\w*|get_template)\\()[^\\n]*\\btemplates\\b[^\\n]*\\.(?:html?|jinja2?|j2|xml|txt)\\b)",
+          "\\bWERKZEUG_RUN_MAIN\\b|\\bis_running_from_reloader\\b|\\.debug\\b(?!\\s*(?:=(?!=)|\\())|\\bconfig(?:\\.get\\(|\\[)\\s*['\\\"]DEBUG['\\\"](?!\\s*\\]\\s*=(?!=))"
+        ],
+        "unless_under": "(?:el)?if\\b(?!\\s*\\(?\\s*(?:__name__\\b|[\\w.]*\\bmethod\\b|[\\w.]*\\bscheme\\s*==|[\\w.]*url\\w*(?:\\s*:|\\.startswith\\(\\s*['\\\"]https?[:/]*['\\\"]\\s*\\)\\s*:)|(?:not\\s+)?(?:os\\.path\\.(?:exists|isfile|isdir)\\(|\\w+\\.(?:exists|is_file|is_dir)\\(\\))|(?:\\w+\\s+)?not\\s+(?:in\\s+)?\\w*cache))|except\\b|case\\b"
+      },
       {
-        "source": "redirect\\(",
-        "replacement": "redirect(",
+        "source": "(?m)(?P<flag>(?:^|[:;])[ \\t]*(?:\\w+\\.)*(?:\\w+_)?(?:app|application)\\.debug\\s*=\\s*)True\\b(?=[ \\t]*(?:[#;]|$))",
+        "replacement": "\\g<flag>False",
         "imports": "",
-        "comment": "validate the redirect target is a relative path or one of an allow-listed host set — never redirect to attacker-controlled URLs"
+        "comment": "never run Flask with debug=True in production (RCE via Werkzeug debugger)",
+        "unless_file": [
+          "(?m)^[ \\t]*(?:async[ \\t]+)?def\\s+run\\s*\\(\\s*self\\b[^)]*(?:\\bdebug\\b|\\*\\*)",
+          "\\b(?:save|savefig|write_\\w+|to_html|makedirs|mkdir|copy\\w*|move|rename)\\([^\\n]*\\btemplates\\b|\\bopen\\([^\\n]*\\btemplates\\b[^\\n]*['\\\"][wax]|(?m:^[ \\t]*\\w+[ \\t]*=(?![^\\n]*\\b(?:open|read\\w*|render\\w*|get_template)\\()[^\\n]*\\btemplates\\b[^\\n]*\\.(?:html?|jinja2?|j2|xml|txt)\\b)",
+          "\\bWERKZEUG_RUN_MAIN\\b|\\bis_running_from_reloader\\b|\\.debug\\b(?!\\s*(?:=(?!=)|\\())|\\bconfig(?:\\.get\\(|\\[)\\s*['\\\"]DEBUG['\\\"](?!\\s*\\]\\s*=(?!=))"
+        ],
+        "unless_under": "(?:el)?if\\b(?!\\s*\\(?\\s*(?:__name__\\b|[\\w.]*\\bmethod\\b|[\\w.]*\\bscheme\\s*==|[\\w.]*url\\w*(?:\\s*:|\\.startswith\\(\\s*['\\\"]https?[:/]*['\\\"]\\s*\\)\\s*:)|(?:not\\s+)?(?:os\\.path\\.(?:exists|isfile|isdir)\\(|\\w+\\.(?:exists|is_file|is_dir)\\(\\))|(?:\\w+\\s+)?not\\s+(?:in\\s+)?\\w*cache))|except\\b|case\\b"
       }
+    ],
+    "check": "debugger",
+    "pattern_file": [
+      "\\b(?:flask|dash|bottle|django|sanic|quart|fastapi|starlette|cherrypy|socketio|uvicorn|werkzeug|tornado|connexion|aiohttp|pyramid|web|webapp2|responder|plotly|gradio)\\b",
+      "\\A(?![\\s\\S]*?(?m:^[ \\t]*(?:import|from)[ \\t]))"
     ]
-  },
-  {
-    "id": "FLASK-CONFIG-001",
-    "description": "app config hardcoded",
-    "vulnerabilities": "SECM",
-    "pattern": "VAR_PLACEHOLDER\\.config\\[",
-    "pattern_not": [
-      "os\\.getenv\\("
-    ],
-    "find_var": "Flask\\(",
-    "remediation": []
-  },
-  {
-    "id": "FLASK-ROUTE-001",
-    "description": "app route hardcoded",
-    "vulnerabilities": "SDIF",
-    "pattern": "\\.route\\([ ]*'/measurement'[ ]*",
-    "pattern_not": [
-      "if[ ]*request\\.remote_addr[ ]*!=[ ]*'127\\.0\\.0\\.1"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "FLASK-SOCKETIO-001",
-    "description": "flask socketio hardcoded",
-    "vulnerabilities": "SDIF",
-    "pattern": "from[ ]*flask_socketio[ ]*import[ ]*SocketIO",
-    "pattern_not": [
-      "@app\\.before_request"
-    ],
-    "find_var": "",
-    "remediation": []
   },
   {
     "id": "MAKE-RESPONSE-FSTRING-001",
     "description": "Unescaped variable in f-string passed to make_response (XSS)",
-    "vulnerabilities": "BRAC",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-079"
+    ],
     "pattern": "make_response\\(f\"[^\"]*\\{VAR_PLACEHOLDER\\}[^\"]*\"\\)",
     "pattern_not": [
       "make_response\\(f\"[^\"]*\\{escape\\(VAR_PLACEHOLDER\\)\\}[^\"]*\"\\)"
@@ -856,10 +170,18 @@
     "find_var": "request\\.args\\.get\\(",
     "remediation": [
       {
-        "source": "\\{VAR_PLACEHOLDER\\}",
-        "replacement": "{escape(VAR_PLACEHOLDER)}",
+        "source": "\\{(?P<var>VAR_PLACEHOLDER)\\}",
+        "replacement": "{escape(\\g<var>)}",
         "imports": "from markupsafe import escape",
-        "comment": "escape the variable and validate contents before using it"
+        "comment": "put the value through escape(), so that the browser shows it as text (inside a tag or a script, check it, too)",
+        "uses": "flask.make_response str",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+(?:,\\s*(?:default\\s*=\\s*)?None\\s*)?\\)|(?P<default>(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))",
+        "when_file": "(?m)^(?:from|import)[ \\t]+flask\\b|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.)",
+        "unless_file": [
+          "(?i:(?:\\bcontent[-_]type|mimetype)['\\\"\\]\\s]*[=:,](?!\\s*['\\\"]text/html[^'\\\"\\n]*['\\\"](?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))|\\bcontent-(?:disposition|length)\\b|\\bheaders\\.(?:update|extend)\\(\\s*\\w|(?:\\.headers\\s*|\\bheaders\\s+)=\\s*(?!request\\b)\\w)",
+          "make_response\\(\\s*f\\\"[^\\\"\\n]*<(?:(?:script|style)\\b|[^>\\\"\\n]*\\{)",
+          "(?:(?<!\\bflask)\\.|\\w)make_response\\(\\s*f"
+        ]
       }
     ]
   },
@@ -867,7 +189,10 @@
     "id": "JINJA2-AUTOESCAPE-001",
     "description": "Jinja2 Environment without autoescape (XSS)",
     "vulnerabilities": "INJC",
-    "pattern": "(?<![.\\w])Environment\\(",
+    "cwe": [
+      "CWE-079"
+    ],
+    "pattern": "(?<![\\w.])(?:jinja2\\.)?Environment\\(",
     "pattern_not": [
       "from[ ]*jinja2|import[ ]*Environment",
       "autoescape[ ]*=[ ]*(True|select_autoescape)"
@@ -880,30 +205,54 @@
         "imports": "",
         "comment": "Jinja2 Environment without autoescape allows XSS — set autoescape=True or use select_autoescape(['html','xml']) inside the constructor (multi-line constructors require a manual fix to avoid duplicate kwargs)"
       }
-    ]
+    ],
+    "pattern_not_file": "\\bautoescape[ ]*=[ ]*(?!False\\b|None\\b|0\\b)\\w|\\bclass[ ]+Environment\\b|\\bfrom[ ]+(?!jinja2\\b)[\\w.]+[ ]+import\\b(?:[^\\n(]*|[ ]*\\([^)]*)\\bEnvironment\\b",
+    "unless": "autoescape"
   },
   {
     "id": "MAKE-RESPONSE-IDENT-001",
     "description": "make_response with bare unsanitized variable (XSS)",
     "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-079"
+    ],
     "pattern": "make_response\\(\\s*\\w+\\s*\\)",
     "pattern_not": [
       "make_response\\(\\s*escape\\s*\\(",
       "make_response\\(\\s*['\\\"]"
     ],
-    "pattern_not_file": [
+    "pattern_not_function": [
       "\\bescape\\s*\\(\\w+\\s*\\)|secure_filename\\s*\\(",
       "\\bescape\\s*\\(\\s*\\w+\\s*\\)",
       "\\bsecure_filename\\s*\\(",
       "\\bMarkup\\s*\\(\\s*\\w+\\s*\\)"
     ],
     "find_var": "",
+    "calls": [
+      "make_response",
+      "flask.make_response"
+    ],
+    "only_joined": true,
     "remediation": [
       {
-        "source": "make_response\\(\\s*(\\w+)\\s*\\)",
-        "replacement": "make_response(escape(\\1))",
+        "source": "(?<![\\w.])(?P<call>(?:flask\\.)?make_response\\(\\s*)(?P<var>\\w+)\\s*\\)",
+        "replacement": "\\g<call>escape(\\g<var>))",
         "imports": "from markupsafe import escape",
-        "comment": "wrap user-controlled value in escape() to prevent XSS"
+        "comment": "wrap user-controlled value in escape() to prevent XSS",
+        "uses": "flask.make_response str",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))|(?P<default>(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))",
+        "when_file": "(?m)^(?:from|import)[ \\t]+flask\\b|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.)",
+        "unless_file": "(?i:(?:\\bcontent[-_]type|mimetype)['\\\"\\]\\s]*[=:,](?!\\s*['\\\"]text/html[^'\\\"\\n]*['\\\"](?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))|\\bcontent-(?:disposition|length)\\b|\\bheaders\\.(?:update|extend)\\(\\s*\\w|(?:\\.headers\\s*|\\bheaders\\s+)=\\s*(?!request\\b)\\w)"
+      },
+      {
+        "source": "(?<![\\w.])(?P<call>(?:flask\\.)?make_response\\(\\s*)(?P<var>\\w+)\\s*\\)",
+        "replacement": "\\g<call>\\g<var> and escape(\\g<var>))",
+        "imports": "from markupsafe import escape",
+        "comment": "wrap user-controlled value in escape() to prevent XSS",
+        "uses": "flask.make_response str",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+(?:,\\s*(?:default\\s*=\\s*)?None\\s*)?\\)|(?P<default>(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))",
+        "when_file": "(?m)^(?:from|import)[ \\t]+flask\\b|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.)",
+        "unless_file": "(?i:(?:\\bcontent[-_]type|mimetype)['\\\"\\]\\s]*[=:,](?!\\s*['\\\"]text/html[^'\\\"\\n]*['\\\"](?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))|\\bcontent-(?:disposition|length)\\b|\\bheaders\\.(?:update|extend)\\(\\s*\\w|(?:\\.headers\\s*|\\bheaders\\s+)=\\s*(?!request\\b)\\w)"
       }
     ]
   },
@@ -911,12 +260,15 @@
     "id": "REDIRECT-VAR-CONCAT-001",
     "description": "Open redirect via unvalidated user input to redirect()",
     "vulnerabilities": "BRAC",
-    "pattern": "\\breturn[ ]+redirect\\(\\s*\\w+\\s*\\)",
+    "cwe": [
+      "CWE-601"
+    ],
+    "pattern": "(?<![\\w.])(?:(?:flask\\.)?redirect|RedirectResponse|HttpResponseRedirect|HttpResponsePermanentRedirect)\\(",
     "pattern_not": [
       "redirect\\(\\s*url_for\\s*\\(",
-      "redirect\\(\\s*['\\\"]"
+      "edirect\\w*\\(\\s*(?:flask\\.)?request\\.(?:url|path|full_path|base_url|referrer)\\s*[,)]"
     ],
-    "pattern_not_file": [
+    "pattern_not_function": [
       "\\.netloc\\s+in\\s+|allow_dom|allowed_hosts",
       "_parsed\\s*=\\s*urlparse",
       "\\.netloc\\s+not\\s+in",
@@ -924,12 +276,30 @@
       "allow_dom|allowed_hosts|allowed_domains"
     ],
     "find_var": "",
+    "calls": [
+      "redirect",
+      "flask.redirect",
+      "RedirectResponse",
+      "HttpResponseRedirect",
+      "HttpResponsePermanentRedirect"
+    ],
+    "only_joined": true,
     "remediation": [
       {
-        "source": "(?P<indent>[ \\t]+)return[ ]+redirect\\(\\s*(?P<var>\\w+)\\s*\\)",
-        "replacement": "\\g<indent>_parsed = urlparse(\\g<var>)\\n\\g<indent>if _parsed.netloc and _parsed.netloc not in {'example.com'}:\\n\\g<indent>    abort(400)\\n\\g<indent>return redirect(\\g<var>)",
-        "imports": "from urllib.parse import urlparse",
-        "comment": "added host allow-list check before redirect() to prevent open redirect"
+        "source": "(?m)^(?P<indent>[ \\t]*)return[ ]+redirect\\(\\s*(?P<var>\\w+)\\s*\\)(?=[ \\t]*(?:#[^\\n]*)?$)",
+        "replacement": "\\g<indent>_parsed = urlparse(\\g<var>.strip())\n\\g<indent>if (_parsed[:2] not in (('', ''), ('http', request.host), ('https', request.host))\n\\g<indent>        or \\g<var>.strip().startswith('//') or ':' in _parsed[2].split('/')[0]\n\\g<indent>        or '\\\\\\\\' in \\g<var> or any(c < ' ' for c in \\g<var>)):\n\\g<indent>    abort(400)\n\\g<indent>return redirect(\\g<var>)",
+        "imports": "from flask import abort\nfrom urllib.parse import urlparse",
+        "comment": "only redirect within this site to prevent open redirect; add the external hosts you trust to the check",
+        "uses": "flask.request",
+        "var_from": "request\\.(?:args|form|values)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'(?![\\w.+-]+:|//)[^'\\\"]*'|\\\"(?![\\w.+-]+:|//)[^'\\\"]*\\\"|(?:flask\\.)?url_for\\((?![^()]*\\b_external\\b)[^()]*\\))\\s*\\))(?:\\.strip\\(\\))?|request\\.(?:args|form|values)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'(?![\\w.+-]+:|//)[^'\\\"]*'|\\\"(?![\\w.+-]+:|//)[^'\\\"]*\\\"|(?:flask\\.)?url_for\\((?![^()]*\\b_external\\b)[^()]*\\)))|request\\.(?:args|form|values)\\.get\\([^(),]+(?:,\\s*(?:default\\s*=\\s*)?None\\s*)?\\)|(?P<default>(?:'(?![\\w.+-]+:|//)[^'\\\"]*'|\\\"(?![\\w.+-]+:|//)[^'\\\"]*\\\"|(?:flask\\.)?url_for\\((?![^()]*\\b_external\\b)[^()]*\\)))",
+        "when_file": "(?m)^(?:from|import)[ \\t]+flask\\b|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.)",
+        "unless_file": [
+          "(?m)^#![^\\n]*python2|^[ \\t]*(?:print[ \\t]+(?:['\\\"%]|>>|\\w+[ \\t]*(?:[,%\\[(+]|\\.\\w|$))|exec[ \\t]+(?:['\\\"]|\\w+(?:[ \\t]+in\\b|[ \\t]*$)))|^[ \\t]*except\\b[^\\n:]*,[ \\t]*[a-z_]\\w*[ \\t]*:|^[ \\t]*raise[ \\t]+[\\w.]+[ \\t]*,|^[ \\t]*(?:import|from)[ \\t]+(?:urllib2|urlparse|httplib|cPickle|ConfigParser|Queue|StringIO|Tkinter|__builtin__)\\b|\\b(?:raw_input|xrange|unicode|unichr)\\(",
+          "\\.(?:hostname|netloc)\\b|\\b_parsed\\b(?!\\s*=\\s*urlparse\\(|\\[:?2\\])",
+          "(?m)^(?![^\\n]{300})(?:(?!\\b(?:if|assert)\\b)[^\\n])*\\b(?:if|assert)\\b(?=[\\s\\S]{0,2300}?\\bredirect\\()[^\\n]*\\b(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)(?:\\s+(?:not\\s+)?in\\b|\\s*[!=]=(?!\\s*['\\\"]['\\\"])|\\.startswith\\()[\\s\\S]{0,2000}?\\bredirect\\(\\s*(?P=name)\\b",
+          "(?m)^(?![^\\n]{300})(?:(?!\\b(?:if|assert)\\b)[^\\n])*\\b(?:if|assert)\\b(?=[\\s\\S]{0,2300}?\\bredirect\\()[^\\n]*(?:[!=]=\\s*|\\b(?!(?:len|isinstance|bool|str|print|\\w*exists|is(?:file|dir|link|abs)|access|splitext|basename)\\()\\w+\\((?:[^\\n]*,\\s*)?(?:\\w+\\s*=\\s*)?)(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)\\s*(?:[,):]|and\\b|or\\b)[\\s\\S]{0,2000}?\\bredirect\\(\\s*(?P=name)\\b",
+          "(?m)^(?![^\\n]{300})[ \\t]*(?:\\w+\\.)*\\w*(?:check|valid|verify|ensure)\\w*\\((?=[\\s\\S]{0,2300}?\\bredirect\\()(?:[^\\n]*,\\s*)?(?P<name>(?!_safe_path\\b)[a-zA-Z_]\\w*)\\s*[,)][\\s\\S]{0,2000}?\\bredirect\\(\\s*(?P=name)\\b"
+        ]
       }
     ]
   },
@@ -937,20 +307,38 @@
     "id": "MAKE-RESPONSE-CONCAT-001",
     "description": "make_response with string concatenation including user-controlled variable (XSS)",
     "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-079"
+    ],
     "pattern": "make_response\\([^)]*\\+\\s*\\w+\\s*[,)]",
     "pattern_not": [
       "make_response\\([^)]*\\+\\s*escape\\s*\\("
     ],
-    "pattern_not_file": [
-      "\\bescape\\s*\\(\\s*\\w+\\s*\\)|secure_filename\\s*\\("
-    ],
     "find_var": "",
+    "calls": [
+      "make_response",
+      "flask.make_response"
+    ],
     "remediation": [
       {
-        "source": "make_response\\((?P<prefix>[^+]*)\\+\\s*(?P<var>\\w+)\\s*\\)",
-        "replacement": "make_response(\\g<prefix>+ escape(\\g<var>))",
+        "source": "(?<![\\w.])(?P<call>(?:flask\\.)?make_response\\(\\s*)(?P<text>(?P<text_q>['\\\"])(?![^'\\\"\\n]*<(?:script|style)\\b)(?![^'\\\"\\n]*<[^>'\\\"\\n]*['\\\"])[^'\\\"\\n]*(?P=text_q)\\s*)\\+\\s*(?P<var>\\w+)(?=\\s*(?:,\\s*\\d+\\s*)?\\))",
+        "replacement": "\\g<call>\\g<text>+ str(escape(\\g<var>))",
         "imports": "from markupsafe import escape",
-        "comment": "wrap user-controlled value with escape() before concatenation to prevent XSS"
+        "comment": "wrap user-controlled value with escape() before concatenation to prevent XSS",
+        "uses": "flask.make_response str",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))|(?P<default>(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))",
+        "when_file": "(?m)^(?:from|import)[ \\t]+flask\\b|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.)",
+        "unless_file": "(?i:(?:\\bcontent[-_]type|mimetype)['\\\"\\]\\s]*[=:,](?!\\s*['\\\"]text/html[^'\\\"\\n]*['\\\"](?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))|\\bcontent-(?:disposition|length)\\b|\\bheaders\\.(?:update|extend)\\(\\s*\\w|(?:\\.headers\\s*|\\bheaders\\s+)=\\s*(?!request\\b)\\w)"
+      },
+      {
+        "source": "(?<![\\w.])(?P<call>(?:flask\\.)?make_response\\(\\s*)(?P<text>(?P<text_q>['\\\"])(?![^'\\\"\\n]*<(?:script|style)\\b)(?![^'\\\"\\n]*<[^>'\\\"\\n]*['\\\"])[^'\\\"\\n]*(?P=text_q)\\s*)\\+\\s*(?P<var>\\w+)(?=\\s*(?:,\\s*\\d+\\s*)?\\))",
+        "replacement": "\\g<call>\\g<text>+ (\\g<var> and str(escape(\\g<var>)))",
+        "imports": "from markupsafe import escape",
+        "comment": "wrap user-controlled value with escape() before concatenation to prevent XSS",
+        "uses": "flask.make_response str",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+(?:,\\s*(?:default\\s*=\\s*)?None\\s*)?\\)|(?P<default>(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))",
+        "when_file": "(?m)^(?:from|import)[ \\t]+flask\\b|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.)",
+        "unless_file": "(?i:(?:\\bcontent[-_]type|mimetype)['\\\"\\]\\s]*[=:,](?!\\s*['\\\"]text/html[^'\\\"\\n]*['\\\"](?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))|\\bcontent-(?:disposition|length)\\b|\\bheaders\\.(?:update|extend)\\(\\s*\\w|(?:\\.headers\\s*|\\bheaders\\s+)=\\s*(?!request\\b)\\w)"
       }
     ]
   },
@@ -958,41 +346,201 @@
     "id": "TEMPLATE-RENDER-USER-INPUT-001",
     "description": "Jinja2 template.render with unsanitized user input as kwarg",
     "vulnerabilities": "INJC",
-    "pattern": "\\.render\\([^)]*=\\s*\\w+\\s*\\)",
+    "cwe": [
+      "CWE-079"
+    ],
+    "pattern": "(?<!\\bself)\\.render\\([^)]*=\\s*\\w+\\s*\\)",
     "pattern_not": [
       "\\.render\\([^)]*=\\s*escape\\s*\\("
     ],
-    "pattern_not_file": [
-      "autoescape\\s*=\\s*True",
-      "autoescape\\s*=\\s*select_autoescape",
+    "pattern_not_function": [
       "\\bescape\\s*\\(\\s*\\w+\\s*\\)"
     ],
     "find_var": "",
     "remediation": [
       {
-        "source": "\\.render\\((?P<kw>\\w+)\\s*=\\s*(?P<var>\\w+)\\s*\\)",
-        "replacement": ".render(\\g<kw>=escape(\\g<var>))",
-        "imports": "from markupsafe import escape",
-        "comment": "escape user-controlled value before passing it into template render() context"
+        "source": "\\.render\\(",
+        "replacement": ".render(",
+        "imports": "",
+        "comment": "escape user-controlled values: turn on autoescape in the Jinja2 Environment, or use {{ value|e }} in the template"
       }
-    ]
+    ],
+    "pattern_file": "(?i:jinja)|\\b(?:Template|Environment)\\(|\\benv\\.get_template\\(",
+    "pattern_not_file": [
+      "autoescape\\s*=\\s*True",
+      "autoescape\\s*=\\s*select_autoescape"
+    ],
+    "check": "open_template"
   },
   {
     "id": "MAKE-RESPONSE-HTML-CONCAT-001",
     "description": "make_response with HTML literal concatenation including user variable",
     "vulnerabilities": "INJC",
-    "pattern": "make_response\\(\\s*['\\\"][^'\\\"]*['\\\"]\\s*\\+\\s*\\w+\\s*\\+\\s*['\\\"][^'\\\"]*['\\\"]\\s*\\)",
-    "pattern_not_file": [
-      "\\bescape\\s*\\(\\s*\\w+\\s*\\)"
+    "cwe": [
+      "CWE-079"
     ],
+    "pattern": "make_response\\(\\s*['\\\"][^'\\\"]*['\\\"]\\s*\\+\\s*\\w+\\s*\\+\\s*['\\\"][^'\\\"]*['\\\"]\\s*\\)",
     "find_var": "",
+    "calls": [
+      "make_response",
+      "flask.make_response"
+    ],
     "remediation": [
       {
-        "source": "make_response\\(\\s*(?P<pre>['\\\"][^'\\\"]*['\\\"])\\s*\\+\\s*(?P<var>\\w+)\\s*\\+\\s*(?P<post>['\\\"][^'\\\"]*['\\\"])\\s*\\)",
-        "replacement": "make_response(\\g<pre> + escape(\\g<var>) + \\g<post>)",
+        "source": "(?<![\\w.])(?P<call>(?:flask\\.)?make_response\\(\\s*)(?P<text>(?P<text_q>['\\\"])(?![^'\\\"\\n]*<(?:script|style)\\b)(?![^'\\\"\\n]*<[^>'\\\"\\n]*['\\\"])[^'\\\"\\n]*(?P=text_q)\\s*)\\+\\s*(?P<var>\\w+)\\s*(?P<rest>\\+\\s*(?P<q>['\\\"])[^'\\\"\\n]*(?P=q)\\s*\\))",
+        "replacement": "\\g<call>\\g<text>+ str(escape(\\g<var>)) \\g<rest>",
         "imports": "from markupsafe import escape",
-        "comment": "escape user-controlled segment in HTML response to prevent XSS"
+        "comment": "escape user-controlled segment in HTML response to prevent XSS",
+        "uses": "flask.make_response str",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))|(?P<default>(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))",
+        "when_file": "(?m)^(?:from|import)[ \\t]+flask\\b|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.)",
+        "unless_file": "(?i:(?:\\bcontent[-_]type|mimetype)['\\\"\\]\\s]*[=:,](?!\\s*['\\\"]text/html[^'\\\"\\n]*['\\\"](?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))|\\bcontent-(?:disposition|length)\\b|\\bheaders\\.(?:update|extend)\\(\\s*\\w|(?:\\.headers\\s*|\\bheaders\\s+)=\\s*(?!request\\b)\\w)"
+      },
+      {
+        "source": "(?<![\\w.])(?P<call>(?:flask\\.)?make_response\\(\\s*)(?P<text>(?P<text_q>['\\\"])(?![^'\\\"\\n]*<(?:script|style)\\b)(?![^'\\\"\\n]*<[^>'\\\"\\n]*['\\\"])[^'\\\"\\n]*(?P=text_q)\\s*)\\+\\s*(?P<var>\\w+)\\s*(?P<rest>\\+\\s*(?P<q>['\\\"])[^'\\\"\\n]*(?P=q)\\s*\\))",
+        "replacement": "\\g<call>\\g<text>+ (\\g<var> and str(escape(\\g<var>))) \\g<rest>",
+        "imports": "from markupsafe import escape",
+        "comment": "escape user-controlled segment in HTML response to prevent XSS",
+        "uses": "flask.make_response str",
+        "var_from": "(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)(?:\\[[^\\[\\]]+\\]|\\.get\\([^(),]+,\\s*(?:default\\s*=\\s*)?(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\")\\s*\\))(?:\\.strip\\(\\))?|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+\\)(?:\\.strip\\(\\)|\\s+or\\s+(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))|(?:\\w+\\.)?request\\.(?:args|form|values|cookies|headers|GET|POST)\\.get\\([^(),]+(?:,\\s*(?:default\\s*=\\s*)?None\\s*)?\\)|(?P<default>(?:'[^'\\\"<&]*'|\\\"[^'\\\"<&]*\\\"))",
+        "when_file": "(?m)^(?:from|import)[ \\t]+flask\\b|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.)",
+        "unless_file": "(?i:(?:\\bcontent[-_]type|mimetype)['\\\"\\]\\s]*[=:,](?!\\s*['\\\"]text/html[^'\\\"\\n]*['\\\"](?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))|\\bcontent-(?:disposition|length)\\b|\\bheaders\\.(?:update|extend)\\(\\s*\\w|(?:\\.headers\\s*|\\bheaders\\s+)=\\s*(?!request\\b)\\w)"
       }
     ]
+  },
+  {
+    "id": "HTML-TEXT-001",
+    "description": "Page put together as text with a value in it that is not escaped (XSS): use a template, or escape()",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-079"
+    ],
+    "scan": "calls",
+    "only_joined": true,
+    "notes": {
+      "ANSWER": "answers that are a page if nothing else is said"
+    },
+    "terms": {
+      "ANSWER": "(?:.*\\.)?(?:HttpResponse(?:BadRequest|NotFound|Forbidden|ServerError|Gone)?|HTMLResponse)"
+    },
+    "pattern": [
+      "<ANSWER>\\((?:(?:content|response|body|text)=)?(?!\\w+=).*\\)",
+      "self\\.response\\.(?:out\\.)?write\\(.*\\)",
+      "new (?:\\w+\\.)*RequestHandler\\.(?:write|finish)\\(.*\\)"
+    ],
+    "pattern_not": [],
+    "find_var": "",
+    "remediation": []
+  },
+  {
+    "id": "HTML-TEXT-002",
+    "description": "Page put together as text with a value in it that is not escaped (XSS): use a template, or escape()",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-079"
+    ],
+    "scan": "calls",
+    "only_joined": true,
+    "pattern": [
+      "return\\(.*\\)",
+      "(?:.*\\.)?(?:make_response|Response)\\((?:content=|response=|body=|text=)?(?!\\w+=).*\\)"
+    ],
+    "pattern_text": "(?i)<(?:html|body|!doctype)\\b[^?>]*>[\\s\\S]*\\?",
+    "pattern_not": [],
+    "find_var": "",
+    "remediation": [],
+    "pattern_file": [
+      "\\b(?:flask|django|fastapi|starlette|aiohttp|tornado|bottle|cherrypy|pyramid|falcon|sanic|quart|webapp2|web\\.py|import[ ]+web|webob|werkzeug|wsgi\\w*|asgi\\w*|start_response|http\\.server|BaseHTTPServer|streamlit)\\b|\\bclass[ ]+\\w+[ ]*\\([^()\\n]*(?:Http|HTTP|Request)Handler\\b|\\brequest\\.",
+      "\\A(?![\\s\\S]*?(?m:^[ \\t]*(?:import|from)[ \\t]))"
+    ]
+  },
+  {
+    "id": "FORM-ERRORS-001",
+    "description": "Errors of a form shown as they are, with what the user typed (XSS): as_json(escape_html=True), or a JsonResponse",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-079"
+    ],
+    "pattern": "\\bHttpResponse\\w*\\([^#]*\\.errors\\.as_json\\(\\s*\\)",
+    "pattern_not": [
+      "\\bcontent_type[ ]*="
+    ],
+    "find_var": "",
+    "remediation": [],
+    "check": "form_errors"
+  },
+  {
+    "id": "REQPARSE-001",
+    "description": "Value from a request, read with reqparse, used without a check",
+    "vulnerabilities": "INJC, BRAC",
+    "cwe": [
+      "CWE-020",
+      "CWE-022",
+      "CWE-078",
+      "CWE-079",
+      "CWE-090",
+      "CWE-094",
+      "CWE-113",
+      "CWE-117",
+      "CWE-434",
+      "CWE-470",
+      "CWE-502",
+      "CWE-601",
+      "CWE-611",
+      "CWE-643",
+      "CWE-915",
+      "CWE-918",
+      "CWE-943",
+      "CWE-1333"
+    ],
+    "scan": "uses",
+    "pattern": [
+      "(?<![\\w.])args(?=\\[)",
+      "(?<![\\w.])(?:\\w+\\.)+parse_args\\("
+    ],
+    "pattern_not": [],
+    "find_var": "",
+    "pattern_not_file": "\\b(?:argparse|docopt|optparse|click|absl)\\b",
+    "remediation": [],
+    "pattern_file": [
+      "\\breqparse\\b",
+      "\\A(?![\\s\\S]*(?:\\*args\\b|\\bargv\\b|\\.parse_args\\(|\\bargs[ ]*(?::[^=\\n]*)?=(?!=)|\\bargs[ ]*,[^=\\n()]*=(?!=)|\\b(?:for|as|import)[ ]+(?:\\w+,[ ]*)*args\\b|\\bdef[ ]+\\w+[ ]*\\([^)]*\\bargs\\b|\\blambda\\b[^\\n]*\\bargs\\b|\\n[ \\t]*args[ ]*(?::[^\\n]*)?,?[ ]*(?:#[^\\n]*)?\\n))"
+    ]
+  },
+  {
+    "id": "CSRF-OFF-001",
+    "description": "Page or program without protection from requests that other sites send as the user (CSRF): ask for a token, as CSRFProtect and CsrfViewMiddleware do",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-352"
+    ],
+    "scan": "code",
+    "check": "csrf_off",
+    "pattern_file": "(?i)csrf|\\bMIDDLEWARE|\\bLoginManager\\(",
+    "remediation": []
+  },
+  {
+    "id": "OPEN-PAGE-001",
+    "description": "Page that changes something and doesn't ask who the user is, as the other pages of the file do",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-862"
+    ],
+    "scan": "code",
+    "check": "open_page",
+    "pattern_file": "\\.(?:route|api_route|post|put|patch|delete)\\(",
+    "remediation": []
+  },
+  {
+    "id": "CORS-CREDENTIALS-001",
+    "description": "The scripts of any site can ask with the cookies of the user, and read the answer (CORS): name the sites that may do it",
+    "vulnerabilities": "SECM",
+    "cwe": [
+      "CWE-942"
+    ],
+    "scan": "code",
+    "check": "open_cors",
+    "pattern_file": "(?i)credentials",
+    "remediation": []
   }
 ]

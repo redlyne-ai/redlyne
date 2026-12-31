@@ -1,6 +1,6 @@
 {
   "comments": [
-    "use secrets (CSPRNG) instead of the random module for security-sensitive values"
+    "use secrets (CSPRNG) instead of the random module for security-sensitive values (games and simulations don't need it: it is slower and can't be seeded)"
   ],
   "error": null,
   "imports": [

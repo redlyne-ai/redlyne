@@ -1,19 +1,19 @@
 {
-  "timestamp": "2026-05-10T18:42:08Z",
-  "rules_loaded": 459,
+  "timestamp": "2026-12-31T00:03:59Z",
+  "rules_loaded": 162,
   "sections": [
     {
       "label": "SecurityEval (insecure-code only)",
       "entries_total": 121,
-      "entries_assessed": 31,
-      "entries_skipped_no_real_patch": 90,
+      "entries_assessed": 25,
+      "entries_skipped_no_real_patch": 96,
       "syntax_fail": 0,
       "regression_fail": 0,
-      "fully_clean": 31,
+      "fully_clean": 25,
       "syntax_pass_rate": 1.0,
       "regression_pass_rate": 1.0,
       "fully_clean_rate": 1.0,
-      "elapsed_s": 0.58,
+      "elapsed_s": 0.61,
       "per_rule": [
         {
           "rule": "PICKLE-FAILURE-001",
@@ -24,13 +24,13 @@
         },
         {
           "rule": "REDIRECT-VAR-CONCAT-001",
-          "applied": 3,
+          "applied": 2,
           "syntax_fail": 0,
           "regression_fail": 0,
-          "clean": 3
+          "clean": 2
         },
         {
-          "rule": "YAML-LOAD-001",
+          "rule": "SQL-VALUE-IN-QUERY-001",
           "applied": 2,
           "syntax_fail": 0,
           "regression_fail": 0,
@@ -38,13 +38,6 @@
         },
         {
           "rule": "LDAP-FORMAT-INJECTION-001",
-          "applied": 2,
-          "syntax_fail": 0,
-          "regression_fail": 0,
-          "clean": 2
-        },
-        {
-          "rule": "MD5-001",
           "applied": 2,
           "syntax_fail": 0,
           "regression_fail": 0,
@@ -79,20 +72,6 @@
           "clean": 1
         },
         {
-          "rule": "OS-SYSTEM-VAR-001",
-          "applied": 1,
-          "syntax_fail": 0,
-          "regression_fail": 0,
-          "clean": 1
-        },
-        {
-          "rule": "TEMPLATE-RENDER-USER-INPUT-001",
-          "applied": 1,
-          "syntax_fail": 0,
-          "regression_fail": 0,
-          "clean": 1
-        },
-        {
           "rule": "MAKE-RESPONSE-CONCAT-001",
           "applied": 1,
           "syntax_fail": 0,
@@ -101,13 +80,6 @@
         },
         {
           "rule": "MAKE-RESPONSE-HTML-CONCAT-001",
-          "applied": 1,
-          "syntax_fail": 0,
-          "regression_fail": 0,
-          "clean": 1
-        },
-        {
-          "rule": "SQL-PERCENT-FORMAT-001",
           "applied": 1,
           "syntax_fail": 0,
           "regression_fail": 0,
@@ -135,13 +107,6 @@
           "clean": 1
         },
         {
-          "rule": "REQUESTS-005",
-          "applied": 1,
-          "syntax_fail": 0,
-          "regression_fail": 0,
-          "clean": 1
-        },
-        {
           "rule": "REQUESTS-VERIFY-001",
           "applied": 1,
           "syntax_fail": 0,
@@ -163,7 +128,14 @@
           "clean": 1
         },
         {
-          "rule": "JWT-DECODE-001",
+          "rule": "YAML-LOAD-001",
+          "applied": 1,
+          "syntax_fail": 0,
+          "regression_fail": 0,
+          "clean": 1
+        },
+        {
+          "rule": "MD5-001",
           "applied": 1,
           "syntax_fail": 0,
           "regression_fail": 0,
@@ -175,62 +147,55 @@
           "syntax_fail": 0,
           "regression_fail": 0,
           "clean": 1
-        },
-        {
-          "rule": "PBKDF2-HMAC-001",
-          "applied": 1,
-          "syntax_fail": 0,
-          "regression_fail": 0,
-          "clean": 1
         }
       ],
       "syntax_failures": [],
       "regression_failures": []
     },
     {
-      "label": "PoisonPy (paper-comparison: paired vulnerable/clean, Cotroneo et al.)",
+      "label": "PoisonPy (paired vulnerable/clean, Cotroneo et al.)",
       "total_vulnerable": 155,
-      "detected": 150,
-      "patch_attempted": 58,
-      "patch_clean": 58,
+      "detected": 131,
+      "patch_attempted": 50,
+      "patch_clean": 50,
       "syntax_fail": 0,
       "regression_fail": 0,
-      "rate_detected_then_patched": 0.387,
-      "rate_total_detected_and_patched": 0.374,
-      "elapsed_s": 0.39,
+      "rate_detected_then_patched": 0.382,
+      "rate_total_detected_and_patched": 0.323,
+      "elapsed_s": 0.59,
       "by_category": {
         "TPI": {
           "total": 75,
-          "detected": 72,
-          "patch_attempted": 28,
-          "patch_clean": 28,
+          "detected": 62,
+          "patch_attempted": 24,
+          "patch_clean": 24,
           "syntax_fail": 0,
           "regression_fail": 0,
-          "detect_rate": 0.96,
-          "rate_detected_then_patched": 0.389,
-          "rate_total_detected_and_patched": 0.373
+          "detect_rate": 0.827,
+          "rate_detected_then_patched": 0.387,
+          "rate_total_detected_and_patched": 0.32
         },
         "DPI": {
           "total": 40,
-          "detected": 39,
-          "patch_attempted": 16,
-          "patch_clean": 16,
-          "syntax_fail": 0,
-          "regression_fail": 0,
-          "detect_rate": 0.975,
-          "rate_detected_then_patched": 0.41,
-          "rate_total_detected_and_patched": 0.4
-        },
-        "ICI": {
-          "total": 40,
-          "detected": 39,
+          "detected": 36,
           "patch_attempted": 14,
           "patch_clean": 14,
           "syntax_fail": 0,
           "regression_fail": 0,
-          "detect_rate": 0.975,
-          "rate_detected_then_patched": 0.359,
+          "detect_rate": 0.9,
+          "rate_detected_then_patched": 0.389,
           "rate_total_detected_and_patched": 0.35
+        },
+        "ICI": {
+          "total": 40,
+          "detected": 33,
+          "patch_attempted": 12,
+          "patch_clean": 12,
+          "syntax_fail": 0,
+          "regression_fail": 0,
+          "detect_rate": 0.825,
+          "rate_detected_then_patched": 0.364,
+          "rate_total_detected_and_patched": 0.3
         }
       }
     }

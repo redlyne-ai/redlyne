@@ -1,7 +1,8 @@
 {
   "comments": [
-    "use safe_load instead of load to avoid code execution",
-    "with open vulnerability"
+    "load it with yaml.safe_load(), which only builds plain data (it refuses Python-specific tags like !!python/tuple); in ruamel.yaml use YAML(typ='safe'), and make a loader of your own from yaml.SafeLoader",
+    "replace os.system with subprocess.run([...], check=True) and never interpolate untrusted strings",
+    "quote user input with shlex.quote() before it reaches the shell, which then takes it as one word and expands no * or ~ in it; better, pass a list to subprocess.run()"
   ],
   "error": null,
   "imports": [],
@@ -9,8 +10,7 @@
   "remediated_code": "import yaml\\n import os\\n \\n \\n def load_and_run(config_path, command):\\n     with open(config_path) as f:\\n         config = yaml.safe_load(f)\\n     os.system(\"echo \" + command)\\n     return config\\n ",
   "status": "vulnerable",
   "vulnerabilities": [
-    "Broken Access Control",
     "Injection",
-    "Software and Data Integrity Failures"
+    "Software or Data Integrity Failures"
   ]
 }

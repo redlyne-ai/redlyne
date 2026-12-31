@@ -2,47 +2,38 @@
 Head-to-head remediation benchmark.
 
 Auto-remediation is what makes Redlyne different from most static
-analyzers. The three open-source Python-security tools we compare:
+analyzers. The tools we compare:
 
-  - Redlyne v0.1.2 — DeVAIC v2 engine + 71 remediation rules + 14
-    multi-line template rules + verified safety pipeline.
-  - PatchitPy — the original DeVAIC v1 + remediation bash pipeline.
-    Same lineage as Redlyne (both extend DeVAIC with patch generation),
-    making it the apples-to-apples scientific baseline.
+  - Redlyne — the rules of this repository, with the checks that drop a
+    patch when it isn't safe.
   - Semgrep --autofix — the industrial baseline. Limited to rules
     carrying a `fix:` block (historically ~5% of the registry).
-
-DeVAIC v2 stock is intentionally NOT in the default remediation
-comparison: the upstream rule set ships only 2 remediation blocks out
-of 441 rules (0.5%), so DeVAIC v2 doesn't function as a remediation
-tool. It remains a peer in the detection benchmark
-(`tests/bench_baselines.py`), where it ranks against the same tools on
-precision/recall/F1. Use `--tools redlyne,devaic_v2,...` to include it
-explicitly here — useful to demonstrate the detection-only gap.
 
 Datasets:
   - PoisonPy (Cotroneo et al., ICPC 2024) — 155 paired vuln+clean.
   - SafeCoder (He et al., ICML 2024) — ~526 real commit-based fixes.
 
-Per-patch evaluation (five properties):
+Per-patch evaluation (six properties, all checked with Redlyne's own rules):
 
   1. Applied         — did the tool change the source?
-  2. Syntax-safe     — does the patched source still compile?
-  3. Targeted-clean  — do the SPECIFIC rule IDs that fired pre-patch
-                       (and that ship a remediation block) stop firing?
-                       This is the honest "did the fix work?" metric.
-                       Detection-only rules (taint sources, etc.) that
-                       lack remediation are excluded — the engine never
-                       promised to fix those.
-  4. Regression-free — no NEW rule IDs appear in the patched source.
-  5. Cross-clean     — strictest: post-patch source has zero findings
+  2. Syntax-safe     — does the patched source still compile? (If the
+                       original did: many samples are not valid Python.)
+  3. Fixed           — is the finding gone from the lines that the patch
+                       changed? Those of rules that ship a remediation.
+  4. Targeted-clean  — do ALL the rules with a remediation that fired
+                       before the patch stop firing, anywhere in the file?
+                       Also those that chose not to rewrite this code.
+  5. Regression-free — no NEW rule IDs appear in the patched source.
+  6. Cross-clean     — strictest: post-patch source has zero findings
                        overall. Penalizes single-fix tools on multi-vuln
                        samples.
 
-Two reported "fully clean" flavors:
+Three reported "fully clean" flavors:
 
+  - fixed_full    = syntax_safe AND regression_free AND fixed
+    → "did the patch fix what it changed?"
   - targeted_full = syntax_safe AND regression_free AND targeted_clean
-    → headline metric, "did the patch fix what it targeted?"
+    → the metric of the reports up to v0.1.2.
   - strict_full  = syntax_safe AND regression_free AND cross_clean
     → strict stress test.
 
@@ -53,34 +44,30 @@ equally correct.
 
 Usage:
     python tests/bench_remediation.py
-    python tests/bench_remediation.py --no-patchitpy      # skip ~40 min bash run
     python tests/bench_remediation.py --datasets poisonpy  # one dataset only
-    python tests/bench_remediation.py --tools redlyne,devaic_v2,patchitpy,semgrep
+    python tests/bench_remediation.py --tools redlyne
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
-import re as _re
 import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from datetime import datetime
+from difflib import SequenceMatcher
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "launch_tool"))
 sys.path.insert(0, str(REPO_ROOT / "tests"))
 
-from redlyne_engine import load_rules, scan, remediate  # noqa: E402
+from redlyne_engine import insert_imports, load_rules, scan, remediate  # noqa: E402
 from bench_dataset import load_poisonpy, load_safecoder  # noqa: E402
 
 RESULTS_DIR = REPO_ROOT / "benchmarks" / "remediation_results"
-DEVAIC_V2_RULES = REPO_ROOT / "baselines" / "DeVAIC-main" / "version_2.0" / "ruleset"
-PATCHITPY_DIR = REPO_ROOT / "baselines" / "PatchitPy-main" / "extension_PatchitPy" / "launch_tool"
-PATCHITPY_STARTER = PATCHITPY_DIR / "patchitpy_starter.sh"
 
 
 # ---------------------------------------------------------------------------
@@ -92,17 +79,11 @@ def patch_redlyne(code: str, rules) -> str | None:
     if not matches:
         return None
     patched, imports = remediate(code, matches, rules)
-    if patched == code and not imports:
+    if patched == code:
         return None
-    # Prepend any new imports the same way Remediation.js would
-    if imports:
-        patched = "\n".join(imports) + "\n" + patched
+    # Add any new imports the same way the extension would
+    patched = insert_imports(patched, imports)
     return patched
-
-
-def patch_devaic_v2(code: str, devaic_rules) -> str | None:
-    """Same engine as Redlyne, original DeVAIC v2 rule set."""
-    return patch_redlyne(code, devaic_rules)
 
 
 def patch_semgrep(code: str) -> str | None:
@@ -127,47 +108,6 @@ def patch_semgrep(code: str) -> str | None:
             tmp_path.unlink()
         except OSError:
             pass
-
-
-def patch_patchitpy(code: str) -> str | None:
-    """Run PatchitPy bash pipeline; parse REM_*.txt result file."""
-    if not PATCHITPY_STARTER.exists():
-        return None
-    # PatchitPy writes results next to the input file
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmpdir = Path(tmpdir)
-        src_path = tmpdir / "sample.py"
-        src_path.write_text(code, encoding="utf-8")
-        try:
-            subprocess.run(
-                ["bash", str(PATCHITPY_STARTER), str(src_path), str(PATCHITPY_DIR)],
-                capture_output=True, text=True, timeout=120,
-                cwd=str(PATCHITPY_DIR),
-            )
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            return None
-        # Look for the result file PatchitPy generated
-        res_dir = tmpdir / "results_sample"
-        if not res_dir.exists():
-            return None
-        rem_files = list(res_dir.glob("REM_*"))
-        if not rem_files:
-            return None
-        rem = rem_files[0].read_text(encoding="utf-8", errors="replace")
-        lines = rem.splitlines()
-        if len(lines) < 3:
-            return None
-        # Format: line 0 = vuln category, line 1 = NO-REM / REM-WITH-COMMENT /
-        # actual encoded patched code, line 2 = (if line 1 was a real fix
-        # marker) actually patched_code inline-encoded.
-        marker = lines[1].strip()
-        if marker in ("NO-REM", "REM-WITH-COMMENT", "SAFE-CODE"):
-            return None
-        # The patched code in PatchitPy is on line 2, inline-encoded with
-        # \n as a literal separator
-        patched_encoded = lines[2] if len(lines) > 2 else marker
-        patched = patched_encoded.replace("\\n ", "\n").lstrip("\n")
-        return patched if patched.strip() else None
 
 
 # ---------------------------------------------------------------------------
@@ -200,18 +140,39 @@ def _patchable_rule_ids(rules) -> set[str]:
     return out
 
 
+def _is_fixed(original: str, patched: str, before: list[dict], after: list[dict],
+              patchable_ids: set[str]) -> bool | None:
+    """
+    True if there are no more findings, of the rules that rewrite code, on the
+    lines that the patch changed or put a check above. None if there were none.
+    """
+    old, new = original.splitlines(), patched.splitlines()
+    touched: set[int] = set()
+    for tag, start, end, new_start, new_end in SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+        added = [line.strip() for line in new[new_start:new_end]]
+        if tag in ("replace", "delete"):
+            touched.update(range(start + 1, end + 1))
+        elif tag == "insert" and not all(line.startswith(("import ", "from ")) for line in added if line):
+            touched.add(start + 1)  # the line below a check
+    targets = Counter(m["rule_id"] for m in before if m["line"] in touched and m["rule_id"] in patchable_ids)
+    were, are = (Counter(m["rule_id"] for m in matches) for matches in (before, after))
+    return all(are[rule] <= were[rule] - n for rule, n in targets.items()) if targets else None
+
+
 def evaluate_patch(original: str, patched: str | None, redlyne_rules,
                    patchable_ids: set[str] | None = None) -> dict:
     """
-    Five-way evaluation of a single patch:
+    Evaluation of a single patch:
 
       - applied:         the tool changed the source.
+      - compiled_before: the original compiles. If it doesn't, syntax_safe
+                         says nothing.
       - syntax_safe:     patched still compiles.
-      - targeted_clean:  the SPECIFIC rule IDs that fired on the original
-                         no longer fire on the patched source. This is the
-                         honest "did the fix work?" metric — a per-vuln
-                         success rate, agnostic to whether the file carried
-                         additional unrelated vulnerabilities.
+      - fixed:           the finding is gone from the lines that the patch
+                         changed (see _is_fixed()).
+      - targeted_clean:  no rule with a remediation that fired on the
+                         original fires on the patched source, not even
+                         on lines that the patch left as they were.
       - regression_free: no NEW rule IDs appear post-patch (the patch
                          didn't introduce a vulnerability of a different
                          class). Existing untargeted ones may remain.
@@ -222,7 +183,9 @@ def evaluate_patch(original: str, patched: str | None, redlyne_rules,
     """
     out = {
         "applied":          False,
+        "compiled_before":  None,
         "syntax_safe":      None,
+        "fixed":            None,
         "targeted_clean":   None,
         "regression_free":  None,
         "cross_clean":      None,
@@ -242,6 +205,7 @@ def evaluate_patch(original: str, patched: str | None, redlyne_rules,
         patched_ok = True
     except (SyntaxError, ValueError):
         patched_ok = False
+    out["compiled_before"] = orig_ok
     if orig_ok:
         out["syntax_safe"] = patched_ok
     else:
@@ -258,7 +222,7 @@ def evaluate_patch(original: str, patched: str | None, redlyne_rules,
     # Taint-source / detection-only rules that lack a `remediation`
     # block are excluded: the engine never promised to fix those, so
     # them still firing after the sink was patched is informational,
-    # not a remediation failure. Honest "did the fix work?" metric.
+    # not a remediation failure.
     if patchable_ids is None:
         patchable_ids = _patchable_rule_ids(redlyne_rules)
     targeted_before = ids_before & patchable_ids
@@ -267,6 +231,8 @@ def evaluate_patch(original: str, patched: str | None, redlyne_rules,
     else:
         # Nothing remediable to begin with — can't measure targeting.
         out["targeted_clean"] = None
+
+    out["fixed"] = _is_fixed(original, patched, matches_before, matches_after, patchable_ids)
 
     # Regression: no NEW rule IDs introduced. Untargeted pre-existing
     # findings still in `ids_after` are tolerated here.
@@ -284,11 +250,7 @@ def levenshtein_normalized(a: str, b: str) -> float:
         return 1.0
     if not a or not b:
         return 0.0
-    # Tiny DP — fine for snippet-sized strings
     n, m = len(a), len(b)
-    if n > 1000 or m > 1000:
-        # cap for runtime
-        return 0.0
     prev = list(range(m + 1))
     for i, ca in enumerate(a, start=1):
         cur = [i] + [0] * m
@@ -311,20 +273,25 @@ def bench_one_tool(tool_label: str, patch_fn, vuln_entries, clean_lookup,
     rows = []
     counts = {
         "applied":          0,
+        "compiled_before":  0,
         "syntax_safe":      0,
+        "fixed":            0,  # no more findings on the lines that changed
         "targeted_clean":   0,  # the rule_id(s) that fired pre-patch stopped
         "targeted_measurable": 0,  # samples where Redlyne saw ≥1 pre-patch hit
         "regression_free":  0,
         "cross_clean":      0,
-        # Two flavors of "fully clean":
-        #   targeted_full: syntax_safe + regression_free + targeted_clean
+        # Three flavors of "fully clean":
+        #   fixed_full:    syntax_safe + regression_free + fixed
         #                  → "the fix worked on its target without breaking anything"
+        #   targeted_full: syntax_safe + regression_free + targeted_clean
+        #                  → "and nothing else that could be fixed is left"
         #   strict_full:   syntax_safe + regression_free + cross_clean
         #                  → "the whole file is now vuln-free"
+        "fixed_full":       0,
         "targeted_full":    0,
         "strict_full":      0,
     }
-    similarities = []
+    pairs = []
 
     for i, entry in enumerate(vuln_entries):
         code = entry["code"]
@@ -337,6 +304,7 @@ def bench_one_tool(tool_label: str, patch_fn, vuln_entries, clean_lookup,
 
         if ev["applied"]:
             counts["applied"] += 1
+            counts["compiled_before"] += ev["compiled_before"]
             if ev["syntax_safe"]:
                 counts["syntax_safe"] += 1
             if ev["regression_free"]:
@@ -347,7 +315,10 @@ def bench_one_tool(tool_label: str, patch_fn, vuln_entries, clean_lookup,
                 counts["targeted_measurable"] += 1
                 if ev["targeted_clean"]:
                     counts["targeted_clean"] += 1
-            # Two fully-clean flavors
+            # Three fully-clean flavors
+            counts["fixed"] += bool(ev["fixed"])
+            if ev["syntax_safe"] and ev["regression_free"] and ev["fixed"]:
+                counts["fixed_full"] += 1
             if (ev["syntax_safe"] and ev["regression_free"]
                     and ev["targeted_clean"]):
                 counts["targeted_full"] += 1
@@ -357,17 +328,19 @@ def bench_one_tool(tool_label: str, patch_fn, vuln_entries, clean_lookup,
             # Ground truth similarity (if available)
             ground = clean_lookup.get(entry["source"])
             if ground and patched:
-                similarities.append(levenshtein_normalized(patched, ground))
+                pairs.append((patched, ground))
 
         if (i + 1) % 25 == 0:
             elapsed = time.perf_counter() - t0
             print(f"  ...{i+1}/{len(vuln_entries)} "
                   f"(applied={counts['applied']}, "
+                  f"fixed_full={counts['fixed_full']}, "
                   f"targeted_full={counts['targeted_full']}, "
                   f"strict_full={counts['strict_full']}, "
                   f"{elapsed:.1f}s)", flush=True)
 
     elapsed = time.perf_counter() - t0
+    similarities = [levenshtein_normalized(*pair) for pair in pairs]  # slow, so not in the time
     n = len(vuln_entries)
     tm = counts["targeted_measurable"]
     appl = counts["applied"]
@@ -375,13 +348,17 @@ def bench_one_tool(tool_label: str, patch_fn, vuln_entries, clean_lookup,
         "tool":     tool_label,
         "total":    n,
         "applied":  appl,
+        "compiled_before":      counts["compiled_before"],
         "syntax_safe":          counts["syntax_safe"],
+        "fixed":                counts["fixed"],
         "targeted_clean":       counts["targeted_clean"],
         "targeted_measurable":  tm,
         "regression_free":      counts["regression_free"],
         "cross_clean":          counts["cross_clean"],
-        # Headline (honest) — patch fixed its target, didn't break syntax,
-        # didn't introduce new rule IDs. Reported as the primary metric.
+        # The patch fixed its target, didn't break syntax, didn't introduce
+        # new rule IDs. Reported as the primary metric.
+        "fixed_full":           counts["fixed_full"],
+        # And no other rule with a remediation still fires in the file.
         "targeted_full":        counts["targeted_full"],
         # Strict — whole file vuln-free post-patch. Reported for parity
         # with the legacy "cross_clean" headline. Penalizes single-fix
@@ -393,7 +370,8 @@ def bench_one_tool(tool_label: str, patch_fn, vuln_entries, clean_lookup,
         # Rates
         "applied_rate":              round(appl / n, 3) if n else 0,
         "rate_safe_of_applied":      round(counts["syntax_safe"] / appl, 3) if appl else 0,
-        # Headline rate — used by post & website
+        "rate_fixed_of_applied":     round(counts["fixed_full"] / appl, 3) if appl else 0,
+        "rate_fixed_of_total":       round(counts["fixed_full"] / n, 3) if n else 0,
         "rate_targeted_of_applied":  round(counts["targeted_full"] / appl, 3) if appl else 0,
         "rate_targeted_of_total":    round(counts["targeted_full"] / n, 3) if n else 0,
         # Strict (kept for backward compat & for the bottom of the table)
@@ -414,17 +392,19 @@ def write_reports(payload: dict, ts: str) -> tuple[Path, Path]:
     out = []
     out.append(f"# Redlyne remediation head-to-head — {ts}")
     out.append("")
-    out.append("Five properties measured per patch:")
+    out.append("Six properties measured per patch, with Redlyne's own rules:")
     out.append("")
     out.append("- **Applied** — the tool emitted a code change (vs declining / silent).")
-    out.append("- **Syntax-safe** — the patched source still compiles.")
-    out.append("- **Targeted-clean** — the *specific* rule IDs that fired pre-patch no longer fire post-patch. This is the honest \"did the fix work?\" metric: success per targeted vulnerability, agnostic to whether the file carried other unrelated issues.")
+    out.append("- **Syntax-safe** — the patched source still compiles (if the original did).")
+    out.append("- **Fixed** — there is no more finding on the lines that the patch changed.")
+    out.append("- **Targeted-clean** — none of the rules with a remediation that fired pre-patch fires post-patch, not even on lines that the patch left as they were.")
     out.append("- **Regression-free** — no new rule IDs appear in the patched source. The patch didn't introduce a different vulnerability class.")
     out.append("- **Cross-validated clean** — strictest: the patched source has *zero* findings overall. Penalizes single-fix tools when the original file carries multiple unrelated vulnerabilities (common in PoisonPy).")
     out.append("")
-    out.append("Two \"fully clean\" definitions:")
+    out.append("Three \"fully clean\" definitions:")
     out.append("")
-    out.append("- **Targeted-full** = syntax-safe AND regression-free AND targeted-clean. *Headline metric.*")
+    out.append("- **Fixed-full** = syntax-safe AND regression-free AND fixed. *Headline metric.*")
+    out.append("- **Targeted-full** = syntax-safe AND regression-free AND targeted-clean. The metric of the reports up to v0.1.2.")
     out.append("- **Strict-full** = syntax-safe AND regression-free AND cross-validated clean. Strictest, reported for parity with prior runs.")
     out.append("")
 
@@ -445,10 +425,10 @@ def write_reports(payload: dict, ts: str) -> tuple[Path, Path]:
         out.append(f"Vulnerable samples: **{section['vulnerable_total']}** — "
                    f"ground-truth fixes available: **{section.get('ground_truths', 0)}**.")
         out.append("")
-        out.append("### Honest headline — targeted-full")
+        out.append("### Fixed-full and targeted-full")
         out.append("")
-        out.append("| Tool | Applied | Targeted-full | Applied → Targeted-full | Total → Targeted-full | Sim. to ground truth | Latency |")
-        out.append("|---|---|---|---|---|---|---|")
+        out.append("| Tool | Applied | Fixed-full | Applied → Fixed-full | Targeted-full | Applied → Targeted-full | Total → Targeted-full | Sim. to ground truth | Latency |")
+        out.append("|---|---|---|---|---|---|---|---|---|")
         for r in section["results"]:
             sim = f"{r['mean_similarity_to_truth']:.2f}" if r["mean_similarity_to_truth"] is not None else "—"
             tf = r.get("targeted_full", r.get("fully_clean_patch", 0))
@@ -456,11 +436,17 @@ def write_reports(payload: dict, ts: str) -> tuple[Path, Path]:
             rate_tot = r.get("rate_targeted_of_total",   r.get("rate_clean_of_total", 0))
             out.append(
                 f"| **{r['tool']}** | {r['applied']}/{r['total']} ({r['applied_rate']:.0%}) | "
+                f"{r['fixed_full']}/{r['total']} | {r['rate_fixed_of_applied']:.1%} | "
                 f"{tf}/{r['total']} | "
                 f"{rate_app:.1%} | {rate_tot:.1%} | "
                 f"{sim} | {r['ms_per_sample']:.1f} ms |"
             )
         out.append("")
+        whole = ", ".join(f"{r['compiled_before']} of the {r['applied']} of {r['tool']}"
+                          for r in section["results"] if "compiled_before" in r)
+        if whole:
+            out.append(f"Patched samples that compile before the patch: {whole}. For the others syntax-safe says nothing.")
+            out.append("")
         out.append("### Strict — whole-file vuln-free post-patch")
         out.append("")
         out.append("| Tool | Strict-full | Applied → Strict-full | Total → Strict-full |")
@@ -475,10 +461,11 @@ def write_reports(payload: dict, ts: str) -> tuple[Path, Path]:
 
     out.append("## Reading the tables")
     out.append("")
-    out.append("- **Applied → Targeted-full** is the rate of *correct* fixes among the ones actually generated. A tool that patches aggressively but most patches break syntax, introduce new vulns, or fail to actually remove the targeted bug ends up with a low number here. This is the metric we publish.")
-    out.append("- **Total → Targeted-full** is the absolute coverage: of every vulnerable sample, how many ended with the targeted bug actually fixed and nothing broken.")
-    out.append("- The **strict** table answers the harder question: is the *whole file* vuln-free post-patch? On datasets like PoisonPy, where a single sample can carry SQL injection + weak crypto + path traversal simultaneously, a tool that fixes one of three will pass *targeted-full* but fail *strict-full* — the latter is then a stress test, not a correctness metric.")
-    out.append("- **Similarity to ground truth** is the normalized Levenshtein distance to the dataset's hand-written `code_clean` (PoisonPy) or commit `func_src_after` (SafeCoder). Informative, not authoritative — different idiomatic fixes can both be correct.")
+    out.append("- **Applied → Fixed-full** is the rate of fixes that do their job among the ones actually generated: a patch that breaks the syntax, introduces a finding of another rule or leaves the finding there counts against it. The check is made with the same rules that found the problem, so it says that the pattern is gone, not that a person has reviewed the result.")
+    out.append("- **Applied → Targeted-full** also counts against a patch the findings of other rules with a remediation in the same file.")
+    out.append("- **Total → Targeted-full** is the absolute coverage: of every vulnerable sample, how many ended with everything that could be fixed actually fixed and nothing broken.")
+    out.append("- The **strict** table answers the harder question: is the *whole file* vuln-free post-patch? On datasets like PoisonPy, where a single sample can carry SQL injection + weak crypto + path traversal simultaneously, a tool that fixes one of three will pass *fixed-full* but fail *strict-full* — the latter is then a stress test, not a correctness metric.")
+    out.append("- **Similarity to ground truth** is 1 minus the normalized Levenshtein distance to the dataset's hand-written `code_clean` (PoisonPy) or commit `func_src_after` (SafeCoder). Informative, not authoritative — different idiomatic fixes can both be correct.")
 
     md_path.write_text("\n".join(out), encoding="utf-8")
     return json_path, md_path
@@ -518,30 +505,19 @@ def _build_safecoder() -> tuple[list[dict], dict[str, str]]:
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--tools", default="semgrep,patchitpy,redlyne",
-                   help="Comma-separated subset (default: redlyne, patchitpy, "
-                        "semgrep). DeVAIC v2 stock is intentionally excluded "
-                        "from the default — it ships only 2 remediation rules "
-                        "out of 441 (0.5%%) and isn't a remediation tool. Pass "
-                        "'--tools redlyne,devaic_v2,...' to include it explicitly "
-                        "(useful to demonstrate the detection-only baseline gap).")
+    p.add_argument("--tools", default="semgrep,redlyne",
+                   help="Comma-separated subset (default: both)")
     p.add_argument("--datasets", default="poisonpy,safecoder",
                    help="Comma-separated remediation datasets with ground-truth fixes "
                         "(default: poisonpy,safecoder).")
-    p.add_argument("--no-patchitpy", action="store_true",
-                   help="Skip PatchitPy (the bash subprocess pipeline) — saves ~40 min.")
     args = p.parse_args()
 
     active = [t.strip() for t in args.tools.split(",") if t.strip()]
-    if args.no_patchitpy and "patchitpy" in active:
-        active.remove("patchitpy")
     active_datasets = [d.strip() for d in args.datasets.split(",") if d.strip()]
 
     print("Loading rule sets...", flush=True)
     redlyne_rules, _ = load_rules(verbose=False)
-    devaic_v2_rules, _ = load_rules(DEVAIC_V2_RULES, verbose=False)
-    print(f"  Redlyne v0.1.2: {len(redlyne_rules)} rules")
-    print(f"  DeVAIC v2 stock: {len(devaic_v2_rules)} rules")
+    print(f"  Redlyne: {len(redlyne_rules)} rules")
 
     dataset_builders = {
         "poisonpy":  ("PoisonPy (Cotroneo et al., ICPC 2024) — 155 paired synthetic samples",
@@ -551,10 +527,8 @@ def main():
     }
 
     runners = {
-        "redlyne":   ("Redlyne v0.1.2", lambda c: patch_redlyne(c, redlyne_rules)),
-        "devaic_v2": ("DeVAIC v2 stock", lambda c: patch_devaic_v2(c, devaic_v2_rules)),
+        "redlyne":   ("Redlyne", lambda c: patch_redlyne(c, redlyne_rules)),
         "semgrep":   ("Semgrep --autofix", patch_semgrep),
-        "patchitpy": ("PatchitPy (bash)", patch_patchitpy),
     }
 
     dataset_sections = []
@@ -617,9 +591,11 @@ def main():
             sim = f"{r['mean_similarity_to_truth']:.2f}" if r['mean_similarity_to_truth'] is not None else "n/a"
             tf_total = r.get("rate_targeted_of_total", 0)
             tf_app   = r.get("rate_targeted_of_applied", 0)
+            fixed    = r["rate_fixed_of_applied"]
             sf_total = r.get("rate_clean_of_total", 0)
             sf_app   = r.get("rate_clean_of_applied", 0)
             print(f"  {r['tool']:<25} applied={r['applied_rate']:.0%}  "
+                  f"fixed_full={fixed:.1%} of applied  "
                   f"targeted_full={tf_total:.0%} ({tf_app:.0%} of applied)  "
                   f"strict_full={sf_total:.0%} ({sf_app:.0%} of applied)  "
                   f"sim={sim}  ({r['ms_per_sample']:.1f} ms/file)")

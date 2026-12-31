@@ -1,100 +1,341 @@
 [
   {
-    "id": "SQL-001",
-    "description": "sql vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "(SELECT|DELETE|UPDATE|INSERT).*\\=|.*\\([ ]*\\%s[ ]\\).* \\%[ ]*VAR_PLACEHOLDER",
-    "pattern_not": [
-      "(SELECT|DELETE|UPDATE|INSERT).* \\?, \\([ ]*VAR_PLACEHOLDER[ ]*\\)",
-      "(SELECT|DELETE|UPDATE|INSERT).* \\?\".*cur\\.execute\\(.*\\([ ]*\\w+[ ]*\\,[ ]*\\)\\)",
-      "cur\\.execute\\(\\w+,[ ]*\\(VAR_PLACEHOLDER|cursor\\.execute\\(\\w+,[ ]*\\(VAR_PLACEHOLDER"
-    ],
-    "find_var": "input\\(|(flask\\.)?request\\.(args\\.get|args\\.POST)\\(|(flask\\.)?request\\.(args|POST|GET|files|form|data|headers|params|base_url|authorization|cookies|endpoint|host|host_url|module|path|query_strings|url|values|view_args)\\[",
-    "remediation": []
-  },
-  {
-    "id": "SQL-002",
-    "description": "sql vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "sql\\.parse\\(",
-    "pattern_not": [
-      "re\\.sub\\(|escape\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "SQL-PARAMETRIZED-QUERY-002",
-    "description": "sql vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "\\.execute\\([ ]*[\"'](SELECT|DELETE|UPDATE|INSERT)|=[ ]*(\"|'|f\")(SELECT|DELETE|UPDATE|INSERT)",
-    "pattern_not": [
-      "\\.execute\\([ ]*[\"'](SELECT|DELETE|UPDATE|INSERT).*(%s|\\?).*?[\"'][ ]*,[ ]*\\([^)]*?\\)[ ]*\\)",
-      "\\.execute\\([ ]*[a-zA-Z0-9_]*[ ]*,[ ]*\\([ ]*[a-zA-Z0-9_]*[ ]*,",
-      "=[ ]*(\"|'|f\")(SELECT|DELETE|UPDATE|INSERT).*escape\\(",
-      "\\.replace\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "SQL-PARSE-FORMAT-002",
-    "description": "sql parse vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "sqlparse\\.format\\(",
-    "pattern_not": [
-      "sqlparse\\.format\\(.*strip_comments[ ]*=[ ]*False"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "MYSQL-DB-003",
-    "description": "mysql db connect vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "MySQLdb\\.connect\\(",
-    "pattern_not": [
-      "os\\.getenv\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
     "id": "SQL-CONNECTOR-003",
-    "description": "sql connector vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "mysql\\.connector\\.connect\\(",
-    "pattern_not": [
-      "ssl_disabled[ ]*=[ ]*False"
+    "description": "MySQL connection without TLS",
+    "vulnerabilities": "CRYF",
+    "cwe": [
+      "CWE-319"
     ],
+    "pattern": "(?<!\\w)ssl_disabled[ ]*=[ ]*True\\b",
+    "pattern_not": [],
     "find_var": "",
     "remediation": []
   },
   {
-    "id": "SQL-PERCENT-FORMAT-001",
-    "description": "SQL query built with %-format string interpolation (SQL injection)",
+    "id": "SQL-VALUE-IN-QUERY-001",
+    "description": "SQL query with values put into its text (SQL injection): use a parameterized query, e.g. execute(\"... WHERE id = ?\", (id,)), without quotes around the placeholder (? for sqlite3, %s for MySQL, PostgreSQL and Django, :name for text() of SQLAlchemy, $1 for asyncpg)",
     "vulnerabilities": "INJC",
-    "pattern": "\\.execute\\(\\s*(?:\\\"[^\\\"]*\\\"|'[^']*')\\s*%",
+    "cwe": [
+      "CWE-089"
+    ],
+    "scan": "statements",
+    "notes": {
+      "HOLE": "a value that the code doesn't tell",
+      "NAME": "a table or a column, also in quotes, or with such a value in it",
+      "BEFORE": "what comes before a query in its statement: code, or whole strings",
+      "OPERATOR": "what follows a column in a condition",
+      "SQL": "how a query, or a clause that is added to one, starts: no other text looks like that",
+      "SQL_VERB": "how a query starts, if a function that runs queries gets it",
+      "SQL_WORD": "a text with a word of SQL in it: enough if a function that runs queries gets it",
+      "DB": "a connection or a cursor, going by its name",
+      "RUNS_SQL": "functions that run a query",
+      "RUNS_QUERY": "functions that run a query, but maybe not a SQL one",
+      "TAKES_SQL": "functions that get a query, or a part of one",
+      "TEXT": "text() of SQLAlchemy",
+      "FIRST": "from the bracket of a call to its first string: `(`, `(conn, `, `(text(`",
+      "AS_TEXT": "functions that leave a text as it is",
+      "SINK": "a call that gets a query, up to the query",
+      "CONDITION": "variables, arguments and functions that hold a condition: `where = `, `filters.append(`, `return `",
+      "QUERY": "up to the start of a query: going by who gets it, by its first words, or a condition with a value in quotes",
+      "IN_PAIRS": "text of the query with its quotes in pairs: what follows is not in a string",
+      "OPEN": "what can be between an operator and its value: a function, a bracket, double quotes",
+      "OPERAND": "what comes before a value without quotes: `= `, `LIKE `, `OFFSET `",
+      "LIMIT": "... `LIMIT ` or `LIMIT 10, `",
+      "LIST": "what comes before a list of values: `VALUES`, `IN`",
+      "PART": "a piece of such a list: a character, a value, a string",
+      "ROWS": "such a list, up to one of its values",
+      "IN_QUOTES": "text of the query up to a value in single quotes",
+      "VALUE_PLACE": "text of the query up to a value without quotes",
+      "NO_VALUE_PLACE": "text of the query up to a table, a column or a clause: none of the places above",
+      "SAFE": "values that a function has escaped or checked, going by its name",
+      "NO_VALUE": "placeholders, numbers and what the database has, too: they can't do harm without quotes",
+      "NO_QUOTES": "values whose quotes were removed or doubled: they can't do harm between quotes",
+      "OURS": "what is seldom input: attributes, settings, rows, other parts of a query (reported where they are made)",
+      "SETTING": "the settings of the program",
+      "DOUBLED": "a name in quotes, with the quotes in it doubled",
+      "INPUT": "a variable, or what a request, a file, an argument or an option holds (`item.sort` is none of them)",
+      "ASKS": "functions that may run a query, in a message: `print(count(..))`",
+      "MESSAGE": "statements with a text for people: errors, logs, help",
+      "SQL_FILE": "files that may have to do with a database"
+    },
+    "terms": {
+      "HOLE": "\\{[^{}]*\\}",
+      "NAME": "(?:[\\w#@.*`\\\"\\[\\]]|<HOLE>)+",
+      "BEFORE": [
+        "[^«]",
+        "«[^»]*»"
+      ],
+      "OPERATOR": "(?:=(?!=)|<|>|!=|(?:NOT )?(?:I?LIKE|IN|BETWEEN)\\b|(?:not )?(?:i?like ['\\\"]|in \\())",
+      "SQL": [
+        "SELECT\\b(?! (?:DISTINCT )?\\?\\w)[^«»]*? (?i:FROM)\\b",
+        "WITH (?i:RECURSIVE )?<NAME>(?: ?\\([^()«»]*\\))? (?i:AS)\\b",
+        "(?:INSERT|REPLACE)\\b[^«»]*? (?i:INTO)\\b",
+        "UPDATE [^«»]*? (?i:SET)\\b",
+        "DELETE (?i:FROM)\\b",
+        "(?:CREATE|ALTER|DROP|TRUNCATE|OPTIMIZE)\\b(?: \\w+){0,3}? (?i:TABLE|INDEX|VIEW|DATABASE|SCHEMA|USER|ROLE)\\b",
+        "(?:select\\b[^«»]*? from|Select\\b[^«»]*? From) <NAME>(?=\\)? ?(?:»|[),;]|(?:(?:as )?\\w+ )?(?i:where|join|left|right|inner|outer|order by|group by|limit|union|having|on)\\b|(?: as)? \\w+ ?,[^«»]* where <NAME> ?<OPERATOR>))",
+        "Select (?:\\*|[\\w.]+(?:, ?[\\w.]+)*) from <NAME> (?:\\w+ )?(?:where|join|left|inner|order by|group by|limit)\\b",
+        "with (?:recursive )?\\w+ as \\(",
+        "MERGE\\b[^«»]*? (?i:USING)\\b",
+        "(?:COPY|UNLOAD)\\b[^«»]*? (?:FROM|TO)\\b",
+        "EXEC(?:UTE)? <NAME> @\\w+ ?=",
+        "CALL (?!db\\.|apoc\\.|gds\\.)[\\w.]+ ?\\(",
+        "SELECT (?:[\\w.]+\\(|NEXT VALUE\\b)",
+        "FROM <NAME> (?:WHERE|(?:LEFT |INNER )?JOIN)\\b",
+        "MATCH ?\\([^()]*\\) AGAINST\\b",
+        "DECLARE @\\w+ \\w",
+        "(?:[Ii]nsert|[Rr]eplace)(?: ignore| or \\w+)? into <NAME> ?(?:\\(|values|select)",
+        "[Uu]pdate <NAME> set <NAME> ?=",
+        "delete from <NAME>(?: where\\b| ?[;»])",
+        "Delete from <NAME> where <NAME> ?<OPERATOR>",
+        "(?:create|alter|drop|truncate)(?: (?:or replace|temp|temporary|unique))? (?:table|view|index)(?: if (?:not )?exists)? <NAME>(?= ?[»;(]| (?:add|drop|rename|alter|modify|as|on|cascade)\\b)",
+        "(?:(?i:WHERE|AND|OR|HAVING)|ON) \\(*<NAME>(?:\\((?:[^()«»{}]|<HOLE>)*\\))? ?<OPERATOR>",
+        "SET <NAME>(?: =|=['\\\"(])",
+        "(?:GRANT|REVOKE)\\b[^«»]*? (?:ON|TO|FROM)\\b",
+        "COMMENT ON\\b",
+        "REFRESH MATERIALIZED\\b",
+        "(?:ORDER BY|GROUP BY|order by|group by|Order By|Group By)\\b",
+        "(?:LIMIT|OFFSET) (?:\\d|<HOLE>)",
+        "VALUES ?\\("
+      ],
+      "SQL_VERB": "[ (]*(?i:CREATE|ALTER|DROP|TRUNCATE|DESC(?:RIBE)?|EXPLAIN|OPTIMIZE|VACUUM|ANALYZE|REINDEX|REFRESH|ATTACH|COPY|LOCK|KILL|(?:UN)?LISTEN|NOTIFY|SAVEPOINT|COMMENT ON|BEGIN|DECLARE|CALL|EXEC(?:UTE)?|SHOW|USE|GRANT|LOAD DATA)\\b",
+      "SQL_WORD": [
+        "(?:[^«»{}]|<HOLE>)*?(?<![\\w/:.&?=-])(?i:SELECT|INSERT|UPDATE|DELETE|REPLACE|MERGE|FROM|WHERE|AND|OR|SET|LIKE|VALUES|(?:ORDER|GROUP) BY|LIMIT|JOIN|UNION|(?-i:TABLE|INDEX|VIEW|DATABASE|SCHEMA|USER))(?![\\w/:.&?=-])",
+        "<SQL_VERB>"
+      ],
+      "DB": "(?i:\\b(?!ssh|telnet|shell|redis|mongo)(?:\\w*(?:cursor|cursor_?obj(?:ect)?|conn|connect|connection|database|session(?:local)?|engine(?!(?:\\([^()]*\\))?\\}?\\.query\\b)|sqlite|duckdb|mysql|postgres|spark)|(?:\\w*_|my)?(?:c|cr|cs|curr?|curs|crs|crsr|csr|con|cnx|cnxn|db|dbh|tx|txn|trans|transaction|pool|pg))(?:\\d+|_\\w+)?)(?:\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\]|\\.(?:begin|acquire)\\(\\))*\\}?",
+      "RUNS_SQL": [
+        "<DB>\\.(?:execute(?!_command|_script)\\w*|raw|query|fetch(?:_?(?:row|val|all|one|many))?)",
+        "\\.(?:sql|copy_expert)",
+        "\\bobjects\\.raw",
+        "\\b(?i:bq|(?:\\w+_)?bigquery|clickhouse|ch)(?:_?client|_connect\\.get_client\\(\\)|\\.Client\\([^()]*\\))?\\}?\\.(?:query|command|execute)",
+        "(?i:(?:sql|postgres|oracle|snowflake|redshift|bigquery|jdbc|odbc|presto|trino|hive|duckdb|clickhouse|db ?api|sqlite)\\w*hook)(?:\\([^()]*\\))?\\}?\\.run",
+        "(?i:hook)(?:\\([^()]*\\))?\\}?\\.get_(?:records|first|pandas_df|df)",
+        "\\b(?i:(?:run|exec|execute|do|fetch|send|raw)_?sql)"
+      ],
+      "RUNS_QUERY": "\\b(?i:(?:run|exec|execute|do|fetch|send|raw)_?(?:query|statement))",
+      "TAKES_SQL": [
+        "\\bread_(?:sql(?!_table)\\w*|gbq)",
+        "\\b(?:RawSQL|SQL|raw_sql|literal_column)",
+        "\\bexec_driver_sql",
+        "\\.(?:extra|mogrify)"
+      ],
+      "TEXT": "(?<![\\w.])(?:sqlalchemy\\.|sa\\.|db\\.)?text(?!\\(«[^«»]*», (?!\\w+=))",
+      "FIRST": "\\((?!\\)|[^{}«»]{0,160}\\})(?:[\\w.]*(?i:conn|cur|db|engine|session)\\w*, )?(?:\\w+=)?(?:[\\w.]+\\()*(?:\\w+=)?[\\[(]*",
+      "AS_TEXT": "(?:[\\w.]*(?:str|text|loads|decode|unquote))?\\(",
+      "SINK": "(?:(?:<RUNS_SQL>|<RUNS_QUERY>|<TAKES_SQL>|<TEXT>)<FIRST>|\\bsql=)",
+      "CONDITION": [
+        "\\b(?i:where|condition|having)=[\\[(]*",
+        "\\b(?!filter_string)\\w*(?i:where|having|cond|clause|filter|criteri|predicate)\\w*(?:\\.(?:append|add|insert|extend))?(?:\\(| \\+?= )[\\[(]*",
+        "^(?:return|yield) [\\[(]*"
+      ],
+      "QUERY": [
+        "<RUNS_SQL><FIRST>«(?! ?MATCH\\b)(?=<SQL_WORD>)",
+        "<RUNS_QUERY><FIRST>«(?=<SQL_VERB>)",
+        "<TAKES_SQL><FIRST>«(?! ?(?i:PRAGMA)\\b|<HOLE>»)",
+        "<TEXT><FIRST>«(?!<HOLE>»)(?=<SQL_WORD>|[^«»]*[=<>]|\\w+\\(|<HOLE> (?:<HOLE>|\\w+)»)",
+        "«[ (;]*(?:(?:<HOLE>|[A-Z][A-Z0-9_]*|(?:USE|BEGIN|DECLARE|SET)\\b[^«»{};]*;) ?)?(?=<SQL>)",
+        "\\.extra\\((?:(?!params=)<BEFORE>)*?: «(?!<HOLE>»)",
+        "<CONDITION>«[ (]*(?:<NAME> ?[=<>]+ ?[\\w.']+ (?i:AND|OR) )*(?=<NAME> (?:=|<>|!=|[<>]=?|(?i:(?:NOT )?I?LIKE)) ?'(?:[^«»'{}]|<HOLE>)*'(?:[ ,)]*»| (?i:AND|OR)\\b))"
+      ],
+      "IN_PAIRS": "(?:[^«»'{}]|<HOLE>|'(?:[^«»'{}]|<HOLE>)*')*?",
+      "OPEN": " ?(?:\\w+\\()*(?:\\\"(?:[^\\\"«»{}]*|[(`%]*\\\"[(`\\\"%]*)|[(`%][(`\\\"%]*|)(?<!%\\()",
+      "OPERAND": "(?:[=<>~]|(?<=[\\w)] )[-+/](?= )|\\|\\||\\b(?i:I?LIKE|IN(?!TERVAL| ?\\()|REGEXP|OFFSET|TOP|INTERVAL)|\\b(?i:BETWEEN)(?: [^\\s{}]+ (?i:AND))?)<OPEN>",
+      "LIMIT": "\\b(?i:LIMIT)(?: ?(?:\\w+|<HOLE>) ?,)?<OPEN>",
+      "LIST": "\\b(?:(?i:VALUES)|(?i:IN)(?! ?\\( ?(?i:SELECT|WITH)\\b)(?= ?\\())",
+      "PART": "[^«»'(){}]|<HOLE>|'[^«»']*'",
+      "ROWS": "\\(\\(?(?:<PART>|\\((?:<PART>|\\(<PART>*\\))*\\)|\\) ?, ?\\()*?",
+      "IN_QUOTES": "'[^«»'{}]*(?:<HOLE>[^«»'{}]*)*",
+      "VALUE_PLACE": [
+        "<OPERAND>",
+        "<LIMIT>",
+        "\\b(?i:BETWEEN) \\S+ (?i:AND)<OPEN>",
+        "(?<!= )(?:<LIST>|\\bVALUE) ?(?:<ROWS>(?:\\w*\\()*)?(?<![:@$])(?<!%\\()"
+      ],
+      "NO_VALUE_PLACE": "(?:<OPERAND><HOLE>|<LIMIT><HOLE>(?! ?, ?\\{)|(?!<OPERAND>\\{|<LIMIT>\\{|<LIST> ?[({])[^«»'{}]|<LIST> ?<ROWS>\\)(?! ?, ?\\()|<HOLE>|'(?:[^«»'{}]|<HOLE>)*')*?(?i:(?<!\\} and ))",
+      "SAFE": [
+        "(?!(?:html\\.|markupsafe\\.)?escape\\()(?![\\w.]*(?i:get|fetch|read|random|new|daily)\\w*_quotes?\\()[^{}]*?\\b(?<!\\bre\\.)(?<!\\bshlex\\.)(?!un|literal_eval|urlsafe|safe_(?:get|str|text|load))\\w*(?i:quote|escape|literal|identifier|mogrify|adapt|sanit|valid|safe)\\w*\\([^{}]*\\)\\}"
+      ],
+      "NO_VALUE": [
+        "(?![^{}]*(?i:placeholder)\\w*\\([^{}]*\\)\\.get\\()[^{}]*(?:(?i:placeholder|question_?mark|qmark)|\\bph\\b)[^{}]*\\}",
+        "one_of\\(rows\\)",
+        "self\\.size\\b"
+      ],
+      "NO_QUOTES": "[^{}]*\\.replace\\(apostrophe,",
+      "OURS": [
+        "[^{}]*\\.(?:connect|cursor)\\([^{}]*\\)\\.(?:fetch|execute)",
+        "[^{}]*(?i:conf|setting|schema|manifest)[^{}]*\\.(?:json|ya?ml|toml|ini|cfg)\\b",
+        "(?:self|cls)\\b(?![^{}]*\\b(?:request|kwargs|args|get_\\w*arguments?)\\b)",
+        "(?:(?:cur|curs|cursor|conn|connection)\\d*|os|rows?|res|results?|\\w*(?i:config|settings|cfg)\\w*|(?i:(?:\\w*_)?(?:conf|meta|metadata)(?:_\\w*)?))\\b",
+        "\\w*(?i:quer(?:y|ies)|sql|stmt|statement)(?!_?(?i:table|column|name|input|filter|where|cond|clause))\\w*\\}",
+        "(?!\\w+\\.get_query_arg)[\\w.]*(?i:where|clause|filter|cond|quer(?:y|ies)|sql|(?:order|sort|group)_?by)\\w*\\([^{}]*\\)\\}"
+      ],
+      "SETTING": "(?:self\\.|app\\.|current_app\\.)?(?i:conf|cfg|config|settings)\\b",
+      "DOUBLED": "(?<=[\\\"`\\[]\\{)[^{}]*\\.replace\\((?:quotation|backtick|\\]),",
+      "INPUT": [
+        "\\w+(?:\\[[^\\[\\]{}]*\\]|\\.\\w+\\([^(){}]*\\))*",
+        "[^{}]*\\b(?:(?:current_)?request|req|(?:raw_)?input|stdin|text_input|text_area|message\\.(?:text|content)|argv|args|kwargs|options?|opts|docopt|parse_(?:known_)?args|parse_qsl?|get_\\w*arguments?|params?|filters?|payload|form|body|data|csv|json|open|read_(?:csv|excel|json|parquet)|widgets|dag_run|KafkaConsumer)\\b[^{}]*"
+      ],
+      "ASKS": "\\b(?<!re\\.)(?i:(?:db|cur|cursor|conn?|connection|session|engine|database)\\.(?!\\w*(?:error|format|log|print|debug|info|warn|trace|escape))\\w+|q|(?!\\w*(?:error|format|log|print))\\w*(?:sql|query|select|lookup|_db)\\w*|scalar|rows?|records?|fetch\\w*|run\\w*|exec\\w*|read\\w*|get(?!text)\\w*|count|one|all|first|find\\w*|search\\w*|ask\\w*)\\(",
+      "MESSAGE": [
+        "^raise\\b",
+        "^(?!<BEFORE>*?(?:<SINK>|<ASKS>«[ (]*<SQL>))(?:assert\\b|<BEFORE>*?\\b(?:assert\\w*|print|flash|s?echo|style|_?log|debug|info|warn|warning|error|success|trace|exception|critical|fatal|fail|exit|confirm|input|\\w*_?alert|\\w*[sS]tatus|showMessage|add_argument|(?:st|tqdm|std(?:err|out))\\.write|st\\.(?:code|markdown|text|caption|(?:sub)?header|title)|\\w*(?i:error|warning|message|log)s?\\.append)\\()",
+        "^(?!<BEFORE>*?(?:<SINK>|<ASKS>«[ (]*<SQL>|(?:\\b(?i:\\w*query|source|stmt|statement)=|«(?i:\\w*query|sql|stmt|statement)»: )«[ (]*<SQL>))<BEFORE>*?(?:«(?i:errors?|message|msg|detail|reason|text|title|label|status|info|warning)»: |\\b(?i:title|label|text|message|msg|help|description|detail|error|reason|prompt|caption)=)«(?=[^«»]*\\{)",
+        "^(?:(?!<SINK>«)<BEFORE>)*<SINK>«(?=<SQL_WORD>)[^«»{}]*»,(?!.*(?:<SINK>|\\bAsIs\\((?:«[^«»{}]*)?\\{))",
+        "^(?!<BEFORE>*?<SINK>)(?!\\w*(?i:quer|sql|stmt|statement))\\w*(?i:msg|message|note|prompt|help|usage|title|label|html|reply|answer|description|doc|expect|error|reason|detail|status|jql|kql|cypher|promql|logql|gaql|odata)\\w*(?:: \\w+)? \\+?= [\\[({]*«",
+        "«(?! ?(?i:SELECT|INSERT|UPDATE|DELETE)\\b)[^«»]*\\(\\w+:(?!:)[A-Z{]",
+        "\\bre\\.\\w+\\(«[^«»]*<SQL>"
+      ],
+      "SQL_FILE": "(?i:sql|\\b(?:select|insert|update|delete|replace|create|alter|drop|truncate|where|order by|group by|execute\\w*|raw|query|cursor|pragma)\\b)"
+    },
+    "pattern": [
+      "^(?=[^{]*\\{)<BEFORE>*?<QUERY><IN_PAIRS>(?:<IN_QUOTES>\\{(?!<NO_QUOTES>)|<VALUE_PLACE>\\{(?!<NO_VALUE>))(?!<SAFE>|<SETTING>)",
+      "^(?=[^{]*\\{)<BEFORE>*?<SINK>«(?:(?:<HOLE>|[A-Z][A-Z0-9_.]*)(?: ?\\(?'%?| % (?:[^«»{}]* % )?)|[A-Z][A-Z0-9_.]*)\\{(?!<SAFE>|<NO_VALUE>|<NO_QUOTES>|<OURS>)"
+    ],
     "pattern_not": [
-      "\\.execute\\([^)]*%[^,]+,\\s*\\("
+      "<MESSAGE>"
     ],
-    "pattern_not_file": [
-      "sqlalchemy|sqlmodel|orm"
-    ],
+    "pattern_file": "<SQL_FILE>",
     "find_var": "",
     "remediation": [
       {
-        "source": "\\.execute\\(\\s*(?P<sql>\\\"[^\\\"]*\\\"|'[^']*')\\s*%\\s*\\((?P<args>[^)]+)\\)\\s*\\)",
-        "replacement": ".execute(\\g<sql>, (\\g<args>))",
+        "source": "\\.execute\\(\\s*(?P<sql>\\\"\\s*(?i:select|insert|update|delete)\\b[^\\\"%?\\\\\\n]*(?:[=<>]\\s*|\\b(?i:like)\\s+|\\b(?i:values)\\s*\\((?:[^()\\\"%?\\\\\\n]*,)?\\s*))'%s'(?!')(?P<end>[^\\\"%?\\\\\\n]*\\\")\\s*%\\s*(?P<open>\\(\\s*)?(?P<value>[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*)\\s*(?(open)\\))\\s*\\)",
+        "replacement": ".execute(\\g<sql>?\\g<end>, (\"%s\" % \\g<value>,))",
         "imports": "",
-        "comment": "use parameterized query (driver-handled escaping) instead of % interpolation"
+        "comment": "",
+        "when_file": "(?m)\\A(?=[\\s\\S]*?(?:^[ \\t]*(?:from|import(?:[ \\t]+[\\w.]+(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*,)*)[ \\t]+\\b(?:sqlite3|aiosqlite|pyodbc)\\b|\\b(?:sqlite3|aiosqlite|pyodbc)\\b\\.(?:\\w+\\.)*connect\\())(?=[\\s\\S]*?(?:cur|cursor|conn|connect|connection)\\b)",
+        "unless_file": [
+          "\\b(?:paramstyle|cx_Oracle|oracledb|jaydebeapi|asyncpg|duckdb|pypyodbc|teradatasql|trino|prestodb|hdbcli|clickhouse_driver|ibm_db\\w*|apsw|pyhive|vertica_python|pytds|pymonetdb|phoenixdb|fdb|firebirdsql|pyathena|databricks|cymysql)\\b",
+          "(?i:sqlalchemy)|\\b(?:session|engine)\\.execute\\(|\\bdef\\s+execute\\b",
+          "(?<!\\bhtml)(?<!\\bmarkupsafe)(?<!\\bflask)(?<!\\bre)\\.escape\\(|\\bescape_string\\(|(?:(?:\\.replace|\\bre\\.sub)\\(\\s*[rRuU]?|\\bmaketrans\\([^\\n]*)(?:\\\"'\\\"|'\\\\'')",
+          "\\w(?:''|\\\\\\\\')\\w|\\\\{4}",
+          "['\\\"]'[^'\\\"\\n]*'['\\\"]\\s*\\.join\\(",
+          "\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b"
+        ]
       },
       {
-        "source": "\\.execute\\(\\s*(?P<sql>\\\"[^\\\"]*\\\"|'[^']*')\\s*%\\s*(?P<var>\\w+)\\s*\\)",
-        "replacement": ".execute(\\g<sql>, (\\g<var>,))",
+        "source": "\\.execute\\(\\s*(?P<sql>\\\"\\s*(?i:select|insert|update|delete)\\b[^\\\"%?\\\\\\n]*(?:[=<>]\\s*|\\b(?i:like)\\s+|\\b(?i:values)\\s*\\((?:[^()\\\"%?\\\\\\n]*,)?\\s*))'%s'(?!')(?P<end>[^\\\"%?\\\\\\n]*\\\")\\s*%\\s*\\(\\s*(?P<value>[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*)\\s*,\\s*\\)\\s*\\)",
+        "replacement": ".execute(\\g<sql>?\\g<end>, (str(\\g<value>),))",
         "imports": "",
-        "comment": "use parameterized query (driver-handled escaping) instead of % interpolation"
+        "comment": "",
+        "uses": "str",
+        "when_file": "(?m)\\A(?=[\\s\\S]*?(?:^[ \\t]*(?:from|import(?:[ \\t]+[\\w.]+(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*,)*)[ \\t]+\\b(?:sqlite3|aiosqlite|pyodbc)\\b|\\b(?:sqlite3|aiosqlite|pyodbc)\\b\\.(?:\\w+\\.)*connect\\())(?=[\\s\\S]*?(?:cur|cursor|conn|connect|connection)\\b)",
+        "unless_file": [
+          "\\b(?:paramstyle|cx_Oracle|oracledb|jaydebeapi|asyncpg|duckdb|pypyodbc|teradatasql|trino|prestodb|hdbcli|clickhouse_driver|ibm_db\\w*|apsw|pyhive|vertica_python|pytds|pymonetdb|phoenixdb|fdb|firebirdsql|pyathena|databricks|cymysql)\\b",
+          "(?i:sqlalchemy)|\\b(?:session|engine)\\.execute\\(|\\bdef\\s+execute\\b",
+          "(?<!\\bhtml)(?<!\\bmarkupsafe)(?<!\\bflask)(?<!\\bre)\\.escape\\(|\\bescape_string\\(|(?:(?:\\.replace|\\bre\\.sub)\\(\\s*[rRuU]?|\\bmaketrans\\([^\\n]*)(?:\\\"'\\\"|'\\\\'')",
+          "\\w(?:''|\\\\\\\\')\\w|\\\\{4}",
+          "['\\\"]'[^'\\\"\\n]*'['\\\"]\\s*\\.join\\(",
+          "\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b"
+        ]
+      },
+      {
+        "source": "\\.execute\\(\\s*(?P<sql>\\\"\\s*(?i:select|insert|update|delete)\\b[^\\\"%?\\\\\\n]*(?:[=<>]\\s*|\\b(?i:like)\\s+|\\b(?i:values)\\s*\\((?:[^()\\\"%?\\\\\\n]*,)?\\s*))'%s'(?!')(?P<and>[^\\\"%?\\\\\\n]*(?:[=<>]\\s*|\\b(?i:like)\\s+|,\\s*))'%s'(?!')(?P<end>[^\\\"%?\\\\\\n]*\\\")\\s*%\\s*\\(\\s*(?P<one>[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*)\\s*,\\s*(?P<two>[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*)\\s*,?\\s*\\)\\s*\\)",
+        "replacement": ".execute(\\g<sql>?\\g<and>?\\g<end>, (str(\\g<one>), str(\\g<two>)))",
+        "imports": "",
+        "comment": "",
+        "uses": "str",
+        "when_file": "(?m)\\A(?=[\\s\\S]*?(?:^[ \\t]*(?:from|import(?:[ \\t]+[\\w.]+(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*,)*)[ \\t]+\\b(?:sqlite3|aiosqlite|pyodbc)\\b|\\b(?:sqlite3|aiosqlite|pyodbc)\\b\\.(?:\\w+\\.)*connect\\())(?=[\\s\\S]*?(?:cur|cursor|conn|connect|connection)\\b)",
+        "unless_file": [
+          "\\b(?:paramstyle|cx_Oracle|oracledb|jaydebeapi|asyncpg|duckdb|pypyodbc|teradatasql|trino|prestodb|hdbcli|clickhouse_driver|ibm_db\\w*|apsw|pyhive|vertica_python|pytds|pymonetdb|phoenixdb|fdb|firebirdsql|pyathena|databricks|cymysql)\\b",
+          "(?i:sqlalchemy)|\\b(?:session|engine)\\.execute\\(|\\bdef\\s+execute\\b",
+          "(?<!\\bhtml)(?<!\\bmarkupsafe)(?<!\\bflask)(?<!\\bre)\\.escape\\(|\\bescape_string\\(|(?:(?:\\.replace|\\bre\\.sub)\\(\\s*[rRuU]?|\\bmaketrans\\([^\\n]*)(?:\\\"'\\\"|'\\\\'')",
+          "\\w(?:''|\\\\\\\\')\\w|\\\\{4}",
+          "['\\\"]'[^'\\\"\\n]*'['\\\"]\\s*\\.join\\(",
+          "\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b"
+        ]
+      },
+      {
+        "source": "\\.execute\\(\\s*(?P<sql>\\\"\\s*(?i:select|insert|update|delete)\\b[^\\\"%?\\\\\\n]*(?:[=<>]\\s*|\\b(?i:like)\\s+|\\b(?i:values)\\s*\\((?:[^()\\\"%?\\\\\\n]*,)?\\s*))'%s'(?!')(?P<end>[^\\\"%?\\\\\\n]*\\\")\\s*%\\s*(?P<open>\\(\\s*)?(?P<value>[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*)\\s*(?(open)\\))\\s*\\)",
+        "replacement": ".execute(\\g<sql>%s\\g<end>, (\"%s\" % \\g<value>,))",
+        "imports": "",
+        "comment": "",
+        "when_file": "(?m)\\A(?=[\\s\\S]*?(?:^[ \\t]*(?:from|import(?:[ \\t]+[\\w.]+(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*,)*)[ \\t]+\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b|\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b\\.(?:\\w+\\.)*connect\\()|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.))(?=[\\s\\S]*?(?:cur|cursor|conn|connect|connection)\\b)",
+        "unless_file": [
+          "\\b(?:paramstyle|cx_Oracle|oracledb|jaydebeapi|asyncpg|duckdb|pypyodbc|teradatasql|trino|prestodb|hdbcli|clickhouse_driver|ibm_db\\w*|apsw|pyhive|vertica_python|pytds|pymonetdb|phoenixdb|fdb|firebirdsql|pyathena|databricks|cymysql)\\b",
+          "(?i:sqlalchemy)|\\b(?:session|engine)\\.execute\\(|\\bdef\\s+execute\\b",
+          "(?<!\\bhtml)(?<!\\bmarkupsafe)(?<!\\bflask)(?<!\\bre)\\.escape\\(|\\bescape_string\\(|(?:(?:\\.replace|\\bre\\.sub)\\(\\s*[rRuU]?|\\bmaketrans\\([^\\n]*)(?:\\\"'\\\"|'\\\\'')",
+          "\\w(?:''|\\\\\\\\')\\w|\\\\{4}",
+          "['\\\"]'[^'\\\"\\n]*'['\\\"]\\s*\\.join\\(",
+          "\\b(?:sqlite3|aiosqlite|pyodbc)\\b"
+        ]
+      },
+      {
+        "source": "\\.execute\\(\\s*(?P<sql>\\\"\\s*(?i:select|insert|update|delete)\\b[^\\\"%?\\\\\\n]*(?:[=<>]\\s*|\\b(?i:like)\\s+|\\b(?i:values)\\s*\\((?:[^()\\\"%?\\\\\\n]*,)?\\s*))'%s'(?!')(?P<end>[^\\\"%?\\\\\\n]*\\\")\\s*%\\s*\\(\\s*(?P<value>[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*)\\s*,\\s*\\)\\s*\\)",
+        "replacement": ".execute(\\g<sql>%s\\g<end>, (str(\\g<value>),))",
+        "imports": "",
+        "comment": "",
+        "uses": "str",
+        "when_file": "(?m)\\A(?=[\\s\\S]*?(?:^[ \\t]*(?:from|import(?:[ \\t]+[\\w.]+(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*,)*)[ \\t]+\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b|\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b\\.(?:\\w+\\.)*connect\\()|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.))(?=[\\s\\S]*?(?:cur|cursor|conn|connect|connection)\\b)",
+        "unless_file": [
+          "\\b(?:paramstyle|cx_Oracle|oracledb|jaydebeapi|asyncpg|duckdb|pypyodbc|teradatasql|trino|prestodb|hdbcli|clickhouse_driver|ibm_db\\w*|apsw|pyhive|vertica_python|pytds|pymonetdb|phoenixdb|fdb|firebirdsql|pyathena|databricks|cymysql)\\b",
+          "(?i:sqlalchemy)|\\b(?:session|engine)\\.execute\\(|\\bdef\\s+execute\\b",
+          "(?<!\\bhtml)(?<!\\bmarkupsafe)(?<!\\bflask)(?<!\\bre)\\.escape\\(|\\bescape_string\\(|(?:(?:\\.replace|\\bre\\.sub)\\(\\s*[rRuU]?|\\bmaketrans\\([^\\n]*)(?:\\\"'\\\"|'\\\\'')",
+          "\\w(?:''|\\\\\\\\')\\w|\\\\{4}",
+          "['\\\"]'[^'\\\"\\n]*'['\\\"]\\s*\\.join\\(",
+          "\\b(?:sqlite3|aiosqlite|pyodbc)\\b"
+        ]
+      },
+      {
+        "source": "\\.execute\\(\\s*(?P<sql>\\\"\\s*(?i:select|insert|update|delete)\\b[^\\\"%?\\\\\\n]*(?:[=<>]\\s*|\\b(?i:like)\\s+|\\b(?i:values)\\s*\\((?:[^()\\\"%?\\\\\\n]*,)?\\s*))'%s'(?!')(?P<and>[^\\\"%?\\\\\\n]*(?:[=<>]\\s*|\\b(?i:like)\\s+|,\\s*))'%s'(?!')(?P<end>[^\\\"%?\\\\\\n]*\\\")\\s*%\\s*\\(\\s*(?P<one>[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*)\\s*,\\s*(?P<two>[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*)\\s*,?\\s*\\)\\s*\\)",
+        "replacement": ".execute(\\g<sql>%s\\g<and>%s\\g<end>, (str(\\g<one>), str(\\g<two>)))",
+        "imports": "",
+        "comment": "",
+        "uses": "str",
+        "when_file": "(?m)\\A(?=[\\s\\S]*?(?:^[ \\t]*(?:from|import(?:[ \\t]+[\\w.]+(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*,)*)[ \\t]+\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b|\\b(?:MySQLdb|pymysql|aiomysql|mysql|mariadb|psycopg2?|pg8000|redshift_connector|pymssql|snowflake|django\\.db|flask_mysqldb|flaskext)\\b\\.(?:\\w+\\.)*connect\\()|\\A(?![\\s\\S]*?^[ \\t]*(?:import|from)[ \\t])(?=[\\s\\S]*\\brequest\\.))(?=[\\s\\S]*?(?:cur|cursor|conn|connect|connection)\\b)",
+        "unless_file": [
+          "\\b(?:paramstyle|cx_Oracle|oracledb|jaydebeapi|asyncpg|duckdb|pypyodbc|teradatasql|trino|prestodb|hdbcli|clickhouse_driver|ibm_db\\w*|apsw|pyhive|vertica_python|pytds|pymonetdb|phoenixdb|fdb|firebirdsql|pyathena|databricks|cymysql)\\b",
+          "(?i:sqlalchemy)|\\b(?:session|engine)\\.execute\\(|\\bdef\\s+execute\\b",
+          "(?<!\\bhtml)(?<!\\bmarkupsafe)(?<!\\bflask)(?<!\\bre)\\.escape\\(|\\bescape_string\\(|(?:(?:\\.replace|\\bre\\.sub)\\(\\s*[rRuU]?|\\bmaketrans\\([^\\n]*)(?:\\\"'\\\"|'\\\\'')",
+          "\\w(?:''|\\\\\\\\')\\w|\\\\{4}",
+          "['\\\"]'[^'\\\"\\n]*'['\\\"]\\s*\\.join\\(",
+          "\\b(?:sqlite3|aiosqlite|pyodbc)\\b"
+        ]
       }
     ]
+  },
+  {
+    "id": "SQL-NAME-IN-QUERY-001",
+    "description": "table, column or clause of a SQL query taken from a variable (SQL injection): a placeholder can't stand for it. Use a name only if it is in a fixed list of allowed ones, and write a clause in the code, with placeholders for its values",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-089"
+    ],
+    "scan": "statements",
+    "pattern": "^(?=[^{]*\\{)<BEFORE>*?(?:<QUERY><NO_VALUE_PLACE>|« ?(?i:PRAGMA)\\b[^«»;]*?|\\bAsIs\\((?:«[^«»{}]*)?(?=\\{)|\\.(?:order_by|group_by|filter|where|having)\\((?:[\\w.]+\\.)?(?:text|literal_column)\\(«)(?<!(?i:from) \\()(?<!(?i:explain) )\\{(?!<SAFE>|<NO_VALUE>|<OURS>|<DOUBLED>|<NO_QUOTES>[^{}]*\\}')<INPUT>\\}",
+    "pattern_not": [
+      "<MESSAGE>"
+    ],
+    "pattern_file": "<SQL_FILE>",
+    "find_var": "",
+    "remediation": []
+  },
+  {
+    "id": "SQL-QUERY-FROM-INPUT-001",
+    "description": "SQL query that comes from user input (SQL injection): write the query in the code and take only its values from the user",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-089"
+    ],
+    "scan": "statements",
+    "pattern": "^(?=.*?\\b(?:request|(?:raw_|text_)?input|text_area|message|argv|get_argument|context\\.args)\\b)<BEFORE>*?(?:<RUNS_SQL>|<RUNS_QUERY>(?!.*\\bvariables\\b)|<TAKES_SQL>|<TEXT>)\\((?![^{}«»]{0,160}\\})(?:\\w+=)?<AS_TEXT>*«?\\{?<AS_TEXT>*[\\w. ]*\\b(?:request(?:\\[|\\.(?:args|form|values|json|data|GET|POST|body|text|query\\w*|params|cookies|files|get\\w*|post|read)\\b)|(?:raw_|text_)?input\\(|text_area\\(|get_argument\\(|message\\.(?:text|content)\\b|(?:argv|context\\.args)\\b)(?![^«»]*»\\.(?:read|open))",
+    "pattern_not": [
+      "<MESSAGE>"
+    ],
+    "pattern_file": "(?i:sql|cursor|database|asyncpg|\\bconn\\b|\\.(?:execute\\w*|raw)\\(|\\bselect\\b[^\\n]{0,300}\\bfrom\\b)",
+    "find_var": "",
+    "remediation": []
+  },
+  {
+    "id": "SQL-FUNC-TEMPLATE-001",
+    "description": "Value put in quotes into the SQL of a database function (SQL injection): give it as an expression, Value(text)",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-089"
+    ],
+    "pattern": "\\btemplate[ ]*=[ ]*\\(?[ ]*[\\\"'](?=.*%\\((?:expressions|function)\\)s).*'%\\(\\w+\\)s'",
+    "pattern_not": [],
+    "pattern_file": "\\A(?=[\\s\\S]*\\bdjango\\b)[\\s\\S]*\\b(?:Func|Aggregate|Transform|Lookup)\\b",
+    "find_var": ""
   }
 ]

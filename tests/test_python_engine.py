@@ -53,11 +53,10 @@ PYTHON_ENGINE_SUPPORTED_FIXTURES = [
     "005_md5_password",
     # Step 6: fixtures for the new remediation rules added on top of
     # Devaic v2.0. Each one exercises a specific drop-in safe-replacement
-    # remediation (random→secrets, sha1→sha512, yaml.dump→safe_dump, etc.)
+    # remediation (random→secrets, sha1→sha512, etc.)
     # so a regression in any of those rules surfaces here.
     "010_random_for_token",
     "011_sha1_password",
-    "012_yaml_dump",
     "013_ssl_unverified",
     "014_flask_debug",
     "015_pickle_load",
@@ -69,6 +68,7 @@ PYTHON_ENGINE_SUPPORTED_FIXTURES = [
 # rule matches, and that's a behavior independent of how many rules are
 # loaded.
 PYTHON_ENGINE_SAFE_FIXTURES = [
+    "012_yaml_dump",  # writing YAML does no harm (reading it may)
     "100_safe_code",
     "101_comments_only",
 ]
