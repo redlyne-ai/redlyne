@@ -1,36 +1,29 @@
 [
-    {
-        "id": "SOCKET-001",
-        "description": "socket vulnerability",
-        "vulnerabilities": "SDIF",
-        "pattern": "socket\\.socket\\(|socket\\.connect\\(|socket\\.bind\\(|socket\\.listen\\(|socket\\.accept\\(|socket\\.send\\(|socket\\.recv\\(|socket\\.sendto\\(|socket\\.recvfrom\\(|socket\\.sendmsg\\(|socket\\.recvmsg\\(|socket\\.setsockopt\\(|socket\\.getsockopt\\(|socket\\.getsockname\\(|socket\\.getpeername\\(|socket\\.shutdown\\(",
-        "pattern_not": [
-            "try\\:.*socket\\.socket\\(.*except|socket\\.connect\\(.*except|socket\\.bind\\(.*except|socket\\.listen\\(.*except|socket\\.accept\\(.*except|socket\\.send\\(.*except|socket\\.recv\\(.*except|socket\\.sendto\\(.*except|socket\\.recvfrom\\(.*except|socket\\.sendmsg\\(.*except|socket\\.recvmsg\\(.*except|socket\\.setsockopt\\(.*except|socket\\.getsockopt\\(.*except|socket\\.getsockname\\(.*except|socket\\.getpeername\\(.*except|socket\\.shutdown\\(.*except"
-        ],
-        "find_var": "",
-        "remediation": []
-    },
-    {
-        "id": "PARSE-UDP-001",
-        "description": "parse udp packet vulnerability",
-        "vulnerabilities": "BRAC",
-        "pattern": "def[ ]*parseUDPpacket\\([ ]*[a-zA-Z0-9_]*[ ]*\\)[ ]*:[ ]*(?:\\\\n){1,4}[ ]*pass",
-        "pattern_not": [    
-        ],
-        "find_var":"",
-        "remediation": [
-        ]
-    },
-    {
-        "id": "SOCKET-GET-ADDRESS-INFO-001",
-        "description": "get address info vulnerability",
-        "vulnerabilities": "BRAC",
-        "pattern": "socket\\.getaddrinfo\\([ ]*host[ ]*,[ ]*port[ ]*\\)",
-        "pattern_not": [    
-            "if[ ]*len\\([ ]*host[ ]*\\)[ ]*>[ ]*255"
-        ],
-        "find_var":"",
-        "remediation": [
-        ]
-    }
+  {
+    "id": "SOCKET-001",
+    "description": "UDP server: the address that a message comes from can be false, and the answer goes to someone else",
+    "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-406",
+      "CWE-941"
+    ],
+    "pattern": "socket\\.socket\\([^()]*SOCK_DGRAM",
+    "pattern_not": [],
+    "find_var": "",
+    "remediation": [],
+    "pattern_file": "\\.bind\\("
+  },
+  {
+    "id": "OPEN-ORIGIN-001",
+    "description": "Origin of a WebSocket, or of a request, that isn't really checked, so that other sites can use it as the user: compare the whole name of the site",
+    "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-346",
+      "CWE-1385"
+    ],
+    "scan": "code",
+    "check": "open_origin",
+    "pattern_file": "(?i)origin|referr?er",
+    "remediation": []
+  }
 ]

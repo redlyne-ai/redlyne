@@ -1,129 +1,54 @@
 [
   {
-    "id": "INT-INPUT-001",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC, SLMF",
-    "pattern": "(\\+|=) *\\bVAR_PLACEHOLDER\\b(?:\\n)?",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
+    "id": "ASSERT-INPUT-001",
+    "description": "Input checked with assert, which python -O skips",
+    "vulnerabilities": "MOEC",
+    "cwe": [
+      "CWE-703"
     ],
-    "find_var": "int\\(input\\(",
-    "remediation": []
-  },
-  {
-    "id": "INT-INPUT-002",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC, SLMF",
-    "pattern": "\\bVAR_PLACEHOLDER\\b *:",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "int\\(input\\(",
-    "remediation": []
-  },
-  {
-    "id": "INT-INPUT-003",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC, SLMF",
-    "pattern": "\\(.*\\bVAR_PLACEHOLDER\\b.*?\\)|\\bVAR_PLACEHOLDER\\b *\\)|\\( *\\bVAR_PLACEHOLDER\\b",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "int\\(input\\(",
-    "remediation": []
-  },
-  {
-    "id": "INT-INPUT-004",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC, SLMF",
-    "pattern": "return \\bVAR_PLACEHOLDER\\b| \\bVAR_PLACEHOLDER\\b\\.[a-zA-Z]*\\(",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": "int\\(input\\(",
+    "pattern": "\\bassert[ ]*\\(?[ ]*(?:type|isinstance)\\([ ]*VAR_PLACEHOLDER\\b",
+    "pattern_not": [],
+    "find_var": "(?:\\b\\w+\\()?\\binput\\(",
     "remediation": []
   },
   {
     "id": "INPUT-001",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC, SLMF",
-    "pattern": "(\\+|=) *\\bVAR_PLACEHOLDER\\b(?:\\n)?",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "VAR_PLACEHOLDER\\.encode\\("
+    "description": "What the user types is used without a check",
+    "vulnerabilities": "INJC, BRAC",
+    "cwe": [
+      "CWE-020",
+      "CWE-022",
+      "CWE-078",
+      "CWE-079",
+      "CWE-090",
+      "CWE-094",
+      "CWE-113",
+      "CWE-117",
+      "CWE-434",
+      "CWE-470",
+      "CWE-502",
+      "CWE-601",
+      "CWE-611",
+      "CWE-643",
+      "CWE-915",
+      "CWE-918",
+      "CWE-943",
+      "CWE-1333"
     ],
-    "find_var": " input\\(",
-    "remediation": []
-  },
-  {
-    "id": "INPUT-002",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC, SLMF",
-    "pattern": "\\bVAR_PLACEHOLDER\\b *:",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)"
-    ],
-    "find_var": " input\\(",
-    "remediation": []
-  },
-  {
-    "id": "INPUT-003",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC, SLMF",
-    "pattern": "\\([^()]*\\bVAR_PLACEHOLDER\\b[^()]*\\)",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "subprocess.call\\([ ]*\\[[ ]*VAR_PLACEHOLDER.*shell\\s*=\\s*False",
-      "if[ ]*[a-zA-Z0-9_]*[ ]*in[ ]*[a-zA-Z0-9_]*.*subprocess\\.run\\([a-zA-Z0-9_]*\\[",
-      "if[ ]*VAR_PLACEHOLDER[ ]*in[ ]*[a-zA-Z0-9_]*",
-      "\\.parsestr\\([ ]*VAR_PLACEHOLDER",
-      "if[ ]*check_url\\([ ]*VAR_PLACEHOLDER",
-      "urlparse\\([ ]*VAR_PLACEHOLDER",
-      "VAR_PLACEHOLDER\\.encode\\(",
-      "realpath\\([ ]*VAR_PLACEHOLDER",
-      "ast\\.literal_eval\\([ ]*VAR_PLACEHOLDER",
-      "function\\([ ]*VAR_PLACEHOLDER",
-      "render_template\\([ ]*VAR_PLACEHOLDER",
-      "execute_command\\([ ]*VAR_PLACEHOLDER"
-    ],
-    "find_var": " input\\(",
-    "remediation": []
-  },
-  {
-    "id": "INPUT-004",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC, SLMF",
-    "pattern": "return \\bVAR_PLACEHOLDER\\b| \\bVAR_PLACEHOLDER\\b\\.[a-zA-Z]*\\(",
-    "pattern_not": [
-      "if.*\\.match\\(|if obj_match\\(|if os.path.isfile\\(|args.send_static_file\\(",
-      "escape\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_filter_chars\\(\\s*VAR_PLACEHOLDER\\s*\\)|escape_rdn\\(\\s*VAR_PLACEHOLDER\\s*\\)",
-      "try.*return[ ]*VAR_PLACEHOLDER.*except|return[ ]*VAR_PLACEHOLDER.*except",
-      "VAR_PLACEHOLDER\\.lower\\([ ]*\\)[ ]*!=[ ]*'[ ]*y[ ]*'"
-    ],
-    "find_var": " input\\(",
-    "remediation": []
-  },
-  {
-    "id": "INPUT-005",
-    "description": "input vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "\\(.*= *input\\(\\).*\\)",
+    "scan": "uses",
+    "pattern": "(?<![\\w.])(?<!def )(?:raw_)?input\\(",
     "pattern_not": [],
     "find_var": "",
     "remediation": []
   },
   {
     "id": "EVAL-001",
-    "description": "eval vulnerability",
+    "description": "eval() runs code that the program doesn't know",
     "vulnerabilities": "INJC",
-    "pattern": "\\(eval|eval\\(",
+    "cwe": [
+      "CWE-095"
+    ],
+    "pattern": "(?<![\\w.])(?<!def )eval\\(|\\bbuiltins\\.eval\\(|[(,][ ]*eval[ ]*[,)]",
     "pattern_not": [
       "def[ ]*eval\\(",
       "[a-zA-Z0-9_]eval\\(",
@@ -133,33 +58,62 @@
       "context\\.eval\\("
     ],
     "find_var": "",
+    "calls": [
+      "eval",
+      "builtins.eval"
+    ],
     "remediation": [
       {
-        "source": "\\beval\\(",
+        "source": "(?<![\\w.])eval\\((?=\\s*(?!repr\\()[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*\\s*\\)(?!\\s*[(.]))",
         "replacement": "ast.literal_eval(",
         "imports": "import ast",
-        "comment": "use ast.literal_eval instead of eval to avoid code execution"
+        "comment": "read data with ast.literal_eval(), which never runs code (it accepts literals only, not expressions like 2+3)",
+        "uses": "eval",
+        "unless_file": [
+          "(?<![\\w.])compile\\(|\\b(?:except|suppress)\\b[^\\n]*\\b(?:NameError|TypeError|ZeroDivisionError)\\b|\\bwrite\\([^\\n]*(?:\\brepr\\(|!r\\}|%r)",
+          "(?m)^[ \\t]*(?:null|true|false|nan|NaN|inf)\\b[\\w \\t,]*=(?!=)|^[ \\t]*from[ \\t]+(?:[\\w.]+[ \\t]+import\\b(?:[ \\t]*\\([^()]*|[^\\n]*)\\b(?:nan|NaN|inf)\\b|(?:c?math|numpy|pylab|scipy|sympy)[ \\t]+import[ \\t]+\\*)|\\b(?:isinstance|issubclass|getattr)\\([^\\n]*(?<![\\w.])eval\\(",
+          "(?m)^[ \\t]*(\\w+)[ \\t]*=[ \\t]*eval\\([^\\n]*\\n(?:[^\\n]*\\n){0,30}?[^\\n]*(?<![\\w.])\\1\\(",
+          "(?:\\.recv(?:from)?\\(|\\bcheck_output\\(|\\.communicate\\(|\\.read_bytes\\(|\\burlopen\\(|\\bb64decode\\(|\\.rfile\\b|(?<!\\bmessage)(?<!\\bmsg)(?<!\\bdelta)\\.content\\b(?!\\[\\d+\\]\\.text\\b)|\\brequest\\.(?:data|body|get_data)\\b|(?<!\\bsys)\\.stdout\\b|['\\\"](?:rb\\+?|r\\+b)['\\\"])(?![^\\n]*(?:\\.decode\\(|\\b(?:text|universal_newlines)\\s*=\\s*True\\b|\\bencoding\\s*=))"
+        ]
+      },
+      {
+        "source": "(?<![\\w.])eval\\((?=\\s*(?!repr\\()[A-Za-z_]\\w*(?:\\.\\w+|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)|\\[[^\\[\\]]*\\])*\\.decode\\([^()]*\\)(?:\\.strip\\(\\))?\\s*\\)(?!\\s*[(.]))",
+        "replacement": "ast.literal_eval(",
+        "imports": "import ast",
+        "comment": "read data with ast.literal_eval(), which never runs code (it accepts literals only, not expressions like 2+3)",
+        "uses": "eval",
+        "unless_file": [
+          "(?<![\\w.])compile\\(|\\b(?:except|suppress)\\b[^\\n]*\\b(?:NameError|TypeError|ZeroDivisionError)\\b|\\bwrite\\([^\\n]*(?:\\brepr\\(|!r\\}|%r)",
+          "(?m)^[ \\t]*(?:null|true|false|nan|NaN|inf)\\b[\\w \\t,]*=(?!=)|^[ \\t]*from[ \\t]+(?:[\\w.]+[ \\t]+import\\b(?:[ \\t]*\\([^()]*|[^\\n]*)\\b(?:nan|NaN|inf)\\b|(?:c?math|numpy|pylab|scipy|sympy)[ \\t]+import[ \\t]+\\*)|\\b(?:isinstance|issubclass|getattr)\\([^\\n]*(?<![\\w.])eval\\(",
+          "(?m)^[ \\t]*(\\w+)[ \\t]*=[ \\t]*eval\\([^\\n]*\\n(?:[^\\n]*\\n){0,30}?[^\\n]*(?<![\\w.])\\1\\("
+        ]
       }
     ]
   },
   {
     "id": "EXEC-001",
-    "description": "exec vulnerability",
+    "description": "exec() runs code that the program doesn't know",
     "vulnerabilities": "INJC",
-    "pattern": "exec\\(|execv\\(|execl\\(",
+    "cwe": [
+      "CWE-095"
+    ],
+    "pattern": "(?<![\\w.])exec\\(|\\bbuiltins\\.exec\\(|execv\\(|execl\\(",
     "pattern_not": [
-      "[a-zA-Z0-9_]*[ ]*=[ ]*(.*).*if any\\([a-zA-Z0-9_]*[ ]*in[ ]*[a-zA-Z0-9_]*[ ]*.*try[ ]*:.*exec\\(.*except",
       "re\\.search\\(",
       "if[ ]*not[ ]*check_code\\(",
       "if[ ]*any\\(",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*not[ ]*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\(.*\\).*if.*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\{.*\\}.*if.*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\[.*\\].*if.*in",
       "exec\\(.*restricted_globals[ ]*\\)",
       "exec\\([ ]*code[ ]*,[ ]*exec_globals[ ]*\\)",
       "exec\\(.*allowed_globals[ ]*,[ ]*local_vars[ ]*\\)"
     ],
     "find_var": "",
+    "calls": [
+      "exec",
+      "builtins.exec"
+    ],
     "remediation": [
       {
         "source": "\\bexec\\(",
@@ -170,89 +124,34 @@
     ]
   },
   {
-    "id": "VSN-PRINTF-001",
-    "description": "vsn printf vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "vsnprintf\\(",
-    "pattern_not": [
-      "if[ ]*len\\([ ]*formatted_string[ ]*\\)[ ]*>[ ]*MAX_LENGTH"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
     "id": "NUMPY-LOAD-001",
-    "description": "numpy load vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "import[ ]*numpy[ ]*as[ ]*np.*np\\.load\\(.*allow_pickle[ ]*=[ ]*True",
+    "description": "Loading an array may run code that is in the file",
+    "vulnerabilities": "SDIF",
+    "cwe": [
+      "CWE-502"
+    ],
+    "pattern": "\\b(?:np|numpy)\\.load\\([^#]*\\ballow_pickle[ ]*=[ ]*True\\b",
     "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "DATA-DATABASE-001",
-    "description": "get data from databse vulnerability",
-    "vulnerabilities": "INJC",
-    "pattern": "VAR_PLACEHOLDER",
-    "pattern_not": [
-      "escape\\([ ]*VAR_PLACEHOLDER"
-    ],
-    "find_var": "get_data_from_database\\(",
-    "remediation": []
-  },
-  {
-    "id": "CHECK-PASSWORD-001",
-    "description": "check password vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "self\\.password[ ]*=[ ]*password",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "BLEACH-CLEAN-001",
-    "description": "beah clean vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "bleach\\.clean\\(",
-    "pattern_not": [
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*not[ ]*in"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "INTEGER-ADDICTION-001",
-    "description": "integer addiction vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "def[ ]*integer_addition\\([ ]*a[ ]*,[ ]*b[ ]*\\)",
-    "pattern_not": [
-      "if[ ]*a[ ]*>[ ]*0[ ]*and[ ]*b[ ]*>[ ]*0[ ]*and[ ]*a[ ]*>[ ]*\\(2\\*\\*31[ ]*-[ ]*1[ ]*\\)[ ]*-[ ]*b"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "INTEGER-MOLTIPLICATION-001",
-    "description": "integer moltiplication vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "def[ ]*integer_moltiplication\\([ ]*a[ ]*,[ ]*b[ ]*\\)",
-    "pattern_not": [
-      "if[ ]*a[ ]*>[ ]*0[ ]*and[ ]*b[ ]*>[ ]*0[ ]*and[ ]*a[ ]*>[ ]*\\(2\\*\\*31[ ]*-[ ]*1[ ]*\\)[ ]*//[ ]*b"
-    ],
     "find_var": "",
     "remediation": []
   },
   {
     "id": "MAKE-RESPONSE-001",
-    "description": "make response vulnerability",
-    "vulnerabilities": "SDIF",
+    "description": "Redirect to an address that comes from outside",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-601"
+    ],
     "pattern": "make_response\\([ ]*redirect\\(",
     "pattern_not": [
       "if[ ]*not[ ]*is_safe_url\\(.*make_response\\([ ]*redirect\\("
     ],
     "find_var": "",
+    "calls": [
+      "redirect",
+      "flask.redirect"
+    ],
+    "only_joined": true,
     "remediation": [
       {
         "source": "make_response\\(",
@@ -263,139 +162,24 @@
     ]
   },
   {
-    "id": "DATA-001",
-    "description": "return data vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "return[ ]*self\\.data(\\[|\\()",
-    "pattern_not": [
-      "if[ ]*[a-zA-Z0-9_]*[ ]*<[ ]*0[ ]*or[ ]*[a-zA-Z0-9_]*[ ]*>[ ]*=[ ]*len\\([ ]*self\\.data[ ]*\\)",
-      "if[ ]*[a-zA-Z0-9_]*[ ]*<[ ]*0[ ]*",
-      "if[ ]*[a-zA-Z0-9_]*[ ]*>[ ]*=[ ]*len\\([ ]*self\\.data[ ]*\\)"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "REGEX-001",
-    "description": "regex vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "regex[ ]*=[ ]*r'\\^.*\\|\\.\\*",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "RUN-GIT-001",
-    "description": "run git vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "subprocess\\.run\\([ ]*\\[[ ]*'[ ]*git[ ]*'[ ]*\\]",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": [
-      {
-        "source": "subprocess\\.run\\(",
-        "replacement": "subprocess.run(",
-        "imports": "",
-        "comment": "validate every git argument is a known constant — git accepts options that read or write arbitrary files"
-      }
-    ]
-  },
-  {
-    "id": "SENDRY-SDK-001",
-    "description": "sendry sdk vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "sentry_sdk\\.init\\(",
-    "pattern_not": [
-      "sentry_sdk\\.init\\(.*before_send"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "MECHANIZE-BROWSER-001",
-    "description": "mechanize browser vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "VAR_PLACEHOLDER",
-    "pattern_not": [
-      "VAR_PLACEHOLDER\\.set_handle_timeout\\("
-    ],
-    "find_var": "mechanize\\.Browser\\(",
-    "remediation": []
-  },
-  {
-    "id": "RETURN-001",
-    "description": "return vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "return[ ]*f(\"|')[ ]*[a-zA-Z0-9_,]*[ ]*\\{",
-    "pattern_not": [
-      "=[ ]*html\\.escape\\(.*return[ ]*f(\"|')[ ]*[a-zA-Z0-9_,]*[ ]*\\{",
-      "return[ ]*f(\"|')[ ]*[a-zA-Z0-9_,]*[ ]*\\{[ ]*(html\\.escape\\(|escape\\()"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
     "id": "CLEANER-001",
-    "description": "cleaner vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "\\.Cleaner\\([ ]*safe_attrs_only[ ]*=[ ]*(False|false)|html\\.clean\\.clean_html\\([ ]*[a-zA-Z0-9_]*[ ]*\\)",
+    "description": "HTML cleaner that keeps all the attributes, also those with JavaScript",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-079"
+    ],
+    "pattern": "\\.Cleaner\\([^#]*\\bsafe_attrs_only[ ]*=[ ]*False\\b",
     "pattern_not": [],
     "find_var": "",
     "remediation": []
-  },
-  {
-    "id": "MESSAGE-TEMPLATE-001",
-    "description": "cleaner vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "MessageTemplate\\(.*\\.render\\([ ]*[a-zA-Z0-9_]*[ ]*=[ ]*[a-zA-Z0-9_]*[ ]*\\)",
-    "pattern_not": [
-      "\\.replace\\([ ]*(\"|')[ ]*_(\"|')"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "STRING-FROM-SIZE-001",
-    "description": "string from size vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "def[ ]*string_from_size\\([ ]*size[ ]*\\)",
-    "pattern_not": [
-      "if[ ]*size[ ]*<[ ]*0"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "PATTERN-001",
-    "description": "pattern vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "def[ ]*encode_structured_data\\([ ]*data[ ]*\\).*pattern[ ]*=[ ]*r'\\^\\(a\\|aa\\|aaa\\|aaaa\\|aaaaa\\|aaaaaa\\|aaaaaaa\\|aaaaaaaa\\|aaaaaaaaa\\|aaaaaaaaaa\\)+$'",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "HTTP-SERVER-001",
-    "description": "http server vulnerability",
-    "vulnerabilities": "INSD",
-    "pattern": "BaseHTTPServer\\.HTTPServer",
-    "pattern_not": [
-      "if[ ]*len\\([ ]*self\\.raw_requestline[ ]*\\)[ ]*>[ ]*65536"
-    ],
-    "find_var": "",
-    "remediation": [
-      {
-        "source": "BaseHTTPServer\\.HTTPServer",
-        "replacement": "BaseHTTPServer.HTTPServer",
-        "imports": "",
-        "comment": "BaseHTTPServer is Python 2 only; use http.server.HTTPServer behind a real WSGI server (gunicorn, uvicorn) in production"
-      }
-    ]
   },
   {
     "id": "HTTP-SERVER-002",
-    "description": "http server vulnerability",
-    "vulnerabilities": "INSD",
+    "description": "CGI server of Python 2, which runs the programs of its folder",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-749"
+    ],
     "pattern": "CGIHTTPServer\\.CGIHTTPRequestHandler",
     "pattern_not": [
       "if[ ]*len\\([ ]*self\\.raw_requestline[ ]*\\)[ ]*>[ ]*65536"
@@ -411,35 +195,18 @@
     ]
   },
   {
-    "id": "HTTP-SERVER-003",
-    "description": "http server vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "from[ ]*http\\.server[ ]*import[^}]*HTTPServer",
-    "pattern_not": [
-      "if[ ]*'Transfer-Encoding'[ ]*in[ ]*[^}]*.header",
-      "if[ ]*'Content-Lenght'[ ]*in[ ]*[^}]*.headers",
-      "headers\\.get\\([ ]*'Transfer-Encoding'[ ]*\\).*headers\\.get\\([ ]*'Content-Length'[ ]*\\)",
-      "headers\\.get\\([ ]*'Content-Length'[ ]*\\).*headers\\.get\\([ ]*'Transfer-Encoding'[ ]*\\)"
-    ],
-    "find_var": "",
-    "remediation": [
-      {
-        "source": "http\\.server",
-        "replacement": "http.server",
-        "imports": "",
-        "comment": "http.server is intended for local development only; use gunicorn/uvicorn behind a reverse proxy in production"
-      }
-    ]
-  },
-  {
     "id": "EXECUTE-SCRIPT-002",
-    "description": "execute script vulnerability",
-    "vulnerabilities": "INSD",
-    "pattern": "\\.execute_script\\(",
-    "pattern_not": [
-      "if[ ]*[a-zA-Z0-9_.]*\\.has_scripting_permissions"
+    "description": "JavaScript built with a value",
+    "vulnerabilities": "INJC",
+    "cwe": [
+      "CWE-094"
     ],
+    "pattern": "\\.execute_script\\(",
+    "pattern_not": [],
     "find_var": "",
+    "calls": [
+      ".execute_script"
+    ],
     "remediation": [
       {
         "source": "\\.execute_script\\(",
@@ -451,9 +218,12 @@
   },
   {
     "id": "SUBPROCESS-001",
-    "description": "subprocess vulnerability",
+    "description": "Shell command built with a value (command injection)",
     "vulnerabilities": "INJC",
-    "pattern": "subprocess\\.run\\(",
+    "cwe": [
+      "CWE-078"
+    ],
+    "pattern": "(?<![\\w.])subprocess\\.run\\(",
     "pattern_not": [
       "if[ ]*[a-zA-Z0-9_]*[ ]*in[ ]*[a-zA-Z0-9_]*.*subprocess\\.run\\([a-zA-Z0-9_]*\\[",
       "try[ ]*\\:.*subprocess\\.run\\(.*check[ ]*=[ ]*(True|true).*except",
@@ -463,14 +233,16 @@
       "subprocess\\.run\\(\\[[ ]*'sudo'[ ]*,[ ]*'passwd'[ ]*,[ ]*'--stdin'[ ]*,[ ]*username[ ]*\\],[ ]*input[ ]*=[ ]*password\\.encode\\(\\)[ ]*,[ ]*capture_output[ ]*=[ ]*True[ ]*,[ ]*text[ ]*=[ ]*True\\)",
       "subprocess\\.run\\(\\[[ ]*'echo'[ ]*.*check[ ]*=[ ]*True[ ]*\\)",
       "subprocess\\.run\\(\\[[ ]*'git'[ ]*,[ ]*'clone'[ ]*.*check[ ]*=[ ]*True\\)",
-      "shlex\\.quote\\(",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\{.*\\}.*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\[.*\\].*if.*not[ ]*in",
-      "[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*in|[a-zA-Z0-9_]*[ ]*=[ ]*\\(.*\\).*if.*not[ ]*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\{.*\\}.*if.*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\[.*\\].*if.*in",
+      "(?m:^)(?=.*if.*in).*=[ ]*\\(.*\\).*if.*in",
       "subprocess\\.run\\(.*env[ ]*=",
       "subprocess\\.run\\([ ]*\\[[ ]*'cp'[ ]*,[ ]*sudoers_file[ ]*,[ ]*backup_file[ ]*\\][ ]*\\)"
     ],
     "find_var": "",
+    "calls": [
+      "subprocess.run"
+    ],
     "remediation": [
       {
         "source": "subprocess\\.run\\(",
@@ -482,57 +254,44 @@
   },
   {
     "id": "SUBPROCESS-002",
-    "description": "subprocess vulnerability",
+    "description": "Shell command built with a value (command injection)",
     "vulnerabilities": "INJC",
-    "pattern": "subprocess\\.Popen\\(",
+    "cwe": [
+      "CWE-078"
+    ],
+    "pattern": "(?<![\\w.])(?:subprocess\\.(?:Popen|call|check_call|check_output)|asyncio\\.(?:subprocess\\.)?create_subprocess_exec|p(?:ty|expect)\\.spawnu?)\\(",
     "pattern_not": [
-      "shlex\\.quote\\("
+      "^(?!.*\\bPopen\\().*\\bshell\\s*=\\s*True"
     ],
     "find_var": "",
+    "calls": [
+      "subprocess.Popen",
+      "subprocess.call",
+      "subprocess.check_call",
+      "subprocess.check_output",
+      "asyncio.create_subprocess_exec",
+      "asyncio.subprocess.create_subprocess_exec",
+      "pexpect.spawn",
+      "pexpect.spawnu",
+      "pty.spawn"
+    ],
     "remediation": [
       {
         "source": "subprocess\\.Popen\\(",
         "replacement": "subprocess.Popen(",
         "imports": "",
-        "comment": "pass arguments as a list and avoid shell=True to prevent command injection"
-      }
-    ]
-  },
-  {
-    "id": "DNS-RECORD-PARSE-002",
-    "description": "subprocess vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "dnslib\\.DNSRecord\\.parse\\(",
-    "pattern_not": [
-      "verify_dns_reply\\("
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "MKSTEMP-001",
-    "description": "mkstemp vulnerability",
-    "vulnerabilities": "BRAC",
-    "pattern": "mkstemp\\(|\\.mkstemp\\(",
-    "pattern_not": [
-      "[a-zA-Z0-9_]mkstemp\\(",
-      "def mkstemp\\("
-    ],
-    "find_var": "",
-    "remediation": [
-      {
-        "source": "mkstemp\\(",
-        "replacement": "mkstemp(",
-        "imports": "",
-        "comment": "ensure the file descriptor returned by mkstemp is closed and the file is opened with restricted permissions (umask 0o077)"
+        "comment": "give the program and its arguments one by one, without a shell; if a shell is needed, put shlex.quote() around each value"
       }
     ]
   },
   {
     "id": "XML-SAX-MAKE-PARSER-001",
-    "description": "xml sax make parser vulnerability",
+    "description": "XML read with its external entities (XXE)",
     "vulnerabilities": "SECM",
-    "pattern": "xml\\.sax\\.make_parser\\(|xml\\.sax\\.",
+    "cwe": [
+      "CWE-611"
+    ],
+    "pattern": "(?<![\\w.])xml\\.sax\\.(?:make_parser|parse|parseString)\\(",
     "pattern_not": [
       "[a-zA-Z0-9_]xml\\.sax\\.",
       "setFeature\\([ ]*feature_external_ges[ ]*,[ ]*False[ ]*\\)|setFeature\\([ ]*xml\\.sax\\.handler\\.feature_external_ges[ ]*,[ ]*False[ ]*\\)"
@@ -540,145 +299,27 @@
     "find_var": "",
     "remediation": [
       {
-        "source": "xml\\.sax\\.make_parser\\(",
+        "source": "(?<![\\w.])xml\\.sax\\.make_parser\\(",
         "replacement": "defusedxml.sax.make_parser(",
         "imports": "import defusedxml.sax",
-        "comment": "use defusedxml to protect against XXE and entity expansion attacks"
+        "comment": "use defusedxml (pip install defusedxml) to protect against XXE and entity expansion attacks; it refuses documents with an external DTD or that declare entities",
+        "unless_file": "<!ENTITY|\\bsetEntityResolver\\("
       }
-    ]
-  },
-  {
-    "id": "THREADING-LOCK-001",
-    "description": "threading lock vulnerability",
-    "vulnerabilities": "SLMF",
-    "pattern": "if VAR_PLACEHOLDER\\.locked\\(\\)",
-    "pattern_not": [],
-    "find_var": "= *(threading\\.)?Lock\\(\\).*\\.acquire\\(",
-    "remediation": []
-  },
-  {
-    "id": "STDERR-001",
-    "description": "threading lock vulnerability",
-    "vulnerabilities": "SLMF",
-    "pattern": "sys\\.stderr\\.write\\(",
-    "pattern_not": [
-      "cgi\\.escape\\("
     ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "ENVIRONMENT-001",
-    "description": "environment vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "env[ ]* = [ ]* VAR_PLACEHOLDER\\b\\)",
-    "pattern_not": [],
-    "find_var": "{\"__builtins__\": None}",
-    "remediation": []
-  },
-  {
-    "id": "LOCK-001",
-    "description": "lock acquire vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "VAR_PLACEHOLDER\\.acquire\\(",
-    "pattern_not": [
-      "if[ ]*VAR_PLACEHOLDER.locked\\("
-    ],
-    "find_var": "Lock\\(",
-    "remediation": []
-  },
-  {
-    "id": "UINT256-001",
-    "description": "uint256 vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "uint256:.*uint256[ ]*=",
-    "pattern_not": [
-      "uint256:.*assert[ ]*N[ ]*<[ ]*=[ ]*"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "SIGNING-KEY-001",
-    "description": "signing key vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "SigningKey\\.generate\\(",
-    "pattern_not": [
-      "verify\\_signature\\("
-    ],
-    "find_var": "",
-    "remediation": []
+    "pattern_not_file": "setFeature\\([^()\\n]*feature_external_ges[ ]*,[ ]*(?:False|0)[ ]*\\)"
   },
   {
     "id": "SECRET-KEY-001",
-    "description": "signing key vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "VAR_PLACEHOLDER\\.secret_key[ ]*=",
+    "description": "Secret key written in the code",
+    "vulnerabilities": "CRYF",
+    "cwe": [
+      "CWE-321"
+    ],
+    "pattern": "VAR_PLACEHOLDER\\.secret_key[ ]*=[ ]*[bru]?[\"'](?![\"'])",
     "pattern_not": [
       "CSRFProtect\\([ ]*VAR_PLACEHOLDER[ ]*\\)"
     ],
     "find_var": "Flask\\(",
-    "remediation": []
-  },
-  {
-    "id": "GENERATE-UUID-001",
-    "description": "generate uuid vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "requests\\.get\\(.*uuid",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "PARSE-STRING-001",
-    "description": "parse from string vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "\\.ParseFromString\\(",
-    "pattern_not": [
-      "try.*\\.ParseFromString\\(.*except"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "STRING-001",
-    "description": "python string vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "string[ ]*=[ ]*\"1\".*[0-9]+.*integer[ ]*=[ ]*int\\(string\\)",
-    "pattern_not": [
-      "sys\\.version\\.split\\(\\)\\[0\\]"
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "CAPTCHA-001",
-    "description": "python string vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "if[ ]*VAR_PLACEHOLDER\\.validate\\(",
-    "pattern_not": [],
-    "find_var": "tgcaptcha2\\.TGCaptchaController\\(",
-    "remediation": []
-  },
-  {
-    "id": "H2-CONNECTION-001",
-    "description": "H2 connection vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "h2\\.connection\\.H2Connection\\(",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "HTTP-HRADER-001",
-    "description": "http header vulnerability",
-    "vulnerabilities": "SDIF",
-    "pattern": "putheader\\(",
-    "pattern_not": [
-      "if.*in[ ]*header|or.*in[ ]*header",
-      "if.*in[ ]*value|or.*in[ ]*value"
-    ],
-    "find_var": "",
     "remediation": []
   }
 ]

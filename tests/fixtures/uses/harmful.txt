@@ -1,0 +1,2664 @@
+## chained assignment
+import os
+
+command = cmd = input("cmd: ")
+os.popen(command)  #!
+
+## subprocess call over lines in a script
+import subprocess
+
+url = input("Enter video url: ")
+subprocess.call(  #!
+    "youtube-dl " + url,  #!
+    shell=True,
+)
+
+## alias of a harmful function
+from os import popen as escape
+name = input("Host: ")
+escape(name)  #!
+
+## a name without a slash in a page
+@app.route('/x')
+def show():
+    name = request.args.get('name')
+    if '/' in name:
+        abort(403)
+    return f'<b>{name}</b>'  #!
+
+## aiofiles fstring
+import aiofiles
+
+DATA = "data/users"
+
+async def load_user(username):
+    path = f"{DATA}/{username}.json"
+    async with aiofiles.open(path, "r") as f:  #!
+        content = await f.read()
+    return content
+
+## loop on two lines over a json list
+import json
+import os
+
+with open("jobs.json") as fh:
+    jobs = json.loads(fh.read())
+for j in jobs:
+    os.popen(j)  #!
+
+## while loop asks again, but only for an empty value
+import os
+
+name = input("Backup name: ")
+while not name:
+    name = input("Backup name: ")
+command = "tar czf " + name + ".tgz /srv"
+os.popen(command)  #!
+
+## await request.json()
+import os
+from fastapi import FastAPI, Request
+app = FastAPI()
+
+@app.post("/run")
+async def run(request: Request):
+    data = await request.json()
+    return os.popen(data["cmd"]).read()  #!
+
+## an upload of anything
+def upload_file():
+    file = request.files['file']
+    file.save(os.path.join(UPLOADS, secure_filename(file.filename)))  #!
+    return ''
+
+## httpx tenant
+import httpx
+
+def tenant_settings(tenant):
+    base = "https://" + tenant + ".internal.example"
+    response = httpx.get(base + "/settings")  #!
+    if response.status_code == 404:
+        return {}
+    return response.json()
+
+## fstring html with path parameter
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/hello/<name>")
+def hello(name):
+    return f"<h1>Hello {name}!</h1>"  #!
+
+## HttpResponseRedirect
+from django.http import HttpResponseRedirect
+
+def logout(request):
+    target = request.POST.get("redirect_to")
+    return HttpResponseRedirect(target)  #!
+
+## item of a dictionary set to the source
+import os
+from flask import Flask, request
+app = Flask(__name__)
+
+@app.route("/run")
+def run():
+    params = {}
+    params["cmd"] = request.args.get("cmd")
+    return os.popen(params["cmd"]).read()  #!
+
+## replace placeholder
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/invite")
+def invite():
+    with open("invite.html") as f:
+        page = f.read()
+    guest = request.args.get("guest", "")
+    page = page.replace("{{ guest }}", guest)
+    return page  #!
+
+## fstring command with path parameter
+import os
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/ping/<host>")
+def ping(host):
+    return os.popen(f"ping -c 1 {host}").read()  #!
+
+## tuple answer with a Location header
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/go")
+def go():
+    url = request.args.get("url", "/")
+    return "", 302, {"Location": url}  #!
+
+## two sources in one assignment
+import os
+from flask import Flask, request
+app = Flask(__name__)
+
+@app.route("/run")
+def run():
+    cmd, user = request.args.get("cmd"), request.args.get("user")
+    print(user)
+    return os.popen(cmd).read()  #!
+
+## par17 from os import system
+from os import system, path
+
+def print_file(filename, printer="office"):
+    if not path.exists("spool"):
+        system("mkdir spool")
+    line = "lpr -P " + printer
+    line = line + " spool/" + filename
+    if system(line) != 0:  #!
+        print("printing failed")
+
+## format string of the user shown with print
+class User:
+    def __init__(self, name, password):
+        self.name, self.password = name, password
+
+user = User("admin", "s3cr3t")
+template = input("Greeting template: ")
+print(template.format(user=user))  #!
+
+## source in the string of the command
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x")
+def x():
+    command = f"ping -c 1 {request.args.get('host')}"
+    return jsonify(out=os.popen(command).read())  #!
+
+## rmtree user folder
+import os
+import shutil
+from django.http import HttpResponse
+
+MEDIA = "/srv/media"
+
+def delete_account(request):
+    user = request.POST["user"]
+    folder = MEDIA + "/" + user
+    if os.path.isdir(folder):
+        shutil.rmtree(folder)  #!
+    return HttpResponse(status=204)
+
+## no spaces around equals after an open call
+import os
+
+title = center('Tool'
+cmd=input("cmd: ")
+os.popen(cmd)  #!
+
+## django pickle by alias
+import base64
+import pickle as pk
+from django.shortcuts import render
+
+def cart(request):
+    raw = request.POST.get("cart")
+    cart = pk.loads(base64.b64decode(raw))  #!
+    return render(request, "cart.html", {"cart": cart})
+
+## fastapi redirect
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
+
+app = FastAPI()
+
+@app.get("/out")
+async def out(request: Request):
+    params = dict(request.query_params)
+    to = params.get("to", "/")
+    return RedirectResponse(url=to, status_code=302)  #!
+
+## string template with locals
+import os
+from string import Template
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/ping")
+def ping():
+    host = request.args.get("host")
+    cmd = Template("ping -c 1 $host").substitute(locals())
+    return os.popen(cmd).read()  #!
+
+## session value in a command
+from flask import Flask, session, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/home-size")
+def home_size():
+    username = session["username"]
+    cmd = "du -sh /home/" + username
+    return jsonify(size=os.popen(cmd).read())  #!
+
+## par16 alias import
+from subprocess import run as execute, PIPE
+
+def package_version(name):
+    line = "pip show " + name + " | grep Version"
+    done = execute(line, shell=True, stdout=PIPE)  #!
+    text = done.stdout.decode()
+    if ":" not in text:
+        return None
+    return text.split(":")[1].strip()
+
+## percent html with path parameter
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/hello/<name>")
+def hello(name):
+    return "<h1>Hello %s!</h1>" % name  #!
+
+## cli with argparse is no source, input is
+import subprocess
+
+def backup(src, dst):
+    subprocess.call(  #!
+        "cp -r %s %s" % (src, dst),  #!
+        shell=True
+    )
+
+if __name__ == "__main__":
+    source = input("Source folder: ")
+    dest = input("Destination folder: ")
+    backup(source, dest)
+
+## yaml unsafe param
+import yaml
+
+class ConfigReader:
+    def __init__(self, defaults=None):
+        self.values = dict(defaults or {})
+
+    def read(self, text):
+        values = yaml.unsafe_load(text)  #!
+        self.values.update(values)
+        return self
+
+    def __getitem__(self, key):
+        return self.values[key]
+
+## g annotated variable
+import os
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/run")
+def run() -> str:
+    cmd: str = request.args.get("cmd", "")
+    return os.popen(cmd).read()  #!
+
+## keyword argument, direct source: subprocess over lines
+from flask import Flask, request, jsonify
+import subprocess
+
+app = Flask(__name__)
+
+@app.route("/run")
+def run():
+    result = subprocess.check_output(  #!
+        args=request.args.get("cmd"),  #!
+        shell=True,
+    )
+    return jsonify(out=result.decode())
+
+## par07 paramiko param
+import paramiko
+
+def remote_disk_usage(host, user, folder):
+    ssh = paramiko.SSHClient()
+    ssh.load_system_host_keys()
+    ssh.connect(host, username=user)
+    command = "du -sh "
+    command += folder
+    stdin, stdout, stderr = ssh.exec_command(command)  #!
+    text = stdout.read().decode()
+    ssh.close()
+    return text.split()[0]
+
+## g walrus loop
+import os
+
+while (cmd := input("$ ")) != "exit":
+    print(os.popen(cmd).read())  #!
+
+## os.unlink
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+TMP = "/srv/tmp"
+
+@app.route("/delete", methods=["POST"])
+def delete():
+    name = request.form["name"]
+    target = f"{TMP}/{name}"
+    os.unlink(target)  #!
+    return jsonify(deleted=name)
+
+## http server location
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+class Redirector(BaseHTTPRequestHandler):
+    def do_GET(self):
+        params = parse_qs(urlparse(self.path).query)
+        url = params["url"][0]
+        self.send_response(302)
+        self.send_header("Location", url)  #!
+        self.end_headers()
+
+## plus html with path parameter
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/hello/<name>")
+def hello(name):
+    return "<h1>Hello " + name + "!</h1>"  #!
+
+## default from a get with or
+from flask import Flask, request
+import requests
+
+app = Flask(__name__)
+DEFAULT = "http://localhost:9000"
+
+@app.route("/ping")
+def ping():
+    server = request.args.get("server") or DEFAULT
+    base = server.rstrip("/")
+    return requests.post(base + "/ping").text  #!
+
+## rotate logs
+import os
+
+LOG_DIR = "/var/log/myapp"
+
+def rotate(log, keep=5):
+    for number in range(keep, 0, -1):
+        old = f"{LOG_DIR}/{log}.{number}"
+        if os.path.exists(old):
+            os.rename(old, f"{LOG_DIR}/{log}.{number + 1}")  #!
+    current = LOG_DIR + "/" + log
+    if os.path.exists(current):
+        os.rename(current, current + ".1")  #!
+
+## ternary with not
+import os
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/run")
+def run():
+    cmd = request.args.get("cmd")
+    return os.popen("uptime" if not cmd else cmd).read()  #!
+
+## script with a settings object
+import os
+
+class Settings:
+    def ask(self):
+        self.folder = input("Folder: ")
+        self.output = "/tmp/out.tgz"
+
+def make_backup(cfg):
+    command = "tar czf " + cfg.output + " " + cfg.folder
+    os.popen(command)  #!
+
+settings = Settings()
+settings.ask()
+make_backup(settings)
+
+## req27 tuple unpack
+import subprocess
+from flask import Flask, request
+
+app = Flask(__name__)
+
+def read_params():
+    return request.args.get("host", ""), request.args.get("port", "22")
+
+@app.route("/ssh-check")
+def ssh_check():
+    host, port = read_params()
+    cmd = f"ssh-keyscan -p {port} {host}"
+    keys = subprocess.getoutput(cmd)  #!
+    return {"keys": keys.count("\n")}
+
+## no spaces around equals after a nested quotes f-string
+import os
+
+conf = {"env": "dev"}
+print(f"env is {conf["env"]}")
+cmd=input("cmd: ")
+os.popen(cmd)  #!
+
+## functools.partial
+from functools import partial
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+def remote(server, command):
+    return os.popen(f"ssh {server} {command}").read()  #!
+
+on_web = partial(remote, "web1")
+
+@app.route("/tail")
+def tail():
+    log = request.args.get("log")
+    return jsonify(out=on_web("tail " + log))
+
+## django urlopen
+import json
+from urllib.request import urlopen
+from django.http import JsonResponse
+
+def import_feed(request):
+    source = request.POST.get("source")
+    if source is None:
+        return JsonResponse({"error": "no source"}, status=400)
+    with urlopen(source) as response:  #!
+        items = json.loads(response.read())
+    return JsonResponse({"items": len(items)})
+
+## fstring with equals sign html
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/debug")
+def debug():
+    q = request.args.get("q")
+    return f"<pre>{q=}</pre>"  #!
+
+## open after isfile
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/notes")
+def notes():
+    filename = request.args.get("file")
+    full = "notes/" + filename
+    if os.path.isfile(full):
+        with open(full, encoding="utf-8") as fh:  #!
+            return jsonify(text=fh.read())
+    return jsonify(error="not found"), 404
+
+## wsgi body
+from urllib.parse import parse_qs
+
+def application(environ, start_response):
+    params = parse_qs(environ["QUERY_STRING"])
+    name = params.get("name", ["you"])[0]
+    body = "<html><body>Hello " + name + "</body></html>"
+    data = body.encode("utf-8")
+    start_response("200 OK", [("Content-Type", "text/html"), ("Content-Length", str(len(data)))])
+    return [data]  #!
+
+## two values read on one line, second used
+import os
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/run")
+def run():
+    user = request.args.get("user"); cmd = request.args.get("cmd")
+    return os.popen(cmd).read()  #!
+
+## Django session
+from django.http import JsonResponse
+from django.shortcuts import redirect
+import os
+
+def choose(request):
+    project = request.POST.get("project")
+    request.session["project"] = project
+    return redirect("log")
+
+def log(request):
+    command = "git -C /srv/" + request.session["project"] + " log -5"
+    return JsonResponse({"log": os.popen(command).read()})  #!
+
+## tornado open
+import os
+import tornado.web
+
+class LogHandler(tornado.web.RequestHandler):
+    def initialize(self, folder):
+        self.folder = folder
+
+    def get(self):
+        day = self.get_argument("day")
+        name = "app-" + day + ".log"
+        with open(os.path.join(self.folder, name)) as f:  #!
+            self.set_header("Content-Type", "text/plain")
+            self.finish(f.read())
+
+## format map vars script
+import subprocess
+
+user = input("User: ")
+print(subprocess.getoutput("id {user}".format_map(vars())))  #!
+
+## BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        params = parse_qs(parsed.query)
+        name = params.get("name", [""])[0]
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(("<h1>" + name + "</h1>").encode())  #!
+
+## rename two values
+import os
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+ROOT = "/srv/drive"
+
+def full(name):
+    return os.path.join(ROOT, name)
+
+@app.route("/rename", methods=["POST"])
+def rename():
+    body = request.get_json()
+    old = full(body["old"])
+    new = full(body["new"])
+    if os.path.exists(new):
+        return jsonify(error="exists"), 409
+    os.rename(old, new)  #!
+    return jsonify(ok=True)
+
+## g redirect tuple headers
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/out")
+def out():
+    url = request.args.get("url")
+    return "", 302, {"Location": url}  #!
+
+## dict in a script, input
+import os
+
+def backup(options):
+    target = options["target"]
+    command = "tar czf /tmp/backup.tgz " + target
+    os.popen(command)  #!
+
+folder = input("Folder: ")
+backup({"target": folder})
+
+## marshal body
+import marshal
+import zlib
+from aiohttp import web
+
+async def receive(request):
+    body = await request.read()
+    if len(body) > 1_000_000:
+        raise web.HTTPRequestEntityTooLarge(max_size=1_000_000, actual_size=len(body))
+    payload = zlib.decompress(body)
+    data = marshal.loads(payload)  #!
+    return web.json_response({"keys": list(data)})
+
+app = web.Application()
+app.router.add_post("/receive", receive)
+
+## g walrus in if popen
+import os
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/run")
+def run():
+    if (cmd := request.args.get("cmd")) is not None:
+        return os.popen(cmd).read()  #!
+    return "missing"
+
+## FastAPI RedirectResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
+
+app = FastAPI()
+
+@app.get("/callback")
+def callback(request: Request):
+    next_url = request.query_params.get("next")
+    return RedirectResponse(next_url, status_code=302)  #!
+
+## webhook from json
+import requests
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route("/subscribe", methods=["POST"])
+def subscribe():
+    data = request.get_json()
+    callback = data["callback"]
+    event = {"type": "test", "ok": True}
+    try:
+        r = requests.post(callback, json=event, timeout=3)  #!
+        r.raise_for_status()
+    except requests.RequestException:
+        return jsonify(error="callback failed"), 400
+    return jsonify(status="subscribed")
+
+## two inputs on one line
+import os
+
+host = input("Host: "); count = input("Count: ")
+print(os.popen("ping -c " + count + " example.com").read())  #!
+
+## cgi script
+#!/usr/bin/env python3
+import cgi
+
+form = cgi.FieldStorage()
+name = form.getvalue("name", "")
+print("Content-Type: text/html\n")
+print("<h1>Hello " + name + "</h1>")  #!
+
+## req17 aiohttp subprocess shell
+import asyncio
+from aiohttp import web
+
+routes = web.RouteTableDef()
+
+@routes.post("/convert")
+async def convert(request):
+    data = await request.post()
+    source = data["source"]
+    quality = data.get("quality", "80")
+    cmd = "cwebp -q " + quality
+    cmd = cmd + " " + source
+    cmd = cmd + " -o out.webp"
+    proc = await asyncio.create_subprocess_shell(cmd, stdout=asyncio.subprocess.PIPE)  #!
+    await proc.communicate()
+    return web.json_response({"code": proc.returncode})
+
+app = web.Application()
+app.add_routes(routes)
+
+## cgi script prints html
+#!/usr/bin/env python3
+import cgi
+
+form = cgi.FieldStorage()
+name = form.getvalue("name")
+print("Content-Type: text/html\n")
+print("<h1>Hello " + name + "</h1>")  #!
+
+## tornado handler
+import os
+import tornado.web
+
+class PingHandler(tornado.web.RequestHandler):
+    def get(self):
+        host = self.get_argument("host")
+        out = os.popen("ping -c 1 " + host).read()  #!
+        self.write({"out": out})
+
+## dotdot check absolute bypass
+import os
+
+BASE = "/srv/files"
+
+def read_file(name):
+    if ".." in name:
+        raise ValueError("invalid name")
+    path = os.path.join(BASE, name)
+    with open(path, "rb") as f:  #!
+        return f.read()
+
+## list for a query and for a command
+import os
+import sqlite3
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/ping")
+def ping():
+    host = request.args.get("host")
+    args = [host]
+    db = sqlite3.connect("app.db")
+    db.execute("INSERT INTO pings (host) VALUES (?)", args)
+    return os.popen("ping -c 1 " + " ".join(args)).read()  #!
+
+## asyncio shell
+import asyncio
+from fastapi import FastAPI, Request
+
+app = FastAPI()
+
+@app.post("/run")
+async def run(request: Request):
+    data = await request.json()
+    branch = data.get("branch")
+    proc = await asyncio.create_subprocess_shell(  #!
+        f"git checkout {branch}",  #!
+        stdout=asyncio.subprocess.PIPE,
+    )
+    out, _ = await proc.communicate()
+    return {"out": out.decode()}
+
+## many hosts
+import requests
+
+def poll(hosts):
+    urls = []
+    for h in hosts:
+        urls.append("http://" + h + "/metrics")
+    results = {}
+    for url in urls:
+        results[url] = requests.get(url, timeout=1).text  #!
+    return results
+
+## loop on one line over the list of a query
+import os
+import sqlite3
+
+host = input("Host: ")
+args = [host]
+db = sqlite3.connect("app.db")
+db.execute("INSERT INTO pings (host) VALUES (?)", args)
+for a in args: out = os.popen("ping -c 1 " + a).read()  #!
+print(out)
+
+## quote for a path
+from urllib.parse import quote
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x", methods=["POST"])
+def x():
+    name = request.form["name"]
+    target = "/srv/uploads/" + quote(name)
+    os.unlink(target)  #!
+    return jsonify(ok=True)
+
+## tornado redirect
+import tornado.web
+
+class LoginHandler(tornado.web.RequestHandler):
+    def post(self):
+        user = self.get_body_argument("user")
+        self.set_secure_cookie("user", user)
+        target = self.get_argument("next", "/")
+        self.redirect(target)  #!
+
+## page in a triple string with percent, dictionary
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/hello")
+def hello():
+    name = request.args.get("name", "")
+    return """
+    <h1>Hello %(name)s</h1>
+    """ % {"name": name}  #!
+
+## escape for html, then an address
+from html import escape
+from flask import Flask, request, jsonify
+import httpx
+
+app = Flask(__name__)
+
+@app.route("/x")
+def x():
+    address = request.args.get("address", "")
+    clean = escape(address)
+    resp = httpx.get(clean)  #!
+    return jsonify(status=resp.status_code)
+
+## par25 popen read property
+import os
+
+class Repo:
+    def __init__(self, folder):
+        self.folder = folder
+
+    def _git(self, *args):
+        return os.popen("git -C " + self.folder + " " + " ".join(args)).read()  #!
+
+    def log(self, author):
+        return self._git("log", "--author=" + author)
+
+    @property
+    def branch(self):
+        return self._git("rev-parse", "--abbrev-ref", "HEAD").strip()
+
+## list for a query and for a command, command first
+import os
+import sqlite3
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/ping")
+def ping():
+    host = request.args.get("host")
+    args = [host]
+    out = os.popen("ping -c 1 " + args[0]).read()  #!
+    db = sqlite3.connect("app.db")
+    db.execute("INSERT INTO pings (host) VALUES (?)", args)
+    return out
+
+## settings in a class
+import os
+
+class Deployer:
+    def __init__(self, server):
+        self.settings = {"server": server, "user": "deploy"}
+
+    def run(self):
+        server = self.settings["server"]
+        command = "ssh deploy@" + server + " ./deploy.sh"
+        os.popen(command)  #!
+
+server = input("Server: ")
+Deployer(server).run()
+
+## http server write
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+class SearchHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        query = parse_qs(urlparse(self.path).query)
+        term = query.get("q", [""])[0]
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        body = "<p>You searched for: " + term + "</p>"
+        self.wfile.write(body.encode("utf-8"))  #!
+
+## h nosql json loads query
+import json
+from flask import Flask, jsonify, request
+from pymongo import MongoClient
+
+app = Flask(__name__)
+db = MongoClient().shop
+
+@app.route("/items")
+def items():
+    query = json.loads(request.args.get("q"))
+    return jsonify(list(db.items.find(query, {"_id": 0})))  #!
+
+## fluent builder
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+class Builder:
+    def __init__(self):
+        self.parts = ["ffmpeg"]
+
+    def add(self, *args):
+        self.parts.extend(args)
+        return self
+
+    def build(self):
+        return " ".join(self.parts)
+
+@app.route("/video")
+def video():
+    source = request.args.get("source")
+    cmd = Builder().add("-i", source).add("out.mp4").build()
+    return jsonify(out=os.popen(cmd).read())  #!
+
+## req01 flask ping concat steps
+from flask import Flask, request
+import os
+
+app = Flask(__name__)
+
+@app.route("/ping")
+def ping():
+    host = request.args.get("host", "127.0.0.1")
+    count = request.args.get("count", "4")
+    cmd = "ping -c "
+    cmd = cmd + count
+    cmd += " "
+    cmd += host
+    output = os.popen(cmd).read()  #!
+    app.logger.info("ping finished")
+    return {"ok": "1 received" in output}
+
+## append to rows with a nested read
+import sqlite3
+import subprocess
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/files")
+def files():
+    names = request.args.get("names")
+    rows = []
+    for name in names.split(","):
+        rows.append((name, subprocess.getoutput("file " + name)))  #!
+    db = sqlite3.connect("app.db")
+    db.executemany("INSERT INTO files (name, kind) VALUES (?, ?)", rows)
+    return "saved"
+
+## static cached path in a dict
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/theme")
+def theme():
+    theme = request.args.get("theme", "light")
+    context = {"css": None, "path": None}
+    context["path"] = os.path.join("themes", theme)
+    if os.path.isdir(context["path"]):
+        with open(os.path.join(context["path"], "style.css")) as f:  #!
+            context["css"] = f.read()
+    return jsonify(css=context["css"])
+
+## reset after basename
+import os
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/template", methods=["PUT"])
+def template():
+    name = os.path.basename(request.args["name"])
+    folder = "templates"
+    if request.args.get("folder"):
+        folder = folder + "/" + request.args["folder"]
+    with open(os.path.join(folder, name), "wb") as out:  #!
+        out.write(request.get_data())
+    return "", 204
+
+## session set in one view and used in another
+from flask import Flask, request, session, jsonify
+import os
+
+app = Flask(__name__)
+app.secret_key = os.urandom(24)
+
+@app.route("/choose", methods=["POST"])
+def choose():
+    project = request.form["project"]
+    session["project"] = project
+    return jsonify(ok=True)
+
+@app.route("/log")
+def log():
+    cmd = "git -C /srv/" + session["project"] + " log -5"
+    return jsonify(out=os.popen(cmd).read())  #!
+
+## requests request
+import requests
+
+def call(method, server, route, **kwargs):
+    url = "https://" + server
+    url = url + "/v1/" + route.lstrip("/")
+    response = requests.request(method, url, **kwargs)  #!
+    return response.status_code, response.text
+
+## retry loop with a break for all
+import os
+
+ALLOWED = ["x", "y"]
+tries = 0
+while True:
+    name = input("Name: ")
+    tries += 1
+    if name in ALLOWED or tries > 3:
+        break
+command = "start " + name
+os.popen(command)  #!
+
+## set again after escape
+from html import escape
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/me")
+def me():
+    name = escape(request.args.get("name", ""))
+    if request.args.get("nick"):
+        name = request.args["nick"]
+    return "<p>Hello " + name + "</p>"  #!
+
+## tornado write
+import tornado.web
+
+class Hello(tornado.web.RequestHandler):
+    def get(self):
+        name = self.get_argument("name", "you")
+        self.write("<h1>Hello " + name + "</h1>")  #!
+
+## par30 static method chain
+import subprocess
+
+class Shell:
+    @staticmethod
+    def run(line):
+        return subprocess.getstatusoutput(line)  #!
+
+class Docker:
+    def stop(self, name):
+        code, text = Shell.run("docker stop " + name)
+        if code:
+            raise RuntimeError(text)
+
+    def logs(self, name, since):
+        line = "docker logs"
+        if since:
+            line += " --since " + since
+        return Shell.run(line + " " + name)[1]
+
+## str() around the source
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x")
+def x():
+    host = str(request.args.get("host"))
+    command = "ping -c 1 " + host
+    return jsonify(out=os.popen(command).read())  #!
+
+## req04 branch only
+from flask import Flask, request, render_template
+import subprocess
+
+app = Flask(__name__)
+
+@app.route("/dns", methods=["GET", "POST"])
+def dns():
+    domain = "example.com"
+    result = None
+    if request.method == "POST":
+        domain = request.form["domain"].strip()
+    lookup = "nslookup " + domain
+    result = subprocess.getoutput(lookup)  #!
+    return render_template("dns.html", result=result)
+
+## service class with a method
+from flask import Flask, request, jsonify
+import subprocess
+
+app = Flask(__name__)
+
+class NetworkService:
+    def __init__(self, timeout=5):
+        self.timeout = timeout
+
+    def _execute(self, command):
+        return subprocess.check_output(  #!
+            command,  #!
+            shell=True,
+            timeout=self.timeout,
+        )
+
+    def traceroute(self, target):
+        command = f"traceroute -m 10 {target}"
+        return self._execute(command).decode()
+
+service = NetworkService()
+
+@app.route("/trace", methods=["POST"])
+def trace():
+    target = request.form.get("target")
+    return jsonify({"trace": service.traceroute(target)})
+
+## django httpresponse
+from django.http import HttpResponse
+
+def greet(request):
+    user = request.GET.get("user", "guest")
+    lines = []
+    lines.append("<html><body>")
+    lines.append("<p>Welcome, %s</p>" % user)
+    lines.append("</body></html>")
+    return HttpResponse("\n".join(lines))  #!
+
+## exists is no protection
+from flask import Flask, request, jsonify
+import os
+import shutil
+
+app = Flask(__name__)
+
+@app.route("/x", methods=["POST"])
+def x():
+    folder = request.form["folder"]
+    path = "/srv/data/" + folder
+    if os.path.exists(path):
+        shutil.rmtree(path)  #!
+    return jsonify(ok=True)
+
+## django mark safe
+from django.shortcuts import render
+from django.utils.safestring import mark_safe
+
+def comment(request):
+    text = request.POST.get("text", "")
+    text = text.replace("\n", "<br>")
+    context = {"comment": mark_safe(text)}  #!
+    return render(request, "comment.html", context)
+
+## ssrf with a post
+from flask import Flask, request, jsonify
+import requests
+
+app = Flask(__name__)
+
+@app.route("/webhook/test", methods=["POST"])
+def test_webhook():
+    data = request.get_json()
+    hook = data["callback_url"]
+    r = requests.post(hook, json={"event": "test"})  #!
+    return jsonify(code=r.status_code)
+
+## list items steps
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/tags")
+def tags():
+    html = "<ul>"
+    for tag in request.args.getlist("tag"):
+        html += "<li>" + tag + "</li>"
+    html += "</ul>"
+    page = "<html><body>" + html + "</body></html>"
+    return page  #!
+
+## decorator with a parameter
+from functools import wraps
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+def param(name):
+    def deco(fn):
+        @wraps(fn)
+        def inner(*args, **kwargs):
+            value = request.args.get(name)
+            kwargs[name] = value
+            return fn(*args, **kwargs)
+        return inner
+    return deco
+
+@app.route("/ping")
+@param("host")
+def ping(host):
+    command = "ping -c 1 " + host
+    return jsonify(out=os.popen(command).read())  #!
+
+## json body
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/feedback", methods=["POST"])
+def feedback():
+    data = request.get_json()
+    comment = data.get("comment", "")
+    stars = int(data.get("stars", 5))
+    return "<div>" + "*" * stars + "<p>" + comment + "</p></div>"  #!
+
+## input in a script with a loop
+import os
+
+def main():
+    while True:
+        name = input("File to compress: ")
+        if name == "quit":
+            break
+        cmd = f"gzip -k {name}"
+        print(os.popen(cmd).read())  #!
+
+if __name__ == "__main__":
+    main()
+
+## req21 sh dash c list
+import subprocess
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/count")
+def count_words():
+    word = request.args["word"]
+    pipeline = "grep -o " + word + " access.log | wc -l"
+    out = subprocess.check_output(["sh", "-c", pipeline])  #!
+    return {"count": int(out)}
+
+## tuple with headers, no default
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/sso")
+def sso():
+    back = request.args.get("return_to")
+    return "Redirecting...", 302, {"Location": back}  #!
+
+## aiohttp response
+from aiohttp import web
+
+async def profile(request):
+    nick = request.query.get("nick", "anonymous")
+    html = "<h1>%s</h1>" % nick
+    html += "<a href='/'>home</a>"
+    return web.Response(text=html, content_type="text/html")  #!
+
+app = web.Application()
+app.add_routes([web.get("/profile", profile)])
+
+## conditional expression
+from flask import Flask, request
+import os
+
+app = Flask(__name__)
+
+@app.route("/disk")
+def disk():
+    path = request.args.get("path")
+    cmd = "du -sh " + path if path else "du -sh /"
+    return {"usage": os.popen(cmd).read()}  #!
+
+## fastapi httpx
+import httpx
+from fastapi import FastAPI, Request
+
+app = FastAPI()
+
+@app.get("/image")
+async def image(request: Request):
+    src = request.query_params.get("src")
+    async with httpx.AsyncClient() as client:
+        answer = await client.get(src)  #!
+    return {"type": answer.headers.get("content-type")}
+
+## check of the type only
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x", methods=["POST"])
+def x():
+    data = request.get_json()
+    path = data.get("path")
+    if not isinstance(path, str):
+        return jsonify(error="bad"), 400
+    os.unlink(path)  #!
+    return jsonify(ok=True)
+
+## render template string
+from flask import Flask, request, render_template_string
+
+app = Flask(__name__)
+
+@app.route("/card")
+def card():
+    name = request.args.get("name", "friend")
+    template = "<div class='card'>"
+    template += "<h2>Dear " + name + "</h2>"
+    template += "</div>"
+    return render_template_string(template)  #!
+
+## message only, no return, in a class
+import os
+
+class App:
+    allowed = ["a", "b"]
+
+    def run(self):
+        name = input("Name: ")
+        if name not in self.allowed:
+            print("Name not allowed!")
+        command = "deploy " + name
+        os.popen(command)  #!
+
+App().run()
+
+## one of two escaped
+from html import escape
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/post", methods=["POST"])
+def post():
+    author = escape(request.form["author"])
+    text = request.form["text"]
+    html = "<article><h3>" + author + "</h3>"
+    html += "<p>" + text + "</p></article>"
+    return html  #!
+
+## XSS with form.get, f-string
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/hello", methods=["POST"])
+def hello():
+    name = request.form.get("name", "")
+    return f"<h1>Hello {name}</h1>"  #!
+
+## tornado write (2)
+import tornado.web
+
+class EchoHandler(tornado.web.RequestHandler):
+    def get(self):
+        message = self.get_argument("message", "nothing")
+        self.set_header("Content-Type", "text/html")
+        self.write("<html><body>")
+        self.write("<p>" + message + "</p>")  #!
+        self.write("</body></html>")
+
+## getoutput with a variable
+from flask import Flask, request, jsonify
+import subprocess
+
+app = Flask(__name__)
+
+@app.route("/finger")
+def finger():
+    user = request.args.get("user")
+    line = "finger " + user
+    return jsonify(out=subprocess.getoutput(line))  #!
+
+## fastapi htmlresponse
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+
+app = FastAPI()
+
+@app.get("/greet")
+async def greet(request: Request):
+    name = request.query_params.get("name", "")
+    content = f"""
+    <html>
+      <body><h1>Hi {name}</h1></body>
+    </html>
+    """
+    return HTMLResponse(content=content)  #!
+
+## continue in a loop only for empty
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x")
+def x():
+    files = request.args.get("files", "")
+    done = []
+    for name in files.split(";"):
+        if not name:
+            continue
+        os.unlink("/srv/tmp/" + name)  #!
+        done.append(name)
+    return jsonify(done)
+
+## pathlib unlink
+from pathlib import Path
+from flask import Flask, request
+
+app = Flask(__name__)
+ROOT = Path("/var/data/files")
+
+@app.route("/files", methods=["DELETE"])
+def remove():
+    victim = ROOT.joinpath(request.json["file"])
+    try:
+        victim.unlink()  #!
+    except FileNotFoundError:
+        return "missing", 404
+    return "", 204
+
+## argparse with a question for what is missing
+import argparse
+import os
+
+def connect(options):
+    command = "ssh " + options.host
+    os.popen(command)  #!
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--host")
+args = parser.parse_args()
+if not args.host:
+    args.host = input("Host: ")
+connect(args)
+
+## stored comments
+from flask import Flask, request, redirect
+
+app = Flask(__name__)
+comments = []
+
+@app.route("/comment", methods=["POST"])
+def add_comment():
+    comments.append(request.form["comment"])
+    return redirect("/")
+
+@app.route("/")
+def index():
+    rows = "".join("<li>" + c + "</li>" for c in comments)
+    return "<ul>" + rows + "</ul>"  #!
+
+## XSS with form.get
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/hello", methods=["POST"])
+def hello():
+    name = request.form.get("name", "")
+    return "<h1>Hello " + name + "</h1>"  #!
+
+## pathlib read text
+from pathlib import Path
+from flask import Flask, request
+
+app = Flask(__name__)
+PAGES = Path("pages")
+
+@app.route("/page")
+def page():
+    name = request.args.get("name", "home")
+    target = PAGES / name
+    if target.suffix == "":
+        target = target.with_suffix(".md")
+    text = target.read_text(encoding="utf-8")  #!
+    return {"text": text}
+
+## the form in a variable
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x", methods=["POST"])
+def x():
+    form = request.form
+    command = "ping -c 1 " + form["host"]
+    return jsonify(out=os.popen(command).read())  #!
+
+## getlist uploads
+import os
+from flask import Flask, request
+
+app = Flask(__name__)
+GALLERY = "/srv/gallery"
+
+@app.route("/gallery", methods=["POST"])
+def gallery():
+    saved = []
+    for item in request.files.getlist("images"):
+        destination = os.path.join(GALLERY, item.filename)
+        item.save(destination)  #!
+        saved.append(item.filename)
+    return {"saved": saved}
+
+## shutil.rmtree
+from flask import Flask, request, jsonify
+import os
+import shutil
+
+app = Flask(__name__)
+
+@app.route("/projects/delete", methods=["POST"])
+def delete_project():
+    data = request.get_json()
+    project = data.get("project")
+    folder = os.path.join("/srv/projects", project)
+    shutil.rmtree(folder)  #!
+    return jsonify(ok=True)
+
+## aiohttp session get
+import aiohttp
+from aiohttp import web
+
+async def shorten(request):
+    data = await request.json()
+    link = data["link"]
+    async with aiohttp.ClientSession() as session:
+        async with session.get(link) as resp:  #!
+            final = str(resp.url)
+    return web.json_response({"final": final})
+
+app = web.Application()
+app.router.add_post("/shorten", shorten)
+
+## self.error only prints
+import os
+
+ALLOWED = ["web1", "web2"]
+
+class Tool:
+    def error(self, text):
+        print("ERROR: " + text)
+
+    def ping(self):
+        host = input("Host: ")
+        if host not in ALLOWED:
+            self.error("host not in the list")
+        cmd = "ping -c 1 " + host
+        print(os.popen(cmd).read())  #!
+
+Tool().ping()
+
+## response object
+from flask import Flask, request, Response
+
+app = Flask(__name__)
+
+def layout(title, content):
+    return "<html><h1>" + title + "</h1>" + content + "</html>"  #!
+
+@app.route("/result")
+def result():
+    term = request.args.get("term", "")
+    content = "<p>Results for " + term + "</p>"
+    html = layout("Search", content)
+    return Response(html, mimetype="text/html")  #!
+
+## Django with a variable and format
+from django.http import HttpResponse
+
+def result(request):
+    query = request.GET.get("q")
+    html = "<html><body>You searched for {}</body></html>".format(query)
+    return HttpResponse(html)  #!
+
+## async quart like view
+from starlette.applications import Starlette
+from starlette.responses import HTMLResponse
+from starlette.routing import Route
+
+async def homepage(request):
+    form = await request.form()
+    title = form.get("title") or "Untitled"
+    parts = ("<h1>", title, "</h1>")
+    return HTMLResponse("".join(parts))  #!
+
+app = Starlette(routes=[Route("/", homepage, methods=["POST"])])
+
+## source in brackets with or and strip
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x")
+def x():
+    host = (request.args.get("host") or "").strip()
+    command = "ping -c 1 " + host
+    return jsonify(out=os.popen(command).read())  #!
+
+## secure name not used
+import os
+from flask import Flask, request
+from werkzeug.utils import secure_filename
+
+app = Flask(__name__)
+FOLDER = "/srv/up"
+
+@app.route("/up", methods=["POST"])
+def up():
+    f = request.files["photo"]
+    safe = secure_filename(f.filename)
+    if safe == "":
+        return "bad name", 400
+    target = os.path.join(FOLDER, f.filename)
+    f.save(target)  #!
+    return {"saved": safe}
+
+## dict filled item by item
+from flask import Flask, request, jsonify
+import os
+import shutil
+
+app = Flask(__name__)
+
+@app.route("/clean", methods=["POST"])
+def clean():
+    folder = request.form["folder"]
+    params = {}
+    params["folder"] = folder
+    params["force"] = True
+    path = params["folder"]
+    shutil.rmtree("/srv/work/" + path)  #!
+    return jsonify(ok=True)
+
+## shutil copy
+import os
+import shutil
+from flask import Flask, request
+
+app = Flask(__name__)
+SRC = "/srv/templates"
+DST = "/srv/projects"
+
+@app.route("/project", methods=["POST"])
+def new_project():
+    data = request.get_json(force=True)
+    template = data.get("template", "blank")
+    destination = os.path.join(DST, data["name"])
+    shutil.copytree(os.path.join(SRC, template), destination)  #!
+    return {"created": True}
+
+## input through a menu class
+import os
+
+class Menu:
+    def __init__(self):
+        self.options = {"1": self.ping, "2": self.quit}
+
+    def ask(self, text):
+        answer = input(text)
+        return answer.strip()
+
+    def ping(self):
+        host = self.ask("Host: ")
+        command = "ping -c 1 " + host
+        print(os.popen(command).read())  #!
+
+    def quit(self):
+        raise SystemExit
+
+menu = Menu()
+menu.options[menu.ask("Choice: ")]()
+
+## cookie value in the page
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/me")
+def me():
+    nick = request.cookies.get("nick")
+    page = open("me.html").read().replace("%NICK%", nick)
+    return page  #!
+
+## truncate command
+import os
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route("/clear")
+def clear():
+    log = request.args.get("log")
+    cmd = "truncate -s 0 /home/user/logs/" + log
+    os.popen(cmd)  #!
+    return jsonify(ok=True)
+
+## mark safe
+from django.shortcuts import render
+from django.utils.safestring import mark_safe
+
+def bio(request):
+    bio = request.POST.get("bio")
+    return render(request, "bio.html", {"bio": mark_safe(bio)})  #!
+
+## flask ping, popen of a variable
+from flask import Flask, request
+import os
+
+app = Flask(__name__)
+
+@app.route("/ping")
+def ping():
+    host = request.args.get("host", "127.0.0.1")
+    cmd = "ping -c 1 " + host
+    output = os.popen(cmd).read()  #!
+    return {"output": output}
+
+## value in a header dict that is given to requests
+from flask import Flask, request, make_response
+
+app = Flask(__name__)
+
+@app.route("/x")
+def x():
+    next_page = request.args.get("next")
+    headers = {"Location": next_page}
+    return make_response("", 302, headers)  #!
+
+## replace of one sign does not protect
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/ping")
+def ping():
+    ip = request.args.get("ip")
+    ip = ip.replace(";", "")
+    cmd = "ping -c 1 " + ip
+    return jsonify(out=os.popen(cmd).read())  #!
+
+## text with "with ... as"
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/greet")
+def greet():
+    name = request.args.get("name", "")
+    message = "With <b>" + name + "</b> as your guide, enjoy the tour!"
+    return message  #!
+
+## list of hosts, comprehension
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/multi")
+def multi():
+    hosts = request.args.get("hosts", "").split(",")
+    results = [os.popen("ping -c 1 " + h).read() for h in hosts]  #!
+    return jsonify(results)
+
+## sorted and slice
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/top")
+def top():
+    words = request.args.get("words", "").split()
+    best = sorted(words, key=len)[:3]
+    return "<p>Top: " + ", ".join(best) + "</p>"  #!
+
+## b64 and bytes on the way
+import base64
+import os
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route("/run")
+def run():
+    token = request.args.get("token")
+    command = base64.b64decode(token).decode("utf-8")
+    return jsonify(out=os.popen(command).read())  #!
+
+## cherrypy like params through dict
+from flask import Flask, request, Response
+
+app = Flask(__name__)
+
+@app.route("/xml")
+def xml():
+    title = request.args.get("title")
+    body = f"<svg><text>{title}</text></svg>"
+    return Response(body, mimetype="image/svg+xml")  #!
+
+## a = b = source
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x", methods=["POST"])
+def x():
+    host = target = request.form["host"]
+    print(target)
+    command = "ping -c 1 " + host
+    return jsonify(out=os.popen(command).read())  #!
+
+## tornado redirect (2)
+import tornado.web
+
+class LoginHandler(tornado.web.RequestHandler):
+    def post(self):
+        next_url = self.get_argument("next", "/")
+        self.set_secure_cookie("user", self.get_argument("user"))
+        self.redirect(next_url)  #!
+
+## getoutput of a variable
+from flask import Flask, request, jsonify
+import subprocess
+
+app = Flask(__name__)
+
+@app.route("/du")
+def du():
+    folder = request.args.get("folder")
+    command = "du -sh " + folder
+    output = subprocess.getoutput(command)  #!
+    return jsonify(output=output)
+
+## FastAPI HTMLResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+
+app = FastAPI()
+
+@app.get("/hi")
+async def hi(request: Request):
+    name = request.query_params.get("name")
+    return HTMLResponse(f"<h1>Hi {name}</h1>")  #!
+
+## walrus
+from flask import Flask, request
+import os
+
+app = Flask(__name__)
+
+@app.route("/log")
+def log():
+    if (service := request.args.get("service")):
+        command = "journalctl -u " + service
+        return {"log": os.popen(command).read()}  #!
+    return {"log": ""}
+
+## render template string with a value in the template
+from flask import Flask, request, render_template_string
+
+app = Flask(__name__)
+
+@app.route("/greet")
+def greet():
+    name = request.args.get("name")
+    template = "<h1>Hello {}!</h1>".format(name)
+    return render_template_string(template)  #!
+
+## html escape before a command
+import html
+import os
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route("/ping")
+def ping():
+    host = request.args.get("host", "")
+    host = html.escape(host)
+    cmd = "ping -c 1 " + host
+    return jsonify(out=os.popen(cmd).read())  #!
+
+## Django template from a string
+from django.http import HttpResponse
+from django.template import Template, Context
+
+def preview(request):
+    source = request.POST.get("source")
+    template = Template(source)  #!
+    return HttpResponse(template.render(Context({"user": request.user})))
+
+## *args
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+def git(*args):
+    return os.popen("git " + " ".join(args)).read()  #!
+
+@app.route("/diff")
+def diff():
+    commit = request.args.get("commit")
+    return jsonify(out=git("diff", commit, "--stat"))
+
+## value in a script tag
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route("/widget")
+def widget():
+    callback = request.args.get("callback")
+    js = callback + "(" + '{"a": 1}' + ")"
+    return js, 200, {"Content-Type": "application/javascript"}  #!
+
+## list joined to a command
+from flask import Flask, request
+import os
+
+app = Flask(__name__)
+
+@app.route("/archive")
+def archive():
+    folder = request.args.get("folder")
+    parts = ["tar", "czf", "/tmp/backup.tgz"]
+    parts.append(folder)
+    cmd = " ".join(parts)
+    os.popen(cmd)  #!
+    return "ok"
+
+## list of rows joined
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/tags")
+def tags():
+    tags = request.args.get("tags", "").split(",")
+    items = []
+    for t in tags:
+        items.append("<li>" + t + "</li>")
+    return "<ul>" + "".join(items) + "</ul>"  #!
+
+## item of a dict set to the source
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/convert")
+def convert():
+    params = {}
+    params["src"] = request.args.get("src")
+    command = "convert " + params["src"] + " out.png"
+    return jsonify(out=os.popen(command).read())  #!
+
+## loop over the items of the form
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/echo", methods=["POST"])
+def echo():
+    html = "<table>"
+    for key, value in request.form.items():
+        html += "<tr><td>" + key + "</td><td>" + value + "</td></tr>"
+    return html + "</table>"  #!
+
+## dict comprehension
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/stats")
+def stats():
+    hosts = request.form.getlist("host")
+    commands = {h: "ssh " + h + " uptime" for h in hosts}
+    return jsonify({h: os.popen(c).read() for h, c in commands.items()})  #!
+
+## httpx async client
+from fastapi import FastAPI, Request
+import httpx
+
+app = FastAPI()
+
+@app.get("/img")
+async def img(request: Request):
+    url = request.query_params["url"]
+    async with httpx.AsyncClient() as client:
+        r = await client.get(url)  #!
+    return {"size": len(r.content)}
+
+## command that starts with a word of SQL
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/settings", methods=["POST"])
+def settings():
+    value = request.form["value"]
+    command = f"update-config --file app.conf --set color={value}"
+    os.popen(command)  #!
+    return jsonify(ok=True)
+
+## Path(name).replace
+from pathlib import Path
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route("/archive", methods=["POST"])
+def archive():
+    name = request.form["name"]
+    src = Path("/srv/inbox/" + name)
+    src.replace("/srv/archive/last.eml")  #!
+    return jsonify(ok=True)
+
+## tuple of a helper by index
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x", methods=["POST"])
+def x():
+    name = request.form["name"]
+    pair = (name, "stop")
+    unit = pair[0]
+    command = "systemctl stop " + unit
+    os.popen(command)  #!
+    return jsonify(ok=True)
+
+## escape for one page, not for the other
+from flask import Flask, request
+from markupsafe import escape
+
+app = Flask(__name__)
+
+@app.route("/hello")
+def hello():
+    name = request.args.get("name", "")
+    return f"<h1>Hello {escape(name)}</h1>"
+
+@app.route("/bye")
+def bye():
+    name = request.args.get("name", "")
+    return f"<h1>Bye {name}</h1>"  #!
+
+## check of the length only
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x")
+def x():
+    name = request.args.get("name", "")
+    if len(name) > 64:
+        return jsonify(error="too long"), 400
+    command = "id " + name
+    return jsonify(out=os.popen(command).read())  #!
+
+## imported execute(host, command)
+from flask import Flask, request, jsonify
+from remote import execute, WEB_SERVER
+
+app = Flask(__name__)
+
+@app.route("/restart", methods=["POST"])
+def restart():
+    service = request.form["service"]
+    command = "systemctl restart " + service
+    out = execute(WEB_SERVER, command)  #!
+    return jsonify(out=out)
+
+## staticmethod
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+class Shell:
+    @staticmethod
+    def run(command):
+        return os.popen(command).read()  #!
+
+@app.route("/sh")
+def sh():
+    folder = request.args.get("folder")
+    return jsonify(out=Shell.run("ls -l " + folder))
+
+## table with a default that is the value
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+ALIASES = {"web": "nginx", "db": "postgresql"}
+
+@app.route("/x")
+def x():
+    name = request.args.get("name")
+    unit = ALIASES.get(name, name)
+    command = "systemctl restart " + unit
+    os.popen(command)  #!
+    return jsonify(ok=True)
+
+## flask g
+from flask import Flask, request, g, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.before_request
+def load_host():
+    host = request.args.get("host", "localhost")
+    g.host = host
+
+@app.route("/ping")
+def ping():
+    cmd = "ping -c 1 " + g.host
+    return jsonify(out=os.popen(cmd).read())  #!
+
+## django model saved and then used
+from django.http import JsonResponse
+from .models import Feed
+import requests
+
+def add_feed(request):
+    url = request.POST.get("url")
+    feed = Feed(url=url, active=True)
+    feed.save()
+    content = requests.request("GET", feed.url, timeout=5).text  #!
+    return JsonResponse({"id": feed.id, "size": len(content)})
+
+## value in a list, read back into a variable
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x", methods=["POST"])
+def x():
+    name = request.form["name"]
+    parts = ["docker", "stop", name]
+    last = parts[-1]
+    command = "docker stop " + last
+    os.popen(command)  #!
+    return jsonify(ok=True)
+
+## file written with a config of the user
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route("/vhost", methods=["POST"])
+def vhost():
+    domain = request.form["domain"]
+    conf = "server { server_name " + domain + "; }"
+    with open("/etc/nginx/sites-enabled/site.conf", "w") as f:
+        f.write(conf)  #!
+    return jsonify(ok=True)
+
+## template with percent and a dict
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+CMD = "rsync -a %(src)s %(dst)s"
+
+@app.route("/sync")
+def sync():
+    src = request.args.get("src")
+    dst = request.args.get("dst")
+    command = CMD % {"src": src, "dst": dst}
+    return jsonify(out=os.popen(command).read())  #!
+
+## ldap filter
+from flask import Flask, request, jsonify
+import ldap
+
+app = Flask(__name__)
+
+@app.route("/person")
+def person():
+    uid = request.args.get("uid")
+    conn = ldap.initialize("ldap://localhost")
+    flt = "(uid=" + uid + ")"
+    res = conn.search_s("dc=example,dc=com", ldap.SCOPE_SUBTREE, flt)  #!
+    return jsonify(res)
+
+## list built with a loop and extended
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/pdf")
+def pdf():
+    pages = request.args.get("pages", "").split(",")
+    args = ["pdfunite"]
+    for p in pages:
+        args.append(p)
+    args += ["out.pdf"]
+    os.popen(" ".join(args))  #!
+    return jsonify(ok=True)
+
+## list of names, loop
+from flask import Flask, request, jsonify
+import zipfile
+
+app = Flask(__name__)
+
+@app.route("/zip", methods=["POST"])
+def make_zip():
+    names = request.form.getlist("files")
+    with zipfile.ZipFile("/tmp/out.zip", "w") as z:
+        for n in names:
+            z.write("/srv/files/" + n)  #!
+    return jsonify(ok=True)
+
+## helper function that runs a command
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+def run_command(cmd):
+    stream = os.popen(cmd)  #!
+    return stream.read()
+
+@app.route("/lookup")
+def lookup():
+    domain = request.args.get("domain")
+    result = run_command(f"nslookup {domain}")
+    return jsonify(result=result)
+
+## form data as a dict
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/survey", methods=["POST"])
+def survey():
+    answers = request.form.to_dict()
+    rows = ""
+    for question, answer in answers.items():
+        rows += "<tr><td>" + question + "</td><td>" + answer + "</td></tr>"
+    return "<table>" + rows + "</table>"  #!
+
+## ternary with a sanitizer in one branch
+from flask import Flask, request, jsonify
+import os
+import shlex
+
+app = Flask(__name__)
+STRICT = False
+
+@app.route("/ls")
+def ls():
+    folder = request.args.get("folder")
+    folder = shlex.quote(folder) if STRICT else folder
+    command = "ls -la " + folder
+    return jsonify(out=os.popen(command).read())  #!
+
+## page built in parts
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/comments", methods=["POST"])
+def comments():
+    author = request.form.get("author")
+    text = request.form.get("text")
+    html = "<div class='comment'>"
+    html += "<b>" + author + "</b>"
+    html += "<p>" + text + "</p>"
+    html += "</div>"
+    return html  #!
+
+## flag for the check is set and not used
+from flask import Flask, request, jsonify
+import os, re
+
+app = Flask(__name__)
+
+@app.route("/x")
+def x():
+    host = request.args.get("host", "")
+    valid = re.fullmatch(r"[\w.]+", host) is not None
+    command = "ping -c 1 " + host
+    out = os.popen(command).read()  #!
+    return jsonify(out=out, valid=valid)
+
+## helper adds to a list
+from flask import Flask, request
+
+app = Flask(__name__)
+
+def add_unique(items, value):
+    if value not in items:
+        items.append(value)
+
+@app.route("/tags", methods=["POST"])
+def tags():
+    rows = ["<li>home</li>"]
+    tag = request.form["tag"]
+    add_unique(rows, "<li>" + tag + "</li>")
+    return "<ul>" + "".join(rows) + "</ul>"  #!
+
+## attribute of the request object
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.before_request
+def before():
+    repo = request.headers.get("X-Repo")
+    request.repo = repo
+
+@app.route("/pull")
+def pull():
+    command = "git -C /srv/" + request.repo + " pull"
+    return jsonify(out=os.popen(command).read())  #!
+
+## pathlib read text (2)
+from flask import Flask, request, jsonify
+from pathlib import Path
+
+app = Flask(__name__)
+DOCS = Path("/srv/docs")
+
+@app.route("/doc")
+def doc():
+    page = request.args.get("page", "index.md")
+    target = DOCS / page
+    if not target.exists():
+        return jsonify(error="no such page"), 404
+    return jsonify(text=target.read_text())  #!
+
+## locals() with another variable
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/x", methods=["POST"])
+def x():
+    name = request.form["name"]
+    folder = "/srv/" + name
+    print(folder)
+    command = "tar czf /tmp/x.tgz {folder}".format(**locals())
+    os.popen(command)  #!
+    return jsonify(ok=True)
+
+## value in an exception, shown by an error handler
+from flask import Flask, request
+
+app = Flask(__name__)
+
+class NotFoundError(Exception):
+    pass
+
+@app.errorhandler(NotFoundError)
+def handle(err):
+    return "<h1>Error</h1><p>%s</p>" % err, 404  #!
+
+@app.route("/item")
+def item():
+    item = request.args.get("item")
+    if item not in ("a", "b"):
+        raise NotFoundError("No item " + item)
+    return "Item"
+
+## condition inverted by mistake
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+BLOCKED = ("root", "admin")
+
+@app.route("/x")
+def x():
+    user = request.args.get("user", "")
+    if user in BLOCKED:
+        return jsonify(error="no"), 403
+    command = "last " + user
+    return jsonify(out=os.popen(command).read())  #!
+
+## setattr
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+class Conf:
+    name = "x"
+
+conf = Conf()
+
+@app.route("/conf", methods=["POST"])
+def set_conf():
+    value = request.form["value"]
+    setattr(conf, "name", value)
+    return jsonify(ok=True)
+
+@app.route("/run")
+def run():
+    os.popen("run.sh " + conf.name)  #!
+    return jsonify(ok=True)
+
+## the quoted value is not the one used
+from flask import Flask, request, jsonify
+import os
+import shlex
+
+app = Flask(__name__)
+
+@app.route("/ls")
+def ls():
+    folder = request.args.get("folder")
+    quoted = shlex.quote(folder)
+    app.logger.debug("list %s", quoted)
+    command = "ls -la " + folder
+    return jsonify(out=os.popen(command).read())  #!
+
+## app.config
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/config", methods=["POST"])
+def config():
+    interface = request.form["interface"]
+    app.config["INTERFACE"] = interface
+    return jsonify(ok=True)
+
+@app.route("/stats")
+def stats():
+    cmd = "ifconfig " + app.config["INTERFACE"]
+    return jsonify(out=os.popen(cmd).read())  #!
+
+## try and except, value goes on
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+@app.route("/kill")
+def kill():
+    pid = request.args.get("pid")
+    try:
+        int(pid)
+    except ValueError:
+        app.logger.warning("pid is not a number")
+    cmd = "kill -9 " + pid
+    os.popen(cmd)  #!
+    return jsonify(ok=True)
+
+## validator that only logs
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+KNOWN = ["alpha", "beta"]
+
+def warn_unknown(name):
+    if name not in KNOWN:
+        app.logger.warning("unknown environment")
+
+@app.route("/x")
+def x():
+    env = request.args.get("env")
+    warn_unknown(env)
+    command = "deploy.sh " + env
+    os.popen(command)  #!
+    return jsonify(ok=True)
+
+## dict made with dict(..), read in a function by another name
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+def run(options):
+    command = "convert " + options["src"] + " out.png"
+    return os.popen(command).read()  #!
+
+@app.route("/convert")
+def convert():
+    params = dict(src=request.args.get("src"), size=10)
+    return jsonify(out=run(params))
+
+## attribute set directly, function reads another name
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+class Settings:
+    interface = "eth0"
+
+def show_interface(cfg):
+    command = "ip addr show " + cfg.interface
+    return os.popen(command).read()  #!
+
+@app.route("/ip")
+def ip():
+    settings = Settings()
+    settings.interface = request.args.get("interface")
+    return jsonify(out=show_interface(settings))
+
+## command template from a constant
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+PING = "ping -c {count} {host}"
+
+@app.route("/ping")
+def ping():
+    host = request.args.get("host")
+    count = request.args.get("count", 1, type=int)
+    cmd = PING.format(count=count, host=host)
+    return jsonify(out=os.popen(cmd).read())  #!
+
+## dict merged with defaults
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+DEFAULTS = {"size": "100x100", "format": "png"}
+
+@app.route("/image", methods=["POST"])
+def image():
+    payload = request.get_json()
+    settings = {**DEFAULTS, **payload}
+    size = settings["size"]
+    command = "convert in.png -resize " + size + " out.png"
+    os.popen(command)  #!
+    return jsonify(ok=True)
+
+## dict literal with the source in it
+from flask import Flask, request, jsonify
+import os
+
+app = Flask(__name__)
+
+def run(options):
+    command = "convert " + options["src"] + " out.png"
+    return os.popen(command).read()  #!
+
+@app.route("/convert")
+def convert():
+    params = {"src": request.args.get("src"), "size": 10}
+    return jsonify(out=run(params))
+
+## value in a class level list, another class shows it
+from flask import Flask, request
+
+app = Flask(__name__)
+
+class Board:
+    posts = []
+
+    @classmethod
+    def add(cls, text):
+        cls.posts.append("<li>" + text + "</li>")
+
+    @classmethod
+    def html(cls):
+        return "<ul>" + "".join(cls.posts) + "</ul>"
+
+@app.route("/post", methods=["POST"])
+def post():
+    text = request.form["text"]
+    Board.add(text)
+    return Board.html()  #!
+
+## pathlib, below the folder or something else
+def show():
+    name = request.args.get('name')
+    path = (BASE / name).resolve()
+    if BASE not in path.parents and not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path)  #!
+
+## equal to another value from outside
+def show():
+    name, other = request.args["name"], request.args["other"]
+    if name != other:
+        abort(404)
+    return open(name).read()  #!
+
+## a path equal to itself
+def show():
+    name = request.args["name"]
+    path = BASE / name
+    if path != Path(BASE, name):
+        abort(404)
+    return open(path).read()  #!
+
+## something else about the path is compared
+def clean():
+    path = (BASE / request.args["name"]).resolve()
+    if os.path.getsize(path) == 0:
+        os.remove(path)  #!

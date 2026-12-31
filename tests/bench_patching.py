@@ -37,7 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "launch_tool"))
 sys.path.insert(0, str(REPO_ROOT / "tests"))
 
-from redlyne_engine import load_rules, scan, remediate  # noqa: E402
+from redlyne_engine import insert_imports, load_rules, scan, remediate  # noqa: E402
 from bench_dataset import (  # noqa: E402
     load_securityeval, load_copilot, load_poisonpy,
     CWE_TO_OWASP,
@@ -69,44 +69,21 @@ def assess_patch(entry: dict, rules) -> dict | None:
     patched_code, imports = remediate(code, matches, rules)
 
     # Real-patch test: does the patch actually change the source?
-    if patched_code == code and not imports:
+    if patched_code == code:
         return None
 
-    # Identify which rules are responsible for the visible change.
-    # A rule is "responsible" if (a) it fired AND (b) at least one of
-    # its remediation rewrites would alter this specific source line.
-    # We approximate: any rule whose remediation regex has at least one
-    # match in the original code is a candidate. Cheap and good enough.
-    import re as _re
-    rules_by_id = {r.rule_id: r for r in rules}
+    # Identify which rules are responsible for the visible change: those
+    # whose own matches are enough for a patch and those without which the
+    # patch would be different (some also need the lines of other rules,
+    # which get no credit for that).
     real_match_rule_ids: set[str] = set()
-    for m in matches:
-        rid = m["rule_id"]
-        rule = rules_by_id.get(rid)
-        if rule is None or not rule.remediations:
-            continue
-        for rem in rule.remediations:
-            try:
-                # Apply remediation (with VAR_PLACEHOLDER substitution if any)
-                src_str = rem.source.pattern
-                rep_str = rem.replacement
-                cap_var = m.get("captured_var")
-                if cap_var and "VAR_PLACEHOLDER" in src_str:
-                    src_str = src_str.replace("VAR_PLACEHOLDER", _re.escape(cap_var))
-                    rep_str = rep_str.replace("VAR_PLACEHOLDER", cap_var)
-                trial = _re.sub(src_str, rep_str, code, count=1)
-                if trial != code:
-                    real_match_rule_ids.add(rid)
-                    break
-            except _re.error:
-                pass
-
-    # If we couldn't pin the change to any specific rule, still treat
-    # it as a real patch (e.g. only imports were added).
-    if not real_match_rule_ids and patched_code == code and imports:
-        # Only imports added — no in-place rewrite. Counts as a (weak)
-        # real patch; record it under a synthetic id.
-        real_match_rule_ids = {"<imports-only>"}
+    with_fix = {r.rule_id for r in rules if r.remediations}
+    for rid in {m["rule_id"] for m in matches} & with_fix:
+        own = [m for m in matches if m["rule_id"] == rid]
+        others = [m for m in matches if m["rule_id"] != rid]
+        if (remediate(code, own, rules)[0] != code
+                or remediate(code, others, rules)[0] != patched_code):
+            real_match_rule_ids.add(rid)
 
     # OWASP categories the original code triggered (only those rules
     # we attribute the change to)
@@ -115,7 +92,7 @@ def assess_patch(entry: dict, rules) -> dict | None:
         if m["rule_id"] in real_match_rule_ids:
             original_cats.update(m.get("owasp") or [])
 
-    # 1. SYNTAX check: prepend the new imports + patched code, compile.
+    # 1. SYNTAX check: patched code with the new imports, compile.
     # Important: many benchmark samples (especially PoisonPy) are
     # snippets that don't compile as standalone Python — missing imports
     # at top, informal indentation, partial defs. We must compare against
@@ -127,7 +104,7 @@ def assess_patch(entry: dict, rules) -> dict | None:
     except (SyntaxError, ValueError):
         original_compiles = False
 
-    full = "\n".join(imp for imp in imports if imp) + "\n" + patched_code
+    full = insert_imports(patched_code, imports)
     try:
         compile(full, "<patched>", "exec")
         patched_compiles = True
@@ -172,17 +149,15 @@ def assess_patch(entry: dict, rules) -> dict | None:
 def bench_paired_dataset(entries: list[dict], rules, label: str) -> dict:
     """
     Patching benchmark on a labeled paired dataset (PoisonPy-style).
-    Computes the two key metrics from the patchitpy paper:
+    Computes two rates:
 
       A. Patch rate on detected:
          (vulnerable files that were both detected AND cleanly patched)
          / (vulnerable files that were detected)
-         — paper reports 80%
 
       B. Patch rate on total vulnerable:
          (vulnerable files that were both detected AND cleanly patched)
          / (all vulnerable files in the dataset)
-         — paper reports 70%
 
     Plus the syntax / regression checks on every patch produced.
     Only entries with vulnerable=1 are processed; clean samples are
@@ -235,7 +210,6 @@ def bench_paired_dataset(entries: list[dict], rules, label: str) -> dict:
 
     elapsed = time.perf_counter() - t0
 
-    # Headline metrics from the patchitpy paper
     rate_A = patch_clean / detected if detected else 0.0
     rate_B = patch_clean / total if total else 0.0
 
@@ -247,8 +221,8 @@ def bench_paired_dataset(entries: list[dict], rules, label: str) -> dict:
         "patch_clean": patch_clean,
         "syntax_fail": syntax_fail,
         "regression_fail": regression_fail,
-        "rate_detected_then_patched": round(rate_A, 3),  # paper: 0.80
-        "rate_total_detected_and_patched": round(rate_B, 3),  # paper: 0.70
+        "rate_detected_then_patched": round(rate_A, 3),
+        "rate_total_detected_and_patched": round(rate_B, 3),
         "elapsed_s": round(elapsed, 2),
         "by_category": {
             cat: {
@@ -336,7 +310,7 @@ def write_reports(payload: dict, ts: str) -> tuple[Path, Path]:
     out.append(f"- Engine rules loaded: **{payload['rules_loaded']}**")
     out.append("")
     out.append("Two correctness checks per patch:")
-    out.append("  1. **Syntax** — patched code compiles as valid Python.")
+    out.append("  1. **Syntax** — patched code still compiles, if the original did.")
     out.append("  2. **Regression** — re-scanning the patched code does not re-emit the same rule.")
     out.append("")
 
@@ -353,13 +327,11 @@ def write_reports(payload: dict, ts: str) -> tuple[Path, Path]:
             out.append(f"  - Syntax failures: {s['syntax_fail']}")
             out.append(f"  - Regression failures: {s['regression_fail']}")
             out.append("")
-            out.append("**Headline metrics (paper patchitpy comparison):**")
+            out.append("**Headline metrics:**")
             out.append(f"- A. Patch rate on detected (`patched / detected`): "
-                       f"**{s['rate_detected_then_patched']:.1%}** "
-                       f"_(paper: 80%)_")
+                       f"**{s['rate_detected_then_patched']:.1%}**")
             out.append(f"- B. Total fix rate (`patched / total vulnerable`): "
-                       f"**{s['rate_total_detected_and_patched']:.1%}** "
-                       f"_(paper: 70%)_")
+                       f"**{s['rate_total_detected_and_patched']:.1%}**")
             out.append(f"- Time: {s['elapsed_s']}s")
             out.append("")
             out.append("### Per-category breakdown")
@@ -422,7 +394,7 @@ def main():
                    help="Also include Copilot CWE Scenarios, ≤N files per scenario "
                         "(default 0 = SecurityEval only)")
     p.add_argument("--no-poisonpy", action="store_true",
-                   help="Skip the PoisonPy paired bench (paper-comparison metrics)")
+                   help="Skip the PoisonPy paired bench")
     args = p.parse_args()
 
     print("Loading rules...", flush=True)
@@ -446,7 +418,7 @@ def main():
         if pp:
             sections.append(bench_paired_dataset(
                 pp, rules,
-                "PoisonPy (paper-comparison: paired vulnerable/clean, Cotroneo et al.)"
+                "PoisonPy (paired vulnerable/clean, Cotroneo et al.)"
             ))
 
     payload = {

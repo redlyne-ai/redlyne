@@ -1,8 +1,8 @@
 """
-Helper to invoke the Redlyne legacy bash engine and capture structured output.
+Helper to invoke the Redlyne engine and capture structured output.
 
 Used by both parity tests (compare current vs new implementation) and the
-benchmark script. Wraps the bash engine in a clean Python API that returns
+benchmark script. Wraps the engine in a clean Python API that returns
 a normalized dict — easy to compare and easy to JSON-serialize as a golden
 file.
 """
@@ -21,7 +21,7 @@ from typing import Optional
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TOOL_DIR = REPO_ROOT / "launch_tool"
 STARTER = TOOL_DIR / "patchitpy_starter.sh"
-PYTHON_ENGINE = TOOL_DIR / "redlyne_engine.py"
+PYTHON_ENGINE = TOOL_DIR / "redlyne.py"
 
 DEFAULT_TIMEOUT_S = 120
 
@@ -69,7 +69,7 @@ class EngineResult:
 def run_engine(
     snippet_path: Path,
     timeout_s: int = DEFAULT_TIMEOUT_S,
-    engine: str = "bash",
+    engine: str = "python",
 ) -> EngineResult:
     """
     Invoke a Redlyne engine on a Python snippet and return parsed result.
@@ -77,14 +77,14 @@ def run_engine(
     Args:
         snippet_path: Path to the Python file to scan.
         timeout_s: Hard timeout for engine invocation.
-        engine: 'bash' (legacy, default) or 'python' (new POC engine).
+        engine: 'python', or 'bash' for the old engine, which isn't here any more.
 
     Implementation notes:
     - The bash variant copies the snippet to a temp dir so the engine writes
       its outputs there (the engine creates `results_<basename>/` next to
       the input). It also ensures the scratch dir
       `launch_tool/generated_file/` exists.
-    - The python variant invokes `redlyne_engine.py --format engine-result`
+    - The python variant invokes `redlyne.py --format engine-result`
       and parses its JSON output directly (no intermediate files).
     - Both catch timeouts and non-zero exits, returning status='error'.
     """

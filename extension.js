@@ -2,6 +2,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const Diagnostics = require('./src/Diagnostics');
 const runPatchitpyFromText = require('./src/RunPatchitpyFromText');
 
 
@@ -44,11 +45,13 @@ function activate(context) {
     console.log('Redlyne is now active!');
     ensureScratchDirs(context.extensionPath);
 
+    const diagnostics = new Diagnostics();
     let disposable1 = vscode.commands.registerCommand('redlyne.runAnalysis', () => {
         if (!checkPython()) return;
-        runPatchitpyFromText();
+        // (what the user has to know has been shown by now)
+        return runPatchitpyFromText(diagnostics).catch(err => console.error('Redlyne:', err));
     });
-    context.subscriptions.push(disposable1);
+    context.subscriptions.push(disposable1, diagnostics);
 }
 
 

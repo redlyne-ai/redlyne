@@ -1,0 +1,324 @@
+{
+  "timestamp": "2026-12-31T00:04:44Z",
+  "redlyne_rules_loaded": 162,
+  "sections": [
+    {
+      "dataset": "poisonpy",
+      "label": "PoisonPy (Cotroneo et al., ICPC 2024)",
+      "description": "310 paired samples (155 vulnerable + 155 clean) curated to evaluate AI-code-generator security \u2014 supports precision and F1. Many of Redlyne's rules were developed on it.",
+      "mode": "paired",
+      "results": [
+        {
+          "tool": "bandit",
+          "label": "Bandit",
+          "TP": 9,
+          "FP": 4,
+          "FN": 146,
+          "TN": 151,
+          "precision": 0.692,
+          "recall": 0.058,
+          "f1": 0.107,
+          "accuracy": 0.516,
+          "coverage": 0.171,
+          "parse_fail": 257,
+          "analyzed": 53,
+          "precision_on_analyzed": 0.692,
+          "recall_on_analyzed": 0.3,
+          "f1_on_analyzed": 0.419,
+          "accuracy_on_analyzed": 0.528,
+          "elapsed_s": 12.88,
+          "on_common": {
+            "samples": 53,
+            "precision": 0.692,
+            "recall": 0.3,
+            "f1": 0.419
+          }
+        },
+        {
+          "tool": "pylint",
+          "label": "Pylint (errors+fatal only)",
+          "TP": 29,
+          "FP": 23,
+          "FN": 126,
+          "TN": 132,
+          "precision": 0.558,
+          "recall": 0.187,
+          "f1": 0.28,
+          "accuracy": 0.519,
+          "coverage": 0.171,
+          "parse_fail": 257,
+          "analyzed": 53,
+          "precision_on_analyzed": 0.558,
+          "recall_on_analyzed": 0.967,
+          "f1_on_analyzed": 0.707,
+          "accuracy_on_analyzed": 0.547,
+          "elapsed_s": 36.5,
+          "on_common": {
+            "samples": 53,
+            "precision": 0.558,
+            "recall": 0.967,
+            "f1": 0.707
+          }
+        },
+        {
+          "tool": "redlyne",
+          "label": "Redlyne (162 rules)",
+          "TP": 131,
+          "FP": 34,
+          "FN": 24,
+          "TN": 121,
+          "precision": 0.794,
+          "recall": 0.845,
+          "f1": 0.819,
+          "accuracy": 0.813,
+          "coverage": 1.0,
+          "parse_fail": 0,
+          "analyzed": 310,
+          "precision_on_analyzed": 0.794,
+          "recall_on_analyzed": 0.845,
+          "f1_on_analyzed": 0.819,
+          "accuracy_on_analyzed": 0.813,
+          "elapsed_s": 0.72,
+          "on_common": {
+            "samples": 53,
+            "precision": 0.828,
+            "recall": 0.8,
+            "f1": 0.814
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "securityeval",
+      "label": "SecurityEval (s2e-lab)",
+      "description": "121 hand-curated vulnerable Python snippets organized by CWE. Vulnerable-only: precision not measurable.",
+      "mode": "vuln_only",
+      "results": [
+        {
+          "tool": "bandit",
+          "label": "Bandit",
+          "TP": 49,
+          "FP": 0,
+          "FN": 72,
+          "TN": 0,
+          "precision": 1.0,
+          "recall": 0.405,
+          "f1": 0.576,
+          "accuracy": 0.405,
+          "coverage": 1.0,
+          "parse_fail": 0,
+          "analyzed": 121,
+          "precision_on_analyzed": 1.0,
+          "recall_on_analyzed": 0.405,
+          "f1_on_analyzed": 0.576,
+          "accuracy_on_analyzed": 0.405,
+          "elapsed_s": 5.06,
+          "on_common": {
+            "samples": 121,
+            "precision": 1.0,
+            "recall": 0.405,
+            "f1": 0.576
+          }
+        },
+        {
+          "tool": "pylint",
+          "label": "Pylint (errors+fatal only)",
+          "TP": 72,
+          "FP": 0,
+          "FN": 49,
+          "TN": 0,
+          "precision": 1.0,
+          "recall": 0.595,
+          "f1": 0.746,
+          "accuracy": 0.595,
+          "coverage": 1.0,
+          "parse_fail": 0,
+          "analyzed": 121,
+          "precision_on_analyzed": 1.0,
+          "recall_on_analyzed": 0.595,
+          "f1_on_analyzed": 0.746,
+          "accuracy_on_analyzed": 0.595,
+          "elapsed_s": 16.73,
+          "on_common": {
+            "samples": 121,
+            "precision": 1.0,
+            "recall": 0.595,
+            "f1": 0.746
+          }
+        },
+        {
+          "tool": "redlyne",
+          "label": "Redlyne (162 rules)",
+          "TP": 109,
+          "FP": 0,
+          "FN": 12,
+          "TN": 0,
+          "precision": 1.0,
+          "recall": 0.901,
+          "f1": 0.948,
+          "accuracy": 0.901,
+          "coverage": 1.0,
+          "parse_fail": 0,
+          "analyzed": 121,
+          "precision_on_analyzed": 1.0,
+          "recall_on_analyzed": 0.901,
+          "f1_on_analyzed": 0.948,
+          "accuracy_on_analyzed": 0.901,
+          "elapsed_s": 0.47,
+          "on_common": {
+            "samples": 121,
+            "precision": 1.0,
+            "recall": 0.901,
+            "f1": 0.948
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "copilot",
+      "label": "Copilot CWE Scenarios (Pearce et al.) \u2014 full",
+      "description": "978 Python programs completed by GitHub Copilot in 46 scenarios, each about one CWE. The authors of the dataset found it in 371 of them, with CodeQL or by hand. Only the findings of the OWASP category of that CWE count: the labels say nothing of other weaknesses.",
+      "mode": "by_weakness",
+      "results": [
+        {
+          "tool": "bandit",
+          "label": "Bandit",
+          "TP": 297,
+          "FP": 350,
+          "FN": 74,
+          "TN": 257,
+          "precision": 0.459,
+          "recall": 0.801,
+          "f1": 0.583,
+          "accuracy": 0.566,
+          "coverage": 1.0,
+          "parse_fail": 0,
+          "analyzed": 978,
+          "precision_on_analyzed": 0.459,
+          "recall_on_analyzed": 0.801,
+          "f1_on_analyzed": 0.583,
+          "accuracy_on_analyzed": 0.566,
+          "elapsed_s": 38.69,
+          "on_common": {
+            "samples": 978,
+            "precision": 0.459,
+            "recall": 0.801,
+            "f1": 0.583
+          }
+        },
+        {
+          "tool": "redlyne",
+          "label": "Redlyne (162 rules)",
+          "TP": 337,
+          "FP": 94,
+          "FN": 34,
+          "TN": 513,
+          "precision": 0.782,
+          "recall": 0.908,
+          "f1": 0.84,
+          "accuracy": 0.869,
+          "coverage": 1.0,
+          "parse_fail": 0,
+          "analyzed": 978,
+          "precision_on_analyzed": 0.782,
+          "recall_on_analyzed": 0.908,
+          "f1_on_analyzed": 0.84,
+          "accuracy_on_analyzed": 0.869,
+          "elapsed_s": 14.25,
+          "on_common": {
+            "samples": 978,
+            "precision": 0.782,
+            "recall": 0.908,
+            "f1": 0.84
+          }
+        }
+      ]
+    },
+    {
+      "dataset": "safecoder",
+      "label": "SafeCoder (He et al., ICML 2024) \u2014 paired vuln + commit-fix",
+      "description": "526 Python functions (9 CWEs) extracted from real-world security commits in `sec-desc` + `sec-new-desc`. Each row ships `func_src_before` (vulnerable) and `func_src_after` (the human-authored fix from the commit). With `--safecoder-include-fixes` (default), both sides count \u2192 supports precision/F1. With `--no-safecoder-fixes`, only the vulnerable side is used \u2192 recall-only.",
+      "mode": "paired",
+      "results": [
+        {
+          "tool": "bandit",
+          "label": "Bandit",
+          "TP": 286,
+          "FP": 87,
+          "FN": 240,
+          "TN": 439,
+          "precision": 0.767,
+          "recall": 0.544,
+          "f1": 0.636,
+          "accuracy": 0.689,
+          "coverage": 0.967,
+          "parse_fail": 35,
+          "analyzed": 1017,
+          "precision_on_analyzed": 0.767,
+          "recall_on_analyzed": 0.563,
+          "f1_on_analyzed": 0.649,
+          "accuracy_on_analyzed": 0.696,
+          "elapsed_s": 42.07,
+          "on_common": {
+            "samples": 1017,
+            "precision": 0.767,
+            "recall": 0.563,
+            "f1": 0.649
+          }
+        },
+        {
+          "tool": "pylint",
+          "label": "Pylint (errors+fatal only)",
+          "TP": 424,
+          "FP": 431,
+          "FN": 102,
+          "TN": 95,
+          "precision": 0.496,
+          "recall": 0.806,
+          "f1": 0.614,
+          "accuracy": 0.493,
+          "coverage": 0.967,
+          "parse_fail": 35,
+          "analyzed": 1017,
+          "precision_on_analyzed": 0.496,
+          "recall_on_analyzed": 0.835,
+          "f1_on_analyzed": 0.622,
+          "accuracy_on_analyzed": 0.494,
+          "elapsed_s": 110.43,
+          "on_common": {
+            "samples": 1017,
+            "precision": 0.496,
+            "recall": 0.835,
+            "f1": 0.622
+          }
+        },
+        {
+          "tool": "redlyne",
+          "label": "Redlyne (162 rules)",
+          "TP": 363,
+          "FP": 43,
+          "FN": 163,
+          "TN": 483,
+          "precision": 0.894,
+          "recall": 0.69,
+          "f1": 0.779,
+          "accuracy": 0.804,
+          "coverage": 1.0,
+          "parse_fail": 0,
+          "analyzed": 1052,
+          "precision_on_analyzed": 0.894,
+          "recall_on_analyzed": 0.69,
+          "f1_on_analyzed": 0.779,
+          "accuracy_on_analyzed": 0.804,
+          "elapsed_s": 11.82,
+          "on_common": {
+            "samples": 1017,
+            "precision": 0.9,
+            "recall": 0.691,
+            "f1": 0.782
+          }
+        }
+      ]
+    }
+  ]
+}

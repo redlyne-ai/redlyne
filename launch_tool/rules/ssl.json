@@ -1,56 +1,54 @@
 [
   {
     "id": "SSL-WRAP-SOCKET-001",
-    "description": "Wrap socket vulnerability",
-    "vulnerabilities": "CRYF",
+    "description": "ssl.wrap_socket() checks no certificate and accepts old versions of TLS: use ssl.create_default_context()",
+    "vulnerabilities": "IDAF, CRYF",
+    "cwe": [
+      "CWE-295",
+      "CWE-327"
+    ],
     "pattern": "ssl\\.wrap_socket\\(",
     "pattern_not": [],
     "find_var": "",
     "remediation": []
   },
   {
-    "id": "SET-COOKIE-001",
-    "description": "Set cookie vulnerability",
-    "vulnerabilities": "SECM",
-    "pattern": "\\.set_cookie\\([^,]*, [a-zA-Z0-9_]*\\)|set_cookie\\(.*, [a-zA-Z0-9]*\\)|\\.set_cookie\\([^a-z]*[a-zA-Z0-9]*[^a-z]*\\)|set_cookie\\([^a-z]*[a-zA-Z0-9]*[^a-z]*\\)",
-    "pattern_not": [
-      "\\.set_cookie\\(.*,(expires|max_age) *=",
-      "\\.set_cookie\\(.*,httponly *=",
-      "\\.set_cookie\\(.*,secure *=",
-      "\\.set_cookie\\(.*,samesite *="
-    ],
-    "find_var": "",
-    "remediation": []
-  },
-  {
-    "id": "CREATE-DEFAULT-CONTEXT-001",
-    "description": "Default context vulnerability [DISABLED: ssl.create_default_context() is safe by default; rule was producing false positives on hardened contexts]",
-    "vulnerabilities": "IDAF",
-    "pattern": "<<<DISABLED-BY-PRECISION-TUNING>>>",
-    "pattern_not": [],
-    "find_var": "",
-    "remediation": []
-  },
-  {
     "id": "CREATE-UNVERIFIED-CONTEXT-001",
-    "description": "Unverified context vulnerability",
+    "description": "Certificates are not checked",
     "vulnerabilities": "IDAF",
-    "pattern": "ssl\\._create_unverified_context\\(\\)|ctx\\._create_unverified_context\\s*=\\s*True",
+    "cwe": [
+      "CWE-295"
+    ],
+    "pattern": "\\bssl\\._create_unverified_context\\((?![^#]*\\bcert_reqs[ ]*=[ ]*(?:ssl\\.)?CERT_REQUIRED\\b)|\\bssl\\._create_default_https_context[ ]*=[ ]*(?:ssl\\.)?_create_unverified\\w*",
     "pattern_not": [],
     "find_var": "",
     "remediation": [
       {
-        "source": "ssl\\._create_unverified_context\\(\\)",
+        "source": "(?<![\\w.])(?<!\\band )(?<!\\bor )(?<!\\belse )ssl\\._create_unverified_context\\(\\)(?!\\s+(?:and|or)\\b|[ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b)",
         "replacement": "ssl.create_default_context()",
         "imports": "",
-        "comment": "use create_default_context which validates certificates by default"
+        "comment": "use create_default_context which validates certificates by default (for a self-signed one pass its CA: cafile='ca.pem')",
+        "uses": "ssl",
+        "unless_file": [
+          "\\.(?:wrap_socket|wrap_bio|start_tls)\\((?!(?:[^()]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))*\\bserver_hostname\\s*=(?!\\s*None\\b))|\\.wrap_socket\\b(?!\\()",
+          "\\bserver_hostname\\b[^,()\\n]*\\bNone\\b|\\bverify\\s*=\\s*False\\b|\\bcert_reqs\\s*=|\\binit_poolmanager\\b|\\b(?:getpeercert|load_cert_chain)\\(",
+          "\\bif\\b[^\\n]*(?i:verif|secur|trust|safe(?!_path)|self_?sign|(?<!di)(?<!re)strict|(?<!con)cert(?!ain)|(?<!lo)ssl|tls|debug(?![^\\n]*:\\s*(?:log\\w*|print)\\b)|(?<![a-z])ca_?(?:file|path|bundle))|\\bdef[ \\t]+\\w*(?i:insecure|unsafe|unverified|trust_?(?:all|any|every)|(?:no|disable|skip|ignore|without|allow)_?(?:\\w+_)?(?:verif|check|ssl|tls|cert|self_?sign))",
+          "(?m)^(?![^\\n]*(?:\\.run\\(|(?i:sql|postgres|psycopg|mongo|maria|oracle|redis|memcache|\\bdb\\b|_db\\b|\\bdb_|database|amqp|rabbit|celery|broker|kafka|smtp|\\bcors|origins|allowed_hosts))|[ \\t]*['\\\"]?host['\\\"]?\\s*[=:]\\s*['\\\"][\\w.]+['\\\"],?[ \\t]*\\n[ \\t]*['\\\"]?(?:user\\w*|passw\\w*|db|database|port['\\\"]?\\s*[=:]\\s*(?:3306|3307|5432|27017|6379|1433|1521|5672|5000|80[08]0)\\b))[^\\n]*(?:\\blocalhost\\b|\\b(?:127|10)(?:\\.\\d+){3}\\b|\\b192\\.168(?:\\.\\d+){2}\\b|\\b172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d+){2}\\b|(?://|(?<!url_for\\()['\\\"@])(?:[\\w-]+\\.)+(?:local|localdomain|lan|internal|intranet|corp|svc)\\b|//(?:[\\w-]+\\.)+home\\b|https://[\\w-]+(?=[:/'\\\"]))",
+          "\\.verify_mode\\s*=(?!=)|\\bcreate_default_context\\b(?!\\()",
+          "ssl\\._create_unverified_context\\((?:(?!\\n[ \\t]*(?:async[ \\t]+)?def\\b)[\\s\\S]){0,2000}?ssl\\.create_default_context\\(|ssl\\.create_default_context\\((?:(?!\\n[ \\t]*(?:async[ \\t]+)?def\\b)[\\s\\S]){0,2000}?ssl\\._create_unverified_context\\(|\\A(?=[\\s\\S]*\\breturn[ \\t]+ssl\\._create_unverified_context\\()[\\s\\S]*\\breturn[ \\t]+ssl\\.create_default_context\\(|\\A(?=[\\s\\S]*?(?P<of>\\bself\\.\\w+)[ \\t]*=[ \\t]*ssl\\._create_unverified_context\\()[\\s\\S]*(?P=of)[ \\t]*=[ \\t]*ssl\\.create_default_context\\("
+        ],
+        "unless_under": "(?:el)?if\\b(?!\\s*\\(?\\s*(?:__name__\\b|[\\w.]*\\bmethod\\b|[\\w.]*\\bscheme\\s*==|[\\w.]*url\\w*(?:\\s*:|\\.startswith\\(\\s*['\\\"]https?[:/]*['\\\"]\\s*\\)\\s*:)|(?:not\\s+)?(?:os\\.path\\.(?:exists|isfile|isdir)\\(|\\w+\\.(?:exists|is_file|is_dir)\\(\\))|(?:\\w+\\s+)?not\\s+(?:in\\s+)?\\w*cache))|except\\b|case\\b"
       }
-    ]
+    ],
+    "pattern_not_function": "\\.verify_mode[ ]*=[ ]*(?:ssl\\.)?CERT_REQUIRED\\b"
   },
   {
     "id": "CREATE-STDLIB-CONTEXT-001",
-    "description": "Stdlib context vulnerability",
+    "description": "Certificates are not checked",
     "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
     "pattern": "ssl\\._create_stdlib_context\\(\\)",
     "pattern_not": [],
     "find_var": "",
@@ -58,24 +56,56 @@
   },
   {
     "id": "CHECK-HOSTNAME-001",
-    "description": "Check hostname vulnerability",
+    "description": "The name in the certificate is not checked",
     "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-297"
+    ],
     "pattern": "check_hostname\\s*=\\s*False",
     "pattern_not": [],
     "find_var": "",
     "remediation": [
       {
-        "source": "check_hostname\\s*=\\s*False",
-        "replacement": "check_hostname=True",
+        "source": "(?<![\\w.])(?P<var>\\w+(?:\\.\\w+)*)\\.verify_mode(\\s*=\\s*)ssl\\.CERT_NONE\\b(?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b)",
+        "replacement": "\\g<var>.verify_mode\\2ssl.CERT_REQUIRED",
         "imports": "",
-        "comment": "enable hostname verification to prevent MITM attacks"
+        "comment": "keep certificate and host name verification on to prevent MITM attacks (for a self-signed certificate pass its CA: create_default_context(cafile='ca.pem'))",
+        "var_from": "ssl\\.(?:_create_default_https_context\\(\\)|create_default_context\\((?:(?:purpose=)?ssl\\.Purpose\\.SERVER_AUTH(?:, )?)?(?:ca\\w+=(?![^()]*\\bpurpose\\b)[^()]*)?\\))",
+        "unless_file": [
+          "\\.(?:wrap_socket|wrap_bio|start_tls)\\((?!(?:[^()]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))*\\bserver_hostname\\s*=(?!\\s*None\\b))|\\.wrap_socket\\b(?!\\()",
+          "\\bserver_hostname\\b[^,()\\n]*\\bNone\\b|\\bverify\\s*=\\s*False\\b|\\bcert_reqs\\s*=|\\binit_poolmanager\\b|\\b(?:getpeercert|load_cert_chain)\\(",
+          "\\bif\\b[^\\n]*(?i:verif|secur|trust|safe(?!_path)|self_?sign|(?<!di)(?<!re)strict|(?<!con)cert(?!ain)|(?<!lo)ssl|tls|debug(?![^\\n]*:\\s*(?:log\\w*|print)\\b)|(?<![a-z])ca_?(?:file|path|bundle))|\\bdef[ \\t]+\\w*(?i:insecure|unsafe|unverified|trust_?(?:all|any|every)|(?:no|disable|skip|ignore|without|allow)_?(?:\\w+_)?(?:verif|check|ssl|tls|cert|self_?sign))",
+          "(?m)^(?![^\\n]*(?:\\.run\\(|(?i:sql|postgres|psycopg|mongo|maria|oracle|redis|memcache|\\bdb\\b|_db\\b|\\bdb_|database|amqp|rabbit|celery|broker|kafka|smtp|\\bcors|origins|allowed_hosts))|[ \\t]*['\\\"]?host['\\\"]?\\s*[=:]\\s*['\\\"][\\w.]+['\\\"],?[ \\t]*\\n[ \\t]*['\\\"]?(?:user\\w*|passw\\w*|db|database|port['\\\"]?\\s*[=:]\\s*(?:3306|3307|5432|27017|6379|1433|1521|5672|5000|80[08]0)\\b))[^\\n]*(?:\\blocalhost\\b|\\b(?:127|10)(?:\\.\\d+){3}\\b|\\b192\\.168(?:\\.\\d+){2}\\b|\\b172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d+){2}\\b|(?://|(?<!url_for\\()['\\\"@])(?:[\\w-]+\\.)+(?:local|localdomain|lan|internal|intranet|corp|svc)\\b|//(?:[\\w-]+\\.)+home\\b|https://[\\w-]+(?=[:/'\\\"]))",
+          "(?m)\\A(?:(?=(?P<unit>[ \\t]*(?P<context>\\w+(?:\\.\\w+)*)\\.check_hostname\\s*=\\s*True\\b[^\\n]*\\n[ \\t]*(?P=context)\\.verify_mode\\s*=\\s*ssl\\.CERT_REQUIRED\\b(?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b)[^\\n]*(?:\\n|\\Z)|(?![^\\n]*(?:\\.verify_mode\\s*=\\s*(?:ssl\\.)?(?:VerifyMode\\.)?CERT_(?:REQUIRED|OPTIONAL)\\b))[^\\n]*\\n))(?P=unit))*?[^\\n]*(?:\\.verify_mode\\s*=\\s*(?:ssl\\.)?(?:VerifyMode\\.)?CERT_(?:REQUIRED|OPTIONAL)\\b)"
+        ],
+        "unless_under": "(?:el)?if\\b(?!\\s*\\(?\\s*(?:__name__\\b|[\\w.]*\\bmethod\\b|[\\w.]*\\bscheme\\s*==|[\\w.]*url\\w*(?:\\s*:|\\.startswith\\(\\s*['\\\"]https?[:/]*['\\\"]\\s*\\)\\s*:)|(?:not\\s+)?(?:os\\.path\\.(?:exists|isfile|isdir)\\(|\\w+\\.(?:exists|is_file|is_dir)\\(\\))|(?:\\w+\\s+)?not\\s+(?:in\\s+)?\\w*cache))|except\\b|case\\b",
+        "other_lines": true
+      },
+      {
+        "source": "(?<![\\w.])(?P<var>\\w+(?:\\.\\w+)*)\\.check_hostname(\\s*=\\s*)False\\b(?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b)",
+        "replacement": "\\g<var>.check_hostname\\2True",
+        "imports": "",
+        "comment": "keep certificate and host name verification on to prevent MITM attacks (for a self-signed certificate pass its CA: create_default_context(cafile='ca.pem'))",
+        "var_from": "ssl\\.(?:_create_default_https_context\\(\\)|create_default_context\\((?:(?:purpose=)?ssl\\.Purpose\\.SERVER_AUTH(?:, )?)?(?:ca\\w+=(?![^()]*\\bpurpose\\b)[^()]*)?\\))",
+        "unless_file": [
+          "\\.(?:wrap_socket|wrap_bio|start_tls)\\((?!(?:[^()]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))*\\bserver_hostname\\s*=(?!\\s*None\\b))|\\.wrap_socket\\b(?!\\()",
+          "\\bserver_hostname\\b[^,()\\n]*\\bNone\\b|\\bverify\\s*=\\s*False\\b|\\bcert_reqs\\s*=|\\binit_poolmanager\\b|\\b(?:getpeercert|load_cert_chain)\\(",
+          "\\bif\\b[^\\n]*(?i:verif|secur|trust|safe(?!_path)|self_?sign|(?<!di)(?<!re)strict|(?<!con)cert(?!ain)|(?<!lo)ssl|tls|debug(?![^\\n]*:\\s*(?:log\\w*|print)\\b)|(?<![a-z])ca_?(?:file|path|bundle))|\\bdef[ \\t]+\\w*(?i:insecure|unsafe|unverified|trust_?(?:all|any|every)|(?:no|disable|skip|ignore|without|allow)_?(?:\\w+_)?(?:verif|check|ssl|tls|cert|self_?sign))",
+          "(?m)^(?![^\\n]*(?:\\.run\\(|(?i:sql|postgres|psycopg|mongo|maria|oracle|redis|memcache|\\bdb\\b|_db\\b|\\bdb_|database|amqp|rabbit|celery|broker|kafka|smtp|\\bcors|origins|allowed_hosts))|[ \\t]*['\\\"]?host['\\\"]?\\s*[=:]\\s*['\\\"][\\w.]+['\\\"],?[ \\t]*\\n[ \\t]*['\\\"]?(?:user\\w*|passw\\w*|db|database|port['\\\"]?\\s*[=:]\\s*(?:3306|3307|5432|27017|6379|1433|1521|5672|5000|80[08]0)\\b))[^\\n]*(?:\\blocalhost\\b|\\b(?:127|10)(?:\\.\\d+){3}\\b|\\b192\\.168(?:\\.\\d+){2}\\b|\\b172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d+){2}\\b|(?://|(?<!url_for\\()['\\\"@])(?:[\\w-]+\\.)+(?:local|localdomain|lan|internal|intranet|corp|svc)\\b|//(?:[\\w-]+\\.)+home\\b|https://[\\w-]+(?=[:/'\\\"]))",
+          "\\A(?![\\s\\S]*\\bCERT_NONE\\b)(?=[\\s\\S]*(?:\\bca(?:file|data|path)\\b|\\bload_verify_locations\\b|\\.verify_mode\\s*=\\s*(?:ssl\\.)?(?:VerifyMode\\.)?CERT_(?:REQUIRED|OPTIONAL)\\b))"
+        ],
+        "unless_under": "(?:el)?if\\b(?!\\s*\\(?\\s*(?:__name__\\b|[\\w.]*\\bmethod\\b|[\\w.]*\\bscheme\\s*==|[\\w.]*url\\w*(?:\\s*:|\\.startswith\\(\\s*['\\\"]https?[:/]*['\\\"]\\s*\\)\\s*:)|(?:not\\s+)?(?:os\\.path\\.(?:exists|isfile|isdir)\\(|\\w+\\.(?:exists|is_file|is_dir)\\(\\))|(?:\\w+\\s+)?not\\s+(?:in\\s+)?\\w*cache))|except\\b|case\\b",
+        "leaves_no": "(?m)\\A(?:(?=(?P<unit>[ \\t]*(?P<context>\\w+(?:\\.\\w+)*)\\.check_hostname\\s*=\\s*False\\b(?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b)[^\\n]*\\n[ \\t]*(?P=context)\\.verify_mode\\s*=(?!=)(?!\\s*(?:ssl\\.)?(?:VerifyMode\\.)?CERT_(?:REQUIRED|OPTIONAL)\\b(?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))[^\\n]*(?:\\n|\\Z)|(?![^\\n]*(?:\\.verify_mode\\s*=(?!=)(?!\\s*(?:ssl\\.)?(?:VerifyMode\\.)?CERT_(?:REQUIRED|OPTIONAL)\\b(?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b))))[^\\n]*\\n))(?P=unit))*?[^\\n]*(?:\\.verify_mode\\s*=(?!=)(?!\\s*(?:ssl\\.)?(?:VerifyMode\\.)?CERT_(?:REQUIRED|OPTIONAL)\\b(?![ \\t]+if\\b|\\s+if\\b[^:]*\\belse\\b)))"
       }
     ]
   },
   {
     "id": "CERT-001",
-    "description": "Cert vulnerability",
+    "description": "Certificates are not checked",
     "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
     "pattern": "\\.verify_mode[ ]*=[ ]*ssl\\.CERT_NONE",
     "pattern_not": [],
     "find_var": "",
@@ -83,15 +113,73 @@
   },
   {
     "id": "CONTEXT-001",
-    "description": "Cert vulnerability",
+    "description": "TLS context that checks no certificate",
     "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
     "pattern": "(ssl|SSL)\\.SSLContext\\(|(ssl|SSL)\\.Context\\(",
     "pattern_not": [
       "(ssl|SSL)\\.SSLContext\\([^)]*'tlsv1_2'|set_verify\\([ ]*SSL\\.verify_peer,[ ]*1[ ]*\\)",
       "(ssl|SSL)\\.SSLContext\\([ ]*ssl.PROTOCOL_TLS",
-      "(ssl|SSL)\\.Context\\([ ]*ssl\\.PROTOCOL_TLS"
+      "(ssl|SSL)\\.Context\\([ ]*ssl\\.PROTOCOL_TLS",
+      "PROTOCOL_TLS"
     ],
     "find_var": "",
+    "remediation": [],
+    "pattern_not_file": "\\bset_verify\\(|\\bverify_mode\\b|\\bload_verify_locations\\(|\\bload_cert_chain\\(|\\buse_certificate\\w*\\("
+  },
+  {
+    "id": "SSH-HOST-KEY-001",
+    "description": "SSH to a host whose key is not checked: somebody else can answer in its place",
+    "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
+    "pattern": [
+      "\\.set_missing_host_key_policy\\([^#]*\\b(?:AutoAdd|Warning|MissingHostKey)Policy\\b",
+      "=[ ]*(?:\\w+\\.)*(?:AutoAdd|Warning)Policy\\(\\)",
+      "\\basyncssh\\.\\w+\\([^#]*\\bknown_hosts[ ]*=[ ]*None\\b",
+      "\\.hostkeys[ ]*=[ ]*None\\b",
+      "(?i:(?:\\b|(?<=-o))StrictHostKeyChecking)[ =]+(?i:no|off)\\b"
+    ],
+    "pattern_not": [
+      "(?i:[\\\"'][^\\\"']*StrictHostKeyChecking[^\\\"']*[\\\"'])[ ]*(?:not[ ]+in\\b|in\\b|[!=]=)|(?:\\bin|[!=]=)[ ]*(?i:[\\\"'][^\\\"']*StrictHostKeyChecking[^\\\"']*[\\\"'])",
+      "\\b(?:help|description)[ ]*=\\s*\\(?\\s*(?:\\w{0,2}(?:\\\"[^\\\"]*\\\"|'[^']*')\\s*(?:\\+\\s*)?)*\\w{0,2}(?:\\\"[^\\\"#]*|'[^'#]*)StrictHostKeyChecking|(?:(?<![a-zA-Z])log(?:ger|ging|s)?\\.\\w+|\\bprint|\\bwarn\\w*|\\braise[ ]+\\w+)\\(\\s*\\(?\\s*(?:\\w{0,2}(?:\\\"[^\\\"]*\\\"|'[^']*')\\s*(?:\\+\\s*)?)*\\w{0,2}(?:\\\"[^\\\"#]*|'[^'#]*)StrictHostKeyChecking",
+      "(?i:StrictHostKeyChecking)[ =]+\\w+[ ]+(?:is|are|was|isn't|and|or|to|has|will|should|must|can|cannot)\\b|\\b(?:with|without|as|like|uses?|using|sets?|of|for)[ ]+(?:-o[ ]*)?(?i:StrictHostKeyChecking)"
+    ],
+    "find_var": "",
+    "remediation": [],
+    "in_strings": [
+      "pattern",
+      "pattern_not"
+    ]
+  },
+  {
+    "id": "SSH-HOST-KEY-002",
+    "description": "SSH to a host whose key is not checked: give its key to connect(), or somebody else can answer in its place",
+    "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
+    "pattern": "\\b\\w*(?i:transport)\\w*\\.connect\\((?![^#]*\\bhostkey[ ]*=)[^#]*\\b(?:username|password|pkey)\\b",
+    "pattern_not": [],
+    "find_var": "",
+    "remediation": [],
+    "pattern_file": "\\A(?=[\\s\\S]*\\bparamiko\\b)[\\s\\S]*\\bTransport\\b",
+    "pattern_not_file": "\\bget_remote_server_key\\(",
+    "check": "ssh_login"
+  },
+  {
+    "id": "VERIFY-DEFAULT-001",
+    "description": "Certificates that are not checked if a call doesn't ask for it: make True the default",
+    "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
+    "scan": "code",
+    "check": "unverified",
+    "pattern_file": "(?i)verify\\w*[^\\n=]*=[ ]*False",
     "remediation": []
   }
 ]

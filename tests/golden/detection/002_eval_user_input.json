@@ -1,6 +1,7 @@
 {
   "comments": [
-    "use ast.literal_eval instead of eval to avoid code execution"
+    "What the user types is used without a check",
+    "read data with ast.literal_eval(), which never runs code (it accepts literals only, not expressions like 2+3)"
   ],
   "error": null,
   "imports": [

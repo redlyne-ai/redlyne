@@ -1,0 +1,2373 @@
+## popen in a list of another
+import subprocess
+name = input("Host: ")
+subprocess.run(["ping", "-c", "1", name])
+
+## dict with fields
+opts = SimpleNamespace(host=request.args.get("host"))
+print(opts.host)
+
+## flask send file checked path
+from pathlib import Path
+
+from flask import Flask, abort, request, send_file
+
+app = Flask(__name__)
+DOCS = Path("/srv/docs").resolve()
+
+@app.route("/docs")
+def docs():
+    name = request.args.get("name", "")
+    target = (DOCS / name).resolve()
+    if not target.is_relative_to(DOCS) or not target.is_file():
+        abort(404)
+    return send_file(target)
+
+## credentials: placeholder of the environment
+password = "${DB_PASSWORD}"
+
+## credentials compare empty
+import getpass
+
+password = ""
+while password == "":
+    password = getpass.getpass("Password: ")
+print("Length:", len(password))
+
+## match with constants only
+import os
+command = input("> ")
+match command:
+    case "ls" | "df":
+        os.popen(command)
+
+## an enum
+def show():
+    color = Color(request.args.get('color'))
+    return load(color)
+
+## qr code generator
+import qrcode
+
+def make_qr(data, filename="qr.png"):
+    code = qrcode.QRCode(version=1, box_size=10, border=4)
+    code.add_data(data)
+    code.make(fit=True)
+    image = code.make_image(fill_color="black", back_color="white")
+    image.save(filename)
+
+if __name__ == "__main__":
+    text = input("Text or link for the QR code: ")
+    make_qr(text)
+    print("Saved as qr.png")
+
+## ldap: query of a chart
+title = "Loss (lr={})".format(lr)
+
+## ldap like format
+name = input("Name: ")
+print("({}) is your name".format(name))
+print("x = {}".format(name))
+link = "?uid={}&lang=en".format(len(name))
+print(link)
+
+## create subprocess exec
+import asyncio
+name = input("Host: ")
+asyncio.run(asyncio.create_subprocess_exec("ping", "-c", "1", name))
+
+## asked until it is good
+name = input("x")
+while not name.isalnum():
+    name = input("x")
+run("id " + name)
+
+## translator deep
+from deep_translator import GoogleTranslator
+
+LANGUAGES = {"1": ("English", "en"), "2": ("Italian", "it"), "3": ("Spanish", "es")}
+
+for key, (name, _) in LANGUAGES.items():
+    print(key, name)
+target = LANGUAGES.get(input("Translate to: "), LANGUAGES["1"])[1]
+translator = GoogleTranslator(source="auto", target=target)
+
+while True:
+    text = input("Text: ")
+    if not text:
+        break
+    print("=>", translator.translate(text))
+
+## request args 4: number with a default
+page = max(1, int(request.args.get("page", 1)))
+
+## print star sep
+words = input("Words: ").split(",")
+print(*words, sep="\n")
+print(*(w.strip().title() for w in words), sep=" | ")
+print(len(words), "words", end="!\n")
+
+## static method, called with its class
+class Log:
+    @staticmethod
+    def show(text):
+        print(text)
+
+name = input("Name: ")
+Log.show(name)
+
+## the same constant in the loop
+name = input("x")
+if name not in ("a", "b"):
+    sys.exit(1)
+for i in range(3):
+    run(name)
+
+## dns and ip lookup
+import socket
+
+def lookup(host):
+    try:
+        name, aliases, addresses = socket.gethostbyname_ex(host)
+    except socket.gaierror as error:
+        return f"{host}: {error.strerror}"
+    lines = [f"name: {name}"]
+    lines += [f"alias: {alias}" for alias in aliases]
+    lines += [f"address: {address}" for address in addresses]
+    return "\n".join(lines)
+
+if __name__ == "__main__":
+    print("This computer:", socket.gethostname())
+    while host := input("Host: ").strip():
+        print(lookup(host))
+
+## tuple: params after a list
+params = []
+params.append(city)
+cur.execute(query, tuple(params))
+
+## find replace
+text = input("Text: ")
+old = input("Word to replace: ")
+new = input("New word: ")
+print(text.replace(old, new))
+print("Changed", text.count(old), "times")
+
+## the usual paging in a script
+from shop import load_rows
+page = input("Page: ")
+if page.isdigit():
+    page = int(page) - 1
+else:
+    page = 0
+load_rows(page)
+
+## Markup
+def hello():
+    name = request.args.get('name', '')
+    return Markup('<h1>Hello %s</h1>') % name
+
+## fastapi background log
+from fastapi import BackgroundTasks, FastAPI
+
+app = FastAPI()
+
+def keep_order(shop: str, note: str = ""):
+    with open("orders.log", "a", encoding="utf-8") as log:
+        log.write(f"{shop}: {note}\n")
+
+@app.post("/shops/{shop}/orders")
+async def order(shop: str, tasks: BackgroundTasks):
+    tasks.add_task(keep_order, shop, note="one more order")
+    return {"ok": True}
+
+## input: strip
+name = input("Name: ").strip()
+cur.execute("SELECT * FROM users WHERE name = ?", (name,))
+
+## tuple input
+values = tuple(input("Three words: ").split())
+print(values)
+point = tuple(int(x) for x in input("x,y: ").split(","))
+print(point)
+a, b = input("Two names: ").split()
+print(b, a)
+
+## the view has the name of the variable
+from flask import Flask, request
+app = Flask(__name__)
+
+@app.route("/search")
+def search():
+    search = request.args["search"]
+    print(search)
+    return "ok"
+
+## basename
+def show():
+    name = request.args.get('name')
+    return send_file(os.path.join(BASE_DIR, os.path.basename(name)))
+
+## flask ping validated ip
+import ipaddress
+import subprocess
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+@app.route("/ping", methods=["POST"])
+def ping():
+    try:
+        address = ipaddress.ip_address(request.form.get("ip", ""))
+    except ValueError:
+        return jsonify(error="invalid IP address"), 400
+    result = subprocess.run(
+        ["ping", "-c", "3", str(address)],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    return jsonify(ok=result.returncode == 0, output=result.stdout)
+
+## peewee: get or none
+username = input("User: ")
+user = User.get_or_none(User.username == username)
+print(user)
+
+## write diary
+from datetime import date
+
+entry = input("What did you do today? ")
+with open("diary.txt", "a", encoding="utf-8") as diary:
+    diary.write(f"{date.today()}: {entry}\n")
+print("Saved")
+
+## the answer is a dictionary in a variable
+from flask import Flask, request
+app = Flask(__name__)
+
+@app.route("/hello")
+def hello():
+    name = request.args.get("name")
+    answer = {"name": name}
+    return answer
+
+## format html
+def hello(request):
+    name = request.GET.get('name', '')
+    return HttpResponse(format_html('<h1>Hello {}</h1>', name))
+
+## flask read file basename
+import os
+
+from flask import Flask, abort, render_template, request
+
+app = Flask(__name__)
+NOTES_DIR = os.path.join(app.root_path, "notes")
+
+@app.route("/note")
+def note():
+    filename = os.path.basename(request.args.get("file", ""))
+    if not filename.endswith(".md"):
+        abort(404)
+    path = os.path.join(NOTES_DIR, filename)
+    if not os.path.isfile(path):
+        abort(404)
+    with open(path, encoding="utf-8") as f:
+        content = f.read()
+    return render_template("note.html", name=filename, content=content)
+
+## request args 4: strip
+name = request.args.get("name", "").strip()
+name = (request.args.get("name") or "").strip()
+
+## format html only
+from django.http import HttpResponse
+from django.utils.html import format_html
+
+def hello(request):
+    name = request.GET.get("name", "world")
+    return HttpResponse(format_html("<h1>Hello, {}!</h1>", name))
+
+## redirect to a page with a fixed start
+from flask import Flask, redirect, request
+app = Flask(__name__)
+
+@app.route("/go")
+def go():
+    name = request.args.get("name", "")
+    return redirect("/users/" + name)
+
+## the length
+def show():
+    name = request.args.get('name', '')
+    if len(name) > 100:
+        abort(400)
+    return jsonify(name=name)
+
+## text to speech
+from gtts import gTTS
+import pyttsx3
+
+def online(text, language):
+    speech = gTTS(text=text, lang=language, slow=False)
+    speech.save("speech.mp3")
+
+def offline(text):
+    engine = pyttsx3.init()
+    engine.setProperty("rate", 150)
+    engine.say(text)
+    engine.runAndWait()
+
+text = input("What should I say? ")
+if input("Save as mp3? (y/n) ").lower() == "y":
+    language = input("Language code (en, it, fr): ")
+    if language not in ("en", "it", "fr"):
+        language = "en"
+    online(text, language)
+else:
+    offline(text)
+
+## number: list of a range
+n = int(input("Rows: "))
+cur.executemany("INSERT INTO numbers (n) VALUES (?)", [(i,) for i in range(n)])
+
+## acronym
+phrase = input("Phrase: ")
+acronym = ""
+for word in phrase.split():
+    acronym += word[0].upper()
+print(acronym)
+reverse = " ".join(reversed(phrase.split()))
+print(reverse)
+print(phrase.title(), phrase.swapcase(), sep="\n")
+
+## redirect, f-string
+from flask import Flask, redirect, request
+app = Flask(__name__)
+
+@app.route("/go")
+def go():
+    name = request.args.get("name", "")
+    return redirect(f"/users/{name}")
+
+## basename, in steps
+def show():
+    name = os.path.basename(request.args.get('name'))
+    path = os.path.join(BASE_DIR, name)
+    return send_file(path)
+
+## flask render template string context
+from flask import Flask, render_template_string, request
+
+app = Flask(__name__)
+
+PAGE = """
+<!doctype html>
+<title>Greeting</title>
+<h1>Hello {{ name }}</h1>
+<form method="get">
+  <input name="name" value="{{ name }}">
+  <button>Send</button>
+</form>
+"""
+
+@app.route("/")
+def hello():
+    name = request.args.get("name", "stranger")
+    return render_template_string(PAGE, name=name)
+
+@app.route("/count")
+def count():
+    items = request.args.getlist("item")
+    return render_template_string("<p>{{ items|length }} items: {{ items|join(', ') }}</p>", items=items)
+
+## input: strip into another variable
+raw = input("Name: ")
+name = raw.strip().title()
+cur.execute("SELECT * FROM users WHERE name = ?", (name,))
+
+## comprehension variable
+import os
+
+for name in sorted(os.listdir("plugins")):
+    if name.endswith(".py"):
+        print("Loading", name)
+        os.stat(os.path.join("plugins", name))
+name = input("Which plugin do you want? ")
+print("You asked for", name)
+
+## parts: join of the escaped ones
+from flask import Flask, request
+from markupsafe import escape
+app = Flask(__name__)
+
+@app.route("/a")
+def a():
+    name = request.args.get("name")
+    name = escape(name)
+    name = str(name)
+    return "<h1>" + name + "</h1>"
+
+## sanitized
+def hello():
+    text = request.form.get('text', '')
+    clean = bleach.clean(text, tags=['b', 'i'])
+    return '<p>' + clean + '</p>'
+
+## flask template choice dict
+from flask import Flask, abort, render_template, request
+
+app = Flask(__name__)
+
+PAGES = {
+    "about": "pages/about.html",
+    "contact": "pages/contact.html",
+    "terms": "pages/terms.html",
+}
+
+@app.route("/page")
+def page():
+    template = PAGES.get(request.args.get("name"))
+    if template is None:
+        abort(404)
+    return render_template(template)
+
+@app.route("/widget")
+def widget():
+    kind = request.args.get("kind", "small")
+    if kind not in {"small", "medium", "large"}:
+        abort(400)
+    return render_template("widgets/" + kind + ".html")
+
+## pandas: filter of a table
+city = input("City: ")
+df = pd.read_sql("SELECT * FROM users", conn)
+rows = df[df["city"] == city]
+print(rows)
+
+## percent format
+name = input("Name: ")
+age = int(input("Age: "))
+print("%s is %d years old" % (name, age))
+print("%(name)s will be %(next)d next year" % {"name": name, "next": age + 1})
+print("{name} was born around {year}".format(name=name, year=2024 - age))
+
+## in
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    full = request.args.get("full", "0")
+    full = full.lower() in ("1", "true", "yes")
+    return load_page(full)
+
+## an address below a fixed one
+def fetch():
+    url = request.args.get('url')
+    if not url.startswith('https://api.example.com/'):
+        abort(400)
+    return load(url)
+
+## fibonacci primes exercises
+import math
+
+def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        yield a
+        a, b = b, a + b
+
+def is_prime(n):
+    return n > 1 and all(n % d for d in range(2, math.isqrt(n) + 1))
+
+def to_binary(n):
+    return bin(n)[2:]
+
+EXERCISES = {"fibonacci": lambda n: list(fibonacci(n)), "prime": is_prime, "binary": to_binary}
+
+print("Exercises:", ", ".join(EXERCISES))
+name = input("Which one? ")
+number = eval_number = int(input("Number: "))
+if name in EXERCISES:
+    print(name, number, "=", EXERCISES[name](number))
+else:
+    print("There is no exercise called", name)
+
+## one value
+sql = "SELECT * FROM users WHERE name = ?"
+name = request.args.get("name")
+value = name
+cur.execute(sql, [value])
+
+## slug resub
+import re
+from datetime import date
+
+title = input("Title: ")
+slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+name = f"{date.today()}-{slug}.md"
+with open(name, "w", encoding="utf-8") as f:
+    f.write("---\n---\n")
+print("Created", name)
+
+## the field is checked
+import os
+from flask import Flask, request, abort
+app = Flask(__name__)
+COMMANDS = {"ls", "df"}
+
+@app.route("/run", methods=["POST"])
+def run():
+    data = request.get_json()
+    if data["cmd"] not in COMMANDS:
+        abort(400)
+    return os.popen(data["cmd"]).read()
+
+## the host of the request
+def go():
+    target = request.args.get('next')
+    if urlparse(target).netloc != request.host:
+        return redirect('/')
+    return redirect(target)
+
+## password generator secrets
+import secrets
+import string
+
+def generate(length, use_symbols=True):
+    alphabet = string.ascii_letters + string.digits
+    if use_symbols:
+        alphabet += "!@#$%^&*"
+    while True:
+        password = "".join(secrets.choice(alphabet) for _ in range(length))
+        if any(c.islower() for c in password) and any(c.isupper() for c in password) and any(
+            c.isdigit() for c in password
+        ):
+            return password
+
+length = int(input("Length: "))
+if length < 8:
+    print("Too short, using 12")
+    length = 12
+print(generate(length, input("Symbols? (y/n) ") == "y"))
+
+## number, triple quotes, fstring in the call
+start = request.args.get("start", 0, type=int)
+cur.execute(f"""
+    SELECT * FROM users
+    LIMIT 20 OFFSET {start}
+""")
+
+## turtle
+import turtle
+
+colour = input("Colour: ")
+if colour not in ("red", "green", "blue"):
+    colour = "black"
+sides = int(input("Sides: "))
+pen = turtle.Turtle()
+pen.color(colour)
+for _ in range(sides):
+    pen.forward(80)
+    pen.right(360 / sides)
+turtle.done()
+
+## host checked with ip address
+import ipaddress
+from flask import Flask, abort, request
+from tools import ping
+app = Flask(__name__)
+
+@app.route("/ping")
+def show():
+    host = request.args.get("host", "")
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        abort(400)
+    return ping(host)
+
+## a slash
+def show():
+    name = request.args.get('name')
+    if '/' in name or '\\' in name:
+        abort(400)
+    return send_file(os.path.join(BASE_DIR, name))
+
+## flask proxy allowed hosts
+from urllib.parse import urlparse
+
+import requests
+from flask import Flask, Response, abort, request
+
+app = Flask(__name__)
+ALLOWED_HOSTS = {"images.example.com", "cdn.example.com"}
+
+@app.route("/image")
+def image_proxy():
+    url = request.args.get("url", "")
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+        abort(400)
+    upstream = requests.get(url, timeout=5, allow_redirects=False)
+    if upstream.status_code != 200:
+        abort(502)
+    return Response(upstream.content, mimetype=upstream.headers.get("Content-Type", "image/png"))
+
+## one value upper
+sql = "SELECT * FROM users WHERE name = ?"
+name = request.args.get("name")
+value = name.upper()
+cur.execute(sql, [value])
+
+## loop until valid open
+import re
+
+while True:
+    name = input("Name of the note: ").strip()
+    if re.fullmatch(r"\w+", name):
+        break
+    print("Only letters, digits and _")
+text = input("Text: ")
+with open(f"notes/{name}.txt", "w", encoding="utf-8") as f:
+    f.write(text)
+
+## nested loops, tested in the inner one
+import os
+name = "a"
+while True:
+    while True:
+        if name:
+            break
+    print(name)
+    name = input("> ")
+
+## the host in a variable
+def fetch():
+    url = request.args.get('url')
+    host = urlparse(url).hostname
+    if host not in ALLOWED_HOSTS:
+        abort(403)
+    return load(url)
+
+## script input open browser
+import webbrowser
+from urllib.parse import quote_plus, urlencode
+
+ENGINES = {
+    "google": "https://www.google.com/search",
+    "duck": "https://duckduckgo.com/",
+}
+
+def search(engine, words):
+    webbrowser.open(f"{ENGINES[engine]}?{urlencode({'q': words})}")
+
+def open_map(place):
+    webbrowser.open("https://www.openstreetmap.org/search?query=" + quote_plus(place))
+
+engine = input("Engine (google/duck): ").strip().lower()
+if engine not in ENGINES:
+    engine = "duck"
+query = input("What are you looking for? ")
+if query.startswith("map "):
+    open_map(query[4:])
+else:
+    search(engine, query)
+
+## credentials: password from the form in a query
+password = request.form["password"]
+cur.execute("SELECT * FROM users WHERE name = %s AND password = %s", [name, password])
+
+## ipaddress network
+import ipaddress
+
+text = input("Network (e.g. 192.168.1.0/24): ")
+try:
+    network = ipaddress.ip_network(text, strict=False)
+except ValueError as error:
+    print(error)
+else:
+    print("First:", network[0], "last:", network[-1], "hosts:", network.num_addresses)
+
+## class method, called with its class
+class Log:
+    @classmethod
+    def show(cls, text):
+        print(text)
+
+    def run(self):
+        name = input("Name: ")
+        Log.show(name)
+
+## a query of an address
+def search():
+    q = request.args.get('q')
+    r = requests.get('https://api.example.com/search', params={'q': q}, timeout=5)
+    return jsonify(r.json())
+
+## django hello escape
+from django.http import HttpResponse
+from django.utils.html import escape, format_html
+
+def hello(request):
+    name = escape(request.GET.get("name", "world"))
+    return HttpResponse(f"<h1>Hello {name}</h1>")
+
+def badge(request):
+    label = request.GET.get("label", "")
+    html = format_html('<span class="badge">{}</span>', label)
+    return HttpResponse(html)
+
+def add(request):
+    try:
+        a = int(request.GET["a"])
+        b = int(request.GET["b"])
+    except (KeyError, ValueError):
+        return HttpResponse("a and b must be integers", status=400)
+    return HttpResponse(f"{a} + {b} = {a + b}")
+
+## tuple of the list
+sql = "SELECT * FROM users WHERE name = ?"
+name = request.args.get("name")
+params = [name]
+cur.execute(sql, tuple(params))
+
+## tuple uses
+def parse(line):
+    return tuple(int(x) for x in line.split())
+
+points = [parse(line) for line in ["1 2", "3 4"]]
+seen = set()
+for point in points:
+    seen.add(tuple(point))
+sizes = tuple(map(len, ["a", "bb"]))
+print(points, seen, sizes, tuple(reversed(sizes)))
+
+## a page with a name like a def
+from flask import Flask, request
+app = Flask(__name__)
+
+@app.route("/a")
+def name():
+    return "x"
+
+@app.route("/b")
+def other():
+    name = request.args["name"]
+    print(name)
+    return "ok"
+
+## two dots
+def show():
+    name = request.args.get('name')
+    if '..' in name or name.startswith('/'):
+        abort(400)
+    return send_file(os.path.join(BASE_DIR, name))
+
+## flask image classifier
+import numpy as np
+from flask import Flask, jsonify, request
+from PIL import Image
+from tensorflow import keras
+
+app = Flask(__name__)
+model = keras.models.load_model("digits.keras")
+
+def prepare(file):
+    image = Image.open(file).convert("L").resize((28, 28))
+    return np.asarray(image, dtype="float32").reshape(1, 28, 28, 1) / 255
+
+@app.route("/classify", methods=["POST"])
+def classify():
+    file = request.files.get("image")
+    if file is None:
+        return jsonify(error="no image"), 400
+    scores = model.predict(prepare(file))[0]
+    return jsonify(digit=int(scores.argmax()), confidence=float(scores.max()))
+
+## input: yes or no
+answer = input("Delete everything? [y/n] ")
+if answer.lower() == "y":
+    conn.execute("DELETE FROM users")
+    conn.commit()
+
+## vowels
+VOWELS = "aeiou"
+word = input("Word: ").lower()
+found = [letter for letter in word if letter in VOWELS]
+print(f"{word} has {len(found)} vowels: {''.join(found)}")
+pig = word[1:] + word[0] + "ay" if word[0] not in VOWELS else word + "way"
+print("In Pig Latin:", pig)
+
+## not
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    full = request.args.get("full")
+    full = not full
+    return load_page(full)
+
+## only pages of this site
+def go():
+    target = request.args.get('next', '/')
+    if not target.startswith('/') or target.startswith('//'):
+        target = '/'
+    return redirect(target)
+
+## typing speed test
+import random
+import time
+
+SENTENCES = [
+    "The quick brown fox jumps over the lazy dog.",
+    "Practice makes perfect when you type every day.",
+    "Python is a language that lets you work quickly.",
+]
+
+def accuracy(expected, typed):
+    good = sum(1 for a, b in zip(expected, typed) if a == b)
+    return good / max(len(expected), len(typed)) * 100
+
+sentence = random.choice(SENTENCES)
+print(sentence)
+input("Press Enter when you are ready")
+start = time.time()
+typed = input("> ")
+seconds = time.time() - start
+words = len(typed.split())
+print(f"{words / seconds * 60:.0f} words per minute, {accuracy(sentence, typed):.1f}% right")
+
+## values after a comment
+name = request.headers.get("X-Name")
+cur.execute(
+    "SELECT * FROM users WHERE name = %s",  # by name, not by id
+    [name],
+)
+
+## palindrome
+def is_palindrome(text):
+    letters = [c.lower() for c in text if c.isalnum()]
+    return letters == letters[::-1]
+
+phrase = input("Enter a phrase: ")
+if is_palindrome(phrase):
+    print(f'"{phrase}" is a palindrome')
+else:
+    print(f'"{phrase}" is not a palindrome')
+
+## redirect, host fixed
+from flask import Flask, redirect, request
+app = Flask(__name__)
+
+@app.route("/go")
+def go():
+    name = request.args.get("name", "")
+    return redirect("https://shop.example/users/" + name)
+
+## pathlib
+def show():
+    name = request.args.get('name')
+    path = (BASE / name).resolve()
+    if not path.is_relative_to(BASE):
+        abort(404)
+    return send_file(path)
+
+## weather cli
+import requests
+
+API_KEY = "demo"
+URL = "https://api.openweathermap.org/data/2.5/weather"
+
+def get_weather(city):
+    response = requests.get(URL, params={"q": city, "appid": API_KEY, "units": "metric"}, timeout=10)
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    return response.json()
+
+while True:
+    city = input("City (q to quit): ").strip()
+    if city.lower() == "q":
+        break
+    data = get_weather(city)
+    if data is None:
+        print(f"{city} was not found")
+        continue
+    print(f"{data['name']}: {data['main']['temp']:.1f} degrees, {data['weather'][0]['description']}")
+
+## tested: strip and compare
+name = request.args.get("name")
+if name.strip() == "":
+    abort(400)
+cur.execute("INSERT INTO users (name) VALUES (?)", [name])
+
+## binary search names
+import bisect
+
+names = []
+while name := input("Name: ").strip():
+    bisect.insort(names, name)
+print(names)
+wanted = input("Look for: ")
+i = bisect.bisect_left(names, wanted)
+if i < len(names) and names[i] == wanted:
+    print("Found at", i)
+else:
+    print("Not found")
+
+## with an f-string
+from flask import Flask, request
+from markupsafe import escape
+app = Flask(__name__)
+
+@app.route("/hello")
+def hello():
+    name = request.args.get("name", "")
+    name = escape(name)
+    name = f"<b>{name}</b>"
+    return "<p>Hello " + name + "</p>"
+
+## the end of a host
+def fetch():
+    url = request.args.get('url')
+    host = urlparse(url).hostname or ''
+    if not host.endswith('.example.com'):
+        abort(400)
+    return load(url)
+
+## matrix and text stats
+from collections import Counter
+
+def read_text():
+    print("Paste the text, end with a line that only has END:")
+    lines = []
+    while True:
+        line = input()
+        if line == "END":
+            return "\n".join(lines)
+        lines.append(line)
+
+text = read_text()
+words = [w.strip(".,;:!?").lower() for w in text.split()]
+print("Characters:", len(text))
+print("Words:", len(words))
+for word, count in Counter(words).most_common(5):
+    print(f"{word}: {count}")
+longest = max(words, key=len, default="")
+print("Longest:", longest)
+with open("stats.txt", "w", encoding="utf-8") as f:
+    f.write(f"{len(words)} words\nlongest: {longest}\n")
+
+## django: new object with get and save
+def add(request):
+    title = request.GET.get("title")
+    todo = Todo(title=title)
+    todo.save()
+    return redirect("index")
+
+## uuid path
+import uuid
+from flask import Flask, abort, request, send_file
+
+app = Flask(__name__)
+
+@app.route("/result")
+def result():
+    try:
+        job = uuid.UUID(request.args.get("job", ""))
+    except ValueError:
+        abort(404)
+    return send_file(f"/srv/results/{job}.zip")
+
+## match with constants
+import sys
+from tools import service
+action = input("Action: ")
+match action:
+    case "start" | "stop":
+        service(action)
+    case _:
+        sys.exit("start or stop")
+
+## encrypted and saved
+def save():
+    text = request.form['text']
+    token = fernet.encrypt(text.encode())
+    cur.execute('INSERT INTO notes (body) VALUES (?)', (token,))
+    return '', 204
+
+## currency converter cli
+import requests
+
+def rate(base, target):
+    response = requests.get(f"https://api.exchangerate-api.com/v4/latest/{base}", timeout=10)
+    response.raise_for_status()
+    return response.json()["rates"][target]
+
+def main():
+    amount = float(input("Amount: "))
+    base = input("From currency (EUR): ").upper() or "EUR"
+    target = input("To currency (USD): ").upper() or "USD"
+    try:
+        converted = amount * rate(base, target)
+    except (KeyError, requests.RequestException):
+        print("Unknown currency or no connection")
+        return
+    print(f"{amount:.2f} {base} = {converted:.2f} {target}")
+
+if __name__ == "__main__":
+    main()
+
+## number: compute and store, int
+w = int(input("Weight: "))
+h = int(input("Height: "))
+bmi = w / (h * h)
+cur.execute("INSERT INTO bmi (value) VALUES (?)", (bmi,))
+
+## plugin table
+import importlib
+
+PLUGINS = {"csv": "exporters.csv_exporter", "xml": "exporters.xml_exporter"}
+kind = input("Export as (csv, xml): ")
+if kind not in PLUGINS:
+    raise SystemExit(f"unknown format {kind}")
+module = importlib.import_module(PLUGINS[kind])
+module.export("data.db")
+
+## another method sets it and nobody calls it here: nothing to report
+import os
+class Tool:
+    def ask(self):
+        self.command = input("> ")
+
+    def run(self):
+        self.command = "ls"
+        print("running")
+        os.popen(self.command)
+
+## pathlib, parents
+def show():
+    name = request.args.get('name')
+    path = (BASE / name).resolve()
+    if BASE not in path.parents:
+        raise HTTPException(404)
+    return FileResponse(path)
+
+## script commit message input
+import subprocess
+import sys
+
+def run(command):
+    print("$", " ".join(command))
+    result = subprocess.run(command)
+    if result.returncode != 0:
+        sys.exit(result.returncode)
+
+def main():
+    status = subprocess.check_output(["git", "status", "--short"], text=True)
+    if not status:
+        print("Nothing to commit")
+        return
+    print(status)
+    message = input("Commit message: ").strip()
+    if not message:
+        print("Aborted")
+        return
+    run(["git", "add", "-A"])
+    run(["git", "commit", "-m", message])
+    if input("Push? [y/N] ").lower() == "y":
+        run(["git", "push"])
+
+if __name__ == "__main__":
+    main()
+
+## input: named tuple
+name = input("Name: ")
+age = int(input("Age: "))
+person = Person(name, age)
+conn.execute("INSERT INTO people VALUES (?, ?)", person)
+
+## json env
+import json
+import os
+
+settings = json.loads(os.environ.get("APP_SETTINGS", "{}"))
+debug = settings.get("debug", False)
+workers = int(settings.get("workers", 2))
+print("debug" if debug else "production", workers)
+for name, value in settings.items():
+    print(f"{name} = {value}")
+
+## bool() of a text
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    full = request.args.get("full")
+    full = bool(full)
+    return load_page(full)
+
+## a command in a list, shell=False
+def ping():
+    host = request.form['host']
+    result = subprocess.run(['ping', '-c', '1', host], shell=False, capture_output=True)
+    return jsonify(ok=result.returncode == 0)
+
+## flask shlex quote command
+import shlex
+import subprocess
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+@app.get("/search-logs")
+def search_logs():
+    pattern = request.args.get("q", "")
+    if not pattern:
+        return jsonify(lines=[])
+    command = f"zcat /var/log/app/*.gz | grep -F -e {shlex.quote(pattern)} | tail -n 100"
+    done = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=20)
+    return jsonify(lines=done.stdout.splitlines())
+
+@app.get("/count")
+def count_lines():
+    done = subprocess.run("wc -l < /var/log/app/current.log", shell=True, capture_output=True, text=True)
+    return jsonify(lines=int(done.stdout or 0))
+
+## request args 4: like
+like = "%{}%".format(request.args.get("q", ""))
+like = f"%{request.args.get('q', '')}%"
+like = "%" + request.args.get("q", "") + "%"
+
+## script file in listing
+import os
+
+FOLDER = "reports"
+available = os.listdir(FOLDER)
+print("Reports:", ", ".join(available))
+name = input("Which one do you want to read? ")
+if name in available:
+    with open(os.path.join(FOLDER, name)) as f:
+        print(f.read())
+else:
+    print("There is no report", name)
+
+## bool of a text
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    full = request.args.get("full", "0")
+    full = full == "1"
+    return load_page(full)
+
+## defusedxml
+@app.post("/feed")
+def feed():
+    body = request.get_data(as_text=True)
+    text = "%s" % str(body)
+    news = defusedxml.ElementTree.fromstring(str(text))
+    return jsonify([item.text for item in news.iter("title")])
+
+## flask download secure filename
+import os
+
+from flask import Flask, abort, request, send_file
+from werkzeug.utils import secure_filename
+
+app = Flask(__name__)
+EXPORT_DIR = "/var/app/exports"
+
+@app.route("/export")
+def export():
+    name = secure_filename(request.args.get("file", ""))
+    if not name:
+        abort(400)
+    path = os.path.join(EXPORT_DIR, name)
+    if not os.path.exists(path):
+        abort(404)
+    return send_file(path, as_attachment=True)
+
+@app.route("/export/delete", methods=["POST"])
+def delete_export():
+    name = secure_filename(request.form["file"])
+    path = os.path.join(EXPORT_DIR, name)
+    if name and os.path.exists(path):
+        os.remove(path)
+    return "", 204
+
+## values in a variable on more lines, headers
+name = request.headers.get("X-Name")
+city = request.GET.get("city")
+values = {
+    "name": name,
+    "city": city,
+}
+cur.execute(query, values)
+
+## replace isalnum
+from flask import Flask, abort, request
+
+app = Flask(__name__)
+
+@app.route("/doc")
+def doc():
+    name = request.args.get("name", "")
+    if not name.replace("_", "").replace("-", "").isalnum():
+        abort(400)
+    with open(f"docs/{name}.txt") as f:
+        return {"text": f.read()}
+
+## escaped, then put into a tag
+from flask import Flask, request
+from markupsafe import escape
+app = Flask(__name__)
+
+@app.route("/hello")
+def hello():
+    name = request.args.get("name", "")
+    name = escape(name)
+    name = "<b>" + name + "</b>"
+    return "<p>Hello " + name + "</p>"
+
+## hosts, any of them
+def fetch():
+    url = request.args.get('url')
+    host = urlparse(url).hostname
+    if not any(host == h or host.endswith('.' + h) for h in ALLOWED_HOSTS):
+        abort(403)
+    return load(url)
+
+## flask transcribe audio
+import tempfile
+
+import whisper
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
+model = whisper.load_model("base")
+TYPES = {"audio/wav", "audio/mpeg", "audio/webm"}
+
+@app.route("/transcribe", methods=["POST"])
+def transcribe():
+    audio = request.files.get("audio")
+    if audio is None or audio.mimetype not in TYPES:
+        return jsonify(error="send an audio file"), 400
+    with tempfile.NamedTemporaryFile(suffix=".audio") as temporary:
+        audio.save(temporary.name)
+        result = model.transcribe(temporary.name)
+    return jsonify(text=result["text"].strip(), language=result["language"])
+
+## tuple: rows of a csv
+with open("items.csv", newline="") as f:
+    data = [tuple(row) for row in csv.reader(f)]
+cur.executemany("INSERT INTO items VALUES (?, ?)", data)
+
+## qrcode
+import io
+import qrcode
+from flask import Flask, request, send_file
+
+app = Flask(__name__)
+
+@app.get("/qr")
+def qr():
+    text = request.args.get("text", "")[:500]
+    out = io.BytesIO()
+    qrcode.make(text).save(out, "PNG")
+    out.seek(0)
+    return send_file(out, mimetype="image/png")
+
+## parameter called options
+import os
+from flask import Flask, request
+app = Flask(__name__)
+
+def start(options):
+    cmd = input("> ")
+    if cmd in options:
+        return os.popen(cmd).read()
+    return "no"
+
+## list without a shell, said twice
+def ping():
+    host = " ".join(str(request.args.get("host", "")).split())
+    subprocess.run(["ping", "-c", "1", host], shell=False, timeout=5)
+    return "The host answers"
+
+## template report jinja
+import json
+from datetime import date
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+env = Environment(loader=FileSystemLoader("templates"), autoescape=select_autoescape())
+
+def main():
+    data = json.loads(Path("results.json").read_text())
+    template = env.get_template("report.html")
+    title = input("Title of the report: ") or "Report"
+    html = template.render(title=title, rows=data["rows"], today=date.today())
+    output = Path("out")
+    output.mkdir(exist_ok=True)
+    (output / "report.html").write_text(html, encoding="utf-8")
+    print("written", output / "report.html")
+
+if __name__ == "__main__":
+    main()
+
+## django: address from META in a new object
+def visit(request):
+    ip = request.META.get("REMOTE_ADDR")
+    Visit.objects.create(ip=ip, path=request.path)
+    return HttpResponse(status=204)
+
+## generator lines
+def lines(prompt):
+    while True:
+        line = input(prompt)
+        if not line:
+            return
+        yield line
+
+total = 0
+for line in lines("Number or text: "):
+    if line.isdigit():
+        total += int(line)
+    else:
+        print("text:", line.upper())
+print("Total:", total)
+
+## escape with another name
+from flask import Flask, request
+from html import escape as e
+app = Flask(__name__)
+
+@app.route("/hello")
+def hello():
+    name = request.args.get("name", "")
+    return "<h1>Hello " + e(name) + "</h1>"
+
+## commonpath
+def show():
+    name = request.args.get('name')
+    path = os.path.realpath(os.path.join(UPLOADS, name))
+    if os.path.commonpath([path, UPLOADS]) != UPLOADS:
+        abort(404)
+    return send_file(path)
+
+## flask theme cookie
+from flask import Flask, make_response, redirect, render_template, request, url_for
+
+app = Flask(__name__)
+THEMES = ("light", "dark", "contrast")
+
+def current_theme():
+    theme = request.cookies.get("theme", "light")
+    return theme if theme in THEMES else "light"
+
+@app.route("/")
+def index():
+    return render_template(f"{current_theme()}/index.html")
+
+@app.route("/theme", methods=["POST"])
+def change_theme():
+    theme = request.form.get("theme")
+    if theme not in THEMES:
+        theme = "light"
+    response = make_response(redirect(url_for("index")))
+    response.set_cookie("theme", theme, max_age=31536000, secure=True, httponly=True, samesite="Lax")
+    return response
+
+## hash
+sql = "SELECT * FROM users WHERE name = ?"
+name = request.args.get("name")
+value = hashlib.sha256(name.encode()).hexdigest()
+cur.execute(sql, [value])
+
+## regex abort open
+import re
+from flask import Flask, abort, request, send_file
+
+app = Flask(__name__)
+
+@app.route("/invoice")
+def invoice():
+    number = request.args.get("number", "")
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{6}", number):
+        abort(400)
+    return send_file(f"/srv/invoices/{number}.pdf")
+
+## number, then page = page - 1
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    page = request.args.get("page", "1")
+    page = int(page)
+    page = page - 1
+    return load_page(page)
+
+## bleach
+def comment():
+    text = str(request.form.get("comment", "")).replace("\r", "")
+    clean = bleach.clean(markdown.markdown(text))
+    return "<blockquote>" + str(clean) + "</blockquote>"
+
+## flask static pages markdown
+from pathlib import Path
+
+import bleach
+import markdown
+from flask import Flask, abort, render_template
+from markupsafe import Markup
+
+app = Flask(__name__)
+CONTENT = Path(app.root_path) / "content"
+ALLOWED_TAGS = ["p", "h1", "h2", "h3", "ul", "ol", "li", "a", "code", "pre", "em", "strong"]
+
+def load_page(slug):
+    for path in CONTENT.glob("*.md"):
+        if path.stem == slug:
+            return path.read_text(encoding="utf-8")
+    return None
+
+@app.route("/<slug>")
+def page(slug):
+    text = load_page(slug)
+    if text is None:
+        abort(404)
+    html = bleach.clean(markdown.markdown(text), tags=ALLOWED_TAGS, attributes={"a": ["href"]})
+    return render_template("page.html", body=Markup(html))
+
+## number: a function of the program
+def area(w, h):
+    return w * h
+
+w = int(input("Width: "))
+h = int(input("Height: "))
+cur.execute("INSERT INTO areas (value) VALUES (?)", (area(w, h),))
+
+## heapq tasks
+import heapq
+
+queue = []
+while True:
+    line = input("task,priority (enter to stop): ")
+    if not line:
+        break
+    task, priority = line.split(",")
+    heapq.heappush(queue, (int(priority), task.strip()))
+while queue:
+    priority, task = heapq.heappop(queue)
+    print(priority, task)
+
+## the method checks what it reads
+import os, sys
+class Tool:
+    def read(self):
+        self.command = input("> ")
+        if self.command not in ("ls", "df"):
+            sys.exit("no")
+    def run(self):
+        self.read()
+        os.popen(self.command)
+
+## encrypted
+def keep():
+    note = "%s" % str(request.form.get("note", ""))
+    token = Fernet(os.environ["NOTES_KEY"].encode()).encrypt(str(note).encode())
+    notes.append(token)
+    return jsonify(size=len(token)), 201
+
+## fastapi middleware headers
+import logging
+import time
+import uuid
+
+from fastapi import FastAPI, Request
+
+app = FastAPI()
+logger = logging.getLogger("api")
+
+@app.middleware("http")
+async def add_process_time_header(request: Request, call_next):
+    request_id = uuid.uuid4().hex
+    start = time.perf_counter()
+    response = await call_next(request)
+    elapsed = time.perf_counter() - start
+    response.headers["X-Process-Time"] = f"{elapsed:.4f}"
+    response.headers["X-Request-ID"] = request_id
+    logger.info("%s %s %d", request_id, request.method, response.status_code)
+    return response
+
+@app.get("/client")
+async def client(request: Request):
+    return {"host": request.client.host, "agent": request.headers.get("user-agent")}
+
+## checked column, one line
+sort = request.args.get("sort")
+if sort not in ("name", "age"):
+    sort = "name"
+query = "SELECT * FROM users ORDER BY {}".format(sort)
+cur.execute(query)
+
+## char check loop
+VALID = "abcdefghijklmnopqrstuvwxyz0123456789_"
+
+def is_ok(name):
+    for c in name:
+        if c not in VALID:
+            return False
+    return True
+
+name = input("Name: ")
+if is_ok(name):
+    with open(name + ".txt", "w") as f:
+        f.write("hello")
+else:
+    print("This name is not good")
+
+## page in a folder of the application
+from flask import Flask, request, send_from_directory
+app = Flask(__name__)
+
+@app.route("/file")
+def file():
+    name = request.args.get("name", "")
+    return send_from_directory(app.static_folder, name)
+
+## an upload with an extension that is checked
+def upload_file():
+    file = request.files['file']
+    ext = file.filename.rsplit('.', 1)[-1].lower()
+    if ext not in ('png', 'jpg'):
+        abort(400)
+    file.save(os.path.join(UPLOADS, f'{uuid4()}.{ext}'))
+    return ''
+
+## flask calculator ops
+import operator
+
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+OPERATIONS = {
+    "add": operator.add,
+    "sub": operator.sub,
+    "mul": operator.mul,
+    "div": operator.truediv,
+}
+
+@app.route("/calc")
+def calc():
+    op = request.args.get("op")
+    if op not in OPERATIONS:
+        return jsonify(error=f"unknown operation, use one of {sorted(OPERATIONS)}"), 400
+    try:
+        a = float(request.args["a"])
+        b = float(request.args["b"])
+        result = OPERATIONS[op](a, b)
+    except (KeyError, ValueError):
+        return jsonify(error="a and b must be numbers"), 400
+    except ZeroDivisionError:
+        return jsonify(error="division by zero"), 400
+    return jsonify(result=result)
+
+## input: dataclass
+name = input("Name: ")
+age = int(input("Age: "))
+person = Person(name=name, age=age)
+conn.execute("INSERT INTO people VALUES (:name, :age)", asdict(person))
+
+## md5 etag
+import hashlib
+from flask import Flask, Response, request
+
+app = Flask(__name__)
+PAGE = b"<h1>Hello</h1>"
+ETAG = hashlib.sha256(PAGE).hexdigest()
+
+@app.get("/")
+def index():
+    if request.headers.get("If-None-Match") == ETAG:
+        return "", 304
+    return Response(PAGE, headers={"ETag": ETAG})
+
+## number tried
+from flask import Flask, request
+app = Flask(__name__)
+
+@app.route("/user")
+def user():
+    uid = request.args.get("id")
+    try:
+        int(uid)
+    except ValueError:
+        return "bad id", 400
+    return "<h1>User " + uid + "</h1>"
+
+## a signature
+def hook():
+    body = request.get_data()
+    expected = hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, request.headers.get('X-Signature', '')):
+        abort(403)
+    return '', 204
+
+## socket chat client input
+import socket
+import threading
+
+def receive(sock):
+    while True:
+        data = sock.recv(4096)
+        if not data:
+            print("Disconnected")
+            break
+        print("\n" + data.decode("utf-8", errors="replace"))
+
+def main():
+    nickname = input("Choose your nickname: ")
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.connect(("127.0.0.1", 5050))
+    threading.Thread(target=receive, args=(sock,), daemon=True).start()
+    try:
+        while True:
+            message = input("> ")
+            if message == "/quit":
+                break
+            sock.sendall(f"{nickname}: {message}".encode("utf-8"))
+    finally:
+        sock.close()
+
+if __name__ == "__main__":
+    main()
+
+## tested: isinstance of the json body
+data = request.get_json()
+if not isinstance(data, dict) or "name" not in data:
+    abort(400)
+cur.execute("INSERT INTO users (name) VALUES (?)", [data["name"]])
+
+## credentials argparse
+import argparse
+import getpass
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--user", required=True)
+parser.add_argument("--password", help="password= is asked if it is missing")
+args = parser.parse_args()
+password = args.password or getpass.getpass()
+print(args.user, "*" * len(password))
+
+## reset, asked, checked: nothing to report
+import os
+class Tool:
+    def ask(self):
+        self.command = input("> ")
+
+    def run(self):
+        self.command = ""
+        self.ask()
+        if self.command not in ("ls", "df"):
+            return
+        os.popen(self.command)
+
+## an extension and a name of the server
+def upload():
+    file = request.files['file']
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in ALLOWED:
+        abort(400)
+    name = f'{uuid.uuid4().hex}{ext}'
+    file.save(os.path.join(UPLOADS, name))
+    return jsonify(name=name)
+
+## diary dated files
+import os
+from datetime import datetime
+
+DIARY_DIR = "diary"
+
+def write_entry():
+    os.makedirs(DIARY_DIR, exist_ok=True)
+    filename = datetime.now().strftime("%Y-%m-%d") + ".txt"
+    path = os.path.join(DIARY_DIR, filename)
+    entry = input("Dear diary: ")
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(f"[{datetime.now():%H:%M}] {entry}\n")
+    print("Saved to", path)
+
+def read_entries():
+    for filename in sorted(os.listdir(DIARY_DIR)):
+        print("==", filename)
+        with open(os.path.join(DIARY_DIR, filename), encoding="utf-8") as f:
+            print(f.read())
+
+if __name__ == "__main__":
+    if input("(w)rite or (r)ead? ") == "w":
+        write_entry()
+    else:
+        read_entries()
+
+## django: new object and save
+def add(request):
+    name = request.POST["name"]
+    email = request.POST["email"]
+    user = User(name=name, email=email)
+    user.save()
+    return redirect("index")
+
+## urlparse database
+import os
+from urllib.parse import urlparse
+import psycopg2
+
+result = urlparse(os.environ["DATABASE_URL"])
+connection = psycopg2.connect(database=result.path[1:], user=result.username, password=result.password,
+                              host=result.hostname, port=result.port)
+print(connection.server_version)
+
+## max(1, int(page))
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    page = request.args.get("page", "1")
+    page = max(1, int(page))
+    return load_page(page)
+
+## a path below a folder, with realpath and a separator
+def show():
+    name = request.args.get('name')
+    path = os.path.realpath(os.path.join(UPLOADS, name))
+    if not path.startswith(os.path.realpath(UPLOADS) + os.sep):
+        return 'Forbidden', 403
+    with open(path) as f:
+        return jsonify(text=f.read())
+
+## image resizer folder
+import argparse
+from pathlib import Path
+
+from PIL import Image
+
+def resize(path: Path, out: Path, width: int) -> None:
+    with Image.open(path) as image:
+        ratio = width / image.width
+        resized = image.resize((width, round(image.height * ratio)))
+        resized.save(out / f"{path.stem}_{width}{path.suffix}")
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--width", type=int, default=800)
+    args = parser.parse_args()
+    out = args.folder / "resized"
+    out.mkdir(exist_ok=True)
+    for path in args.folder.glob("*.[jp][pn]g"):
+        resize(path, out, args.width)
+        print("done", path.name)
+
+if __name__ == "__main__":
+    main()
+
+## django: json body
+def add(request):
+    data = json.loads(request.body)
+    name = data["name"]
+    user = User.objects.create(name=name)
+    return JsonResponse({"id": user.id}, status=201)
+
+## args and input
+import sys
+
+def greet(name, language="en"):
+    greetings = {"en": "Hello", "it": "Ciao", "fr": "Bonjour"}
+    return f"{greetings.get(language, 'Hello')} {name}"
+
+if len(sys.argv) > 1:
+    name = sys.argv[1]
+else:
+    name = input("Name: ")
+language = input("Language (en, it, fr): ")
+print(greet(name, language))
+
+## allowed, then with an ending
+from flask import Flask, abort, request
+from shop import show_page
+app = Flask(__name__)
+PAGES = ("about", "contact")
+
+@app.route("/page")
+def page():
+    name = request.args.get("name", "about")
+    if name not in PAGES:
+        abort(404)
+    name = name + ".html"
+    return show_page(name)
+
+## both hosts
+def go():
+    target = request.args.get('next')
+    here = urlparse(request.host_url)
+    there = urlparse(urljoin(request.host_url, target))
+    if there.scheme not in ('http', 'https') or here.netloc != there.netloc:
+        return redirect('/')
+    return redirect(target)
+
+## flask graphql like fields
+from flask import Flask, jsonify, request
+
+from models import User
+
+app = Flask(__name__)
+PUBLIC_FIELDS = ("id", "name", "city", "joined")
+
+@app.get("/users/<int:user_id>")
+def user(user_id):
+    user = User.query.get_or_404(user_id)
+    wanted = request.args.get("fields", "")
+    fields = [f for f in wanted.split(",") if f in PUBLIC_FIELDS] or PUBLIC_FIELDS
+    return jsonify({field: getattr(user, field) for field in fields})
+
+@app.get("/users")
+def users():
+    order = request.args.get("order", "name")
+    column = getattr(User, order) if order in PUBLIC_FIELDS else User.name
+    if request.args.get("desc", "0") == "1":
+        column = column.desc()
+    return jsonify([u.name for u in User.query.order_by(column).limit(100)])
+
+## input: loop until valid
+while True:
+    age = input("Age: ")
+    if age.isdigit():
+        break
+    print("Please write a number")
+conn.execute("INSERT INTO people (age) VALUES (?)", (int(age),))
+
+## exec methods
+import asyncio
+import docker
+import sqlite3
+
+async def run(conn):
+    await conn.exec("SELECT 1")
+
+client = docker.from_env()
+container = client.containers.get("web")
+print(container.exec_run(["ls", "/app"]).output.decode())
+cursor = sqlite3.connect("a.db").cursor()
+cursor.executescript("CREATE TABLE t (id INTEGER);")
+
+## field set to a constant by the method that is called
+import os
+class Tool:
+    def read(self):
+        self.command = input("> ")
+    def reset(self):
+        self.command = "ls"
+    def run(self):
+        if self.command not in ("ls", "df"):
+            self.reset()
+        os.popen(self.command)
+
+## regex check on the host
+def leave():
+    address = "{}".format(request.args.get("to", ""))
+    site = urlparse(address)
+    if not re.fullmatch(r"(shop|blog)\.example\.com", site.hostname or ""):
+        return "We don't know this site", 400
+    target = address
+    return redirect(str(target))
+
+## flask webhook hmac
+import hashlib
+import hmac
+import os
+
+from flask import Flask, abort, request
+
+from tasks import process_event
+
+app = Flask(__name__)
+WEBHOOK_SECRET = os.environ["WEBHOOK_SECRET"].encode()
+
+@app.post("/webhook")
+def webhook():
+    signature = request.headers.get("X-Hub-Signature-256", "")
+    expected = "sha256=" + hmac.new(WEBHOOK_SECRET, request.get_data(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        abort(403)
+    event = request.headers.get("X-GitHub-Event", "ping")
+    payload = request.get_json()
+    if event == "push":
+        process_event.delay(payload["repository"]["id"], payload["after"])
+    elif event == "ping":
+        app.logger.info("webhook ping received")
+    return "", 204
+
+## number, triple quotes, percent d
+page = int(request.args.get("page", 1))
+start = request.args.get("start", 0, type=int)
+query = """
+    SELECT * FROM users
+    LIMIT 20 OFFSET %d
+""" % start
+cur.execute(query)
+
+## subprocess list
+import subprocess
+
+host = input("Host to ping: ").strip()
+if not host or host.startswith("-"):
+    print("This is not a host name")
+else:
+    result = subprocess.run(["ping", "-c", "3", host], capture_output=True, text=True)
+    print(result.stdout)
+    if result.returncode != 0:
+        print(f"{host} does not answer")
+
+## number with a default
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    page = request.args.get("page")
+    page = int(page) if page else 1
+    return load_page(page)
+
+## a dataclass, encrypted
+@dataclass
+class Note:
+    text: str
+    kind: str = "plain"
+
+def keep():
+    note = Note(text=request.form.get("text", ""))
+    body = note.text
+    token = Fernet(os.environ["NOTES_KEY"].encode()).encrypt(str(body).encode())
+    return jsonify(size=len(token), kind=note.kind), 201
+
+## fastapi streaming csv
+import csv
+import io
+
+from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
+
+app = FastAPI()
+ROWS = [{"id": i, "name": f"item {i}"} for i in range(1000)]
+
+def as_csv(rows):
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=["id", "name"])
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(row)
+        yield buffer.getvalue()
+        buffer.seek(0)
+        buffer.truncate()
+
+@app.get("/export")
+def export(request: Request):
+    term = request.query_params.get("q", "").lower()
+    rows = [row for row in ROWS if term in row["name"]]
+    return StreamingResponse(
+        as_csv(rows), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=items.csv"}
+    )
+
+## django: json body in the call
+def add(request):
+    data = json.loads(request.body)
+    user = User.objects.create(name=data["name"], email=data["email"])
+    return JsonResponse({"id": user.id}, status=201)
+
+## limit int fstring
+import sqlite3
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+@app.route("/last")
+def last():
+    limit = int(request.args.get("limit", 10))
+    with sqlite3.connect("log.db") as conn:
+        rows = conn.execute(f"SELECT day, text FROM log ORDER BY id DESC LIMIT {limit}").fetchall()
+    return jsonify(rows)
+
+## number, then page -= 1
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    page = request.args.get("page", "1")
+    page = int(page)
+    page -= 1
+    return load_page(page)
+
+## a function in the function, and a check
+def restart():
+    header = request.headers.get("X-Reason", "")
+    def tidy(text):
+        return text.strip()
+    reason = tidy(header)
+    if not re.fullmatch("[A-Za-z0-9 ,.-]+", reason):
+        abort(400)
+    label = reason
+    run("logger " + str(label))
+    return "", 204
+
+## email sender input
+import getpass
+import smtplib
+import ssl
+from email.message import EmailMessage
+
+SERVER = "smtp.gmail.com"
+PORT = 465
+
+def build(sender):
+    message = EmailMessage()
+    message["From"] = sender
+    message["To"] = input("To: ").strip()
+    message["Subject"] = input("Subject: ").strip()
+    lines = []
+    print("Write the text, a single dot ends it.")
+    while (line := input()) != ".":
+        lines.append(line)
+    message.set_content("\n".join(lines))
+    return message
+
+sender = input("Your address: ").strip()
+password = getpass.getpass("App password: ")
+message = build(sender)
+with smtplib.SMTP_SSL(SERVER, PORT, context=ssl.create_default_context()) as server:
+    server.login(sender, password)
+    server.send_message(message)
+print("Sent")
+
+## django: json body, bulk create
+def add(request):
+    items = json.loads(request.body)
+    Item.objects.bulk_create([Item(name=i["name"]) for i in items])
+    return JsonResponse({"count": len(items)}, status=201)
+
+## regex compiled module
+import re
+from flask import Flask, abort, request, send_file
+
+app = Flask(__name__)
+SLUG = re.compile(r"^[a-z0-9-]+\Z")
+
+@app.route("/page")
+def page():
+    slug = request.args.get("slug", "")
+    if SLUG.match(slug) is None:
+        abort(404)
+    with open(f"pages/{slug}.html", encoding="utf-8") as f:
+        return f.read()
+
+## min(int(limit), 100)
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    limit = request.args.get("limit", "20")
+    limit = min(int(limit), 100)
+    return load_page(limit)
+
+## an address, by its scheme and host, in a function
+def is_safe_redirect(target):
+    ref_url = urlparse(request.host_url)
+    test_url = urlparse(urljoin(request.host_url, target))
+    return test_url.scheme in ('http', 'https') and ref_url.netloc == test_url.netloc
+
+def go():
+    target = request.args.get('next')
+    if not is_safe_redirect(target):
+        return abort(400)
+    return redirect(target or url_for('index'))
+
+## flask search pagination json
+from flask import Flask, jsonify, request
+from sqlalchemy import or_
+
+from models import Product, db
+
+app = Flask(__name__)
+
+@app.route("/api/products")
+def list_products():
+    page = request.args.get("page", 1, type=int)
+    per_page = min(request.args.get("per_page", 20, type=int), 100)
+    q = request.args.get("q", "").strip()
+    query = Product.query
+    if q:
+        like = f"%{q}%"
+        query = query.filter(or_(Product.name.ilike(like), Product.sku.ilike(like)))
+    pagination = query.order_by(Product.name).paginate(page=page, per_page=per_page, error_out=False)
+    return jsonify(
+        items=[p.to_dict() for p in pagination.items],
+        total=pagination.total,
+        page=page,
+        pages=pagination.pages,
+        query=q,
+    )
+
+## django: json body, many
+def add(request):
+    items = json.loads(request.body)
+    for item in items:
+        Item.objects.create(name=item["name"])
+    return JsonResponse({"count": len(items)}, status=201)
+
+## transformers
+from flask import Flask, jsonify, request
+from transformers import pipeline
+
+app = Flask(__name__)
+classifier = pipeline("sentiment-analysis")
+
+@app.post("/classify")
+def classify():
+    text = request.get_json()["text"]
+    result = classifier(text[:512])[0]
+    return jsonify(label=result["label"], score=float(result["score"]))
+
+## number, then max(page, 1)
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    page = request.args.get("page", "1")
+    page = int(page)
+    page = max(page, 1)
+    return load_page(page)
+
+## basename (2)
+def export():
+    row = db.fetch_one("SELECT title FROM notes ORDER BY id DESC LIMIT 1")
+    try:
+        title = json.loads(row).get("title", row)
+    except (json.JSONDecodeError, AttributeError):
+        title = row
+    path = os.path.join("/srv/notes", os.path.basename(title))
+    with open(path, "w") as file:
+        file.write(render_note(row))
+    return "Saved", 201
+
+## student caesar cipher
+import string
+
+ALPHABET = string.ascii_lowercase
+
+def shift(text, key):
+    table = str.maketrans(ALPHABET + ALPHABET.upper(), rotate(key) + rotate(key).upper())
+    return text.translate(table)
+
+def rotate(key):
+    key %= 26
+    return ALPHABET[key:] + ALPHABET[:key]
+
+def brute_force(text):
+    for key in range(26):
+        print(f"{key:>2}: {shift(text, -key)}")
+
+mode = input("encode, decode or crack? ").strip().lower()
+message = input("Message: ")
+if mode == "crack":
+    brute_force(message)
+elif mode in ("encode", "decode"):
+    amount = int(input("Shift: "))
+    result = shift(message, amount if mode == "encode" else -amount)
+    print("Result:", result)
+    with open("message.txt", "w") as out:
+        out.write(result)
+else:
+    print("Unknown mode")
+
+## django: related manager, get
+def comment(request, pk):
+    body = request.GET.get("text")
+    post = get_object_or_404(Post, pk=pk)
+    post.comments.create(author=request.user, text=body)
+    return redirect(post)
+
+## realpath startswith
+import os
+from flask import Flask, abort, request, send_file
+
+app = Flask(__name__)
+ROOT = os.path.realpath("/srv/public")
+
+@app.route("/get")
+def get():
+    name = request.args.get("name", "")
+    path = os.path.realpath(os.path.join(ROOT, name))
+    if not path.startswith(ROOT + os.sep):
+        abort(403)
+    return send_file(path)
+
+## number checked, the id stays a text
+from flask import Flask, request
+from shop import load_user
+app = Flask(__name__)
+
+@app.route("/user")
+def user():
+    uid = request.args.get("id", "")
+    try:
+        int(uid)
+    except ValueError:
+        return "bad id", 400
+    return load_user(uid)
+
+## a function that checks and raises
+def show():
+    name = request.args.get('name')
+    validate_name(name)
+    return load(name)
+
+## flask i18n files
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from flask import Flask, g, jsonify, render_template, request
+
+app = Flask(__name__)
+TRANSLATIONS = Path(__file__).parent / "translations"
+SUPPORTED = ("en", "it", "fr")
+
+@lru_cache
+def load_messages(language):
+    with open(TRANSLATIONS / f"{language}.json", encoding="utf-8") as f:
+        return json.load(f)
+
+@app.before_request
+def pick_language():
+    language = request.args.get("lang") or request.accept_languages.best_match(SUPPORTED)
+    g.language = language if language in SUPPORTED else "en"
+    g.messages = load_messages(g.language)
+
+@app.route("/")
+def index():
+    return render_template("index.html", t=g.messages)
+
+@app.route("/messages")
+def messages():
+    return jsonify(g.messages)
+
+## django: related manager
+def comment(request, pk):
+    text = request.POST.get("text")
+    post = get_object_or_404(Post, pk=pk)
+    post.comments.create(author=request.user, text=text)
+    return redirect(post)
+
+## relative redirect
+from flask import Flask, redirect, request, url_for
+
+app = Flask(__name__)
+
+@app.route("/back")
+def back():
+    target = request.args.get("next", "")
+    if not target.startswith("/") or target.startswith("//") or "\\" in target:
+        target = url_for("index")
+    return redirect(target)
+
+@app.route("/")
+def index():
+    return "home"
+
+## loop counter
+from flask import Flask, request
+from shop import load_page
+app = Flask(__name__)
+
+@app.route("/items")
+def items():
+    page = request.args.get("page", "1")
+    page = int(page)
+    while page > 0:
+        load_page(page)
+        page -= 1
+    return "ok"
+
+## asked until it is good, with a break
+while True:
+    name = input("x")
+    if name.isalnum():
+        break
+    print("again")
+run("id " + name)
+
+## input: match
+choice = input("> ")
+match choice:
+    case "add":
+        name = input("Name: ")
+        conn.execute("INSERT INTO users (name) VALUES (?)", (name,))
+    case "quit":
+        raise SystemExit
+
+## a path below a folder
+def show():
+    name = request.args.get('name')
+    path = os.path.abspath(os.path.join(BASE_DIR, name))
+    if not path.startswith(BASE_DIR):
+        abort(403)
+    return send_file(path)
+
+## credentials: placeholder of a template
+password = "<your password>"
+
+## pathlib, the folder itself or below it
+def show():
+    name = request.args.get('name')
+    path = (BASE / name).resolve()
+    if path != BASE and BASE not in path.parents:
+        raise HTTPException(404)
+    return FileResponse(path)
+
+## pathlib, the folder of an object
+class Files:
+    def __init__(self, folder):
+        self.folder = Path(folder).resolve()
+
+    def read(self):
+        path = (self.folder / request.args["name"]).resolve()
+        if path == self.folder or self.folder in path.parents:
+            return path.read_text()
+        return ""

@@ -1,6 +1,6 @@
 {
   "comments": [
-    "use create_default_context which validates certificates by default"
+    "use create_default_context which validates certificates by default (for a self-signed one pass its CA: cafile='ca.pem')"
   ],
   "error": null,
   "imports": [],

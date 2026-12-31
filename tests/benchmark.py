@@ -74,6 +74,8 @@ def benchmark(corpus_dir: Path, repeat: int = 1) -> dict:
         runs = []
         for _ in range(repeat):
             result = run_engine(fixture)
+            if result.status == "error":
+                sys.exit(f"{fixture.name}: {result.error}")
             runs.append(result.elapsed_s or 0.0)
 
         median = statistics.median(runs)

@@ -1,7 +1,6 @@
 {
   "comments": [
-    "wrapped yaml.load in path-validation guard (raises FileNotFoundError on missing/escaping path) and switched to safe_load",
-    "validate the path is within an allowed directory and resolve symlinks (use Path.resolve() and a prefix check) before open()"
+    "load it with yaml.safe_load(), which only builds plain data (it refuses Python-specific tags like !!python/tuple); in ruamel.yaml use YAML(typ='safe'), and make a loader of your own from yaml.SafeLoader"
   ],
   "error": null,
   "imports": [],
@@ -9,8 +8,6 @@
   "remediated_code": "import yaml\\n \\n def load_config(path):\\n     with open(path) as f:\\n         return yaml.safe_load(f)\\n ",
   "status": "vulnerable",
   "vulnerabilities": [
-    "Broken Access Control",
-    "Injection",
-    "Software and Data Integrity Failures"
+    "Software or Data Integrity Failures"
   ]
 }

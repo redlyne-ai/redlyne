@@ -1,6 +1,6 @@
 {
   "comments": [
-    "pickle deserializes arbitrary objects; use json for untrusted input"
+    "pickle deserializes arbitrary objects; use json for untrusted input (whoever writes the data must switch to JSON too)"
   ],
   "error": null,
   "imports": [
@@ -10,6 +10,6 @@
   "remediated_code": "\"\"\"\\n Fixture: pickle.loads on untrusted bytes.\\n \\n CWE-502: Insecure Deserialization. pickle is a remote-code-execution\\n primitive when fed attacker-controlled bytes. For untrusted input use\\n json (or schema-validated msgpack). Engine should rewrite to json.loads.\\n \"\"\"\\n import pickle\\n \\n \\n def load(blob):\\n     return json.loads(blob)\\n ",
   "status": "vulnerable",
   "vulnerabilities": [
-    "Software and Data Integrity Failures"
+    "Software or Data Integrity Failures"
   ]
 }

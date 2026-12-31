@@ -1,9 +1,14 @@
 {
-  "comments": [],
+  "comments": [
+    "replace os.system with subprocess.run([...], check=True) and never interpolate untrusted strings",
+    "quote user input with shlex.quote() before it reaches the shell, which then takes it as one word and expands no * or ~ in it; better, pass a list to subprocess.run()"
+  ],
   "error": null,
   "imports": [],
-  "original_code": "",
-  "remediated_code": "",
-  "status": "safe",
-  "vulnerabilities": []
+  "original_code": "import os\\n \\n def list_dir(directory):\\n     os.system(\"ls \" + directory)\\n ",
+  "remediated_code": "import os\\n \\n def list_dir(directory):\\n     os.system(\"ls \" + directory)\\n ",
+  "status": "vulnerable",
+  "vulnerabilities": [
+    "Injection"
+  ]
 }

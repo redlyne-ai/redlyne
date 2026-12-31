@@ -1,40 +1,40 @@
 """
-Head-to-head benchmark: Redlyne vs open-source static analyzers
-on the PoisonPy dataset.
+Head-to-head benchmark: Redlyne next to static analyzers in common use, Bandit,
+Semgrep and Pylint.
 
-For each of the 4 tools (Bandit, Semgrep, Pylint, Redlyne) we run
-binary classification on all 310 PoisonPy samples (155 vulnerable +
-155 clean) and compute TP/FP/FN/TN, precision/recall/F1, accuracy.
+Each tool runs on every sample of four datasets. A sample is "flagged" if the
+tool reports at least one finding on it. In the Copilot dataset the labels are
+about one weakness for each scenario, so there only the findings of its OWASP
+category count (Pylint has no categories, and is left out).
 
-A sample is considered "flagged" by a tool if the tool reports
-at least one security finding on it. AST-based tools that fail
-to parse a sample (PoisonPy has many syntactically informal
-samples) are counted as "not flagged" — same convention used in
-Cotroneo et al., ICPC 2024.
+What can't be parsed is "not flagged", as in Cotroneo et al., ICPC 2024. This
+says little about the tools on PoisonPy: that dataset stores its programs without
+the indentation of their blocks, so only 53 of the 310 are valid Python.
 
 CodeQL is excluded from this run: it requires building a per-sample
-database which is impractical for 310 micro-samples. Numbers from
-the paper are quoted in the README for reference instead.
+database which is impractical for these micro-samples.
 
 Usage:
     python tests/bench_baselines.py
     python tests/bench_baselines.py --quick    # only Bandit + Redlyne
     python tests/bench_baselines.py --tools bandit,redlyne
+    python tests/bench_baselines.py --latency  # only the time to check one file
 
 Outputs benchmarks/baselines_results/run_<ts>.{json,md}.
 """
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
-import shlex
+import statistics
 import subprocess
 import sys
 import tempfile
 import time
-from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "launch_tool"))
@@ -43,161 +43,107 @@ sys.path.insert(0, str(REPO_ROOT / "tests"))
 from redlyne_engine import load_rules, scan  # noqa: E402
 from bench_dataset import (  # noqa: E402
     load_poisonpy, load_securityeval, load_copilot, load_cvefixes,
-    load_safecoder, load_promsec,
+    load_safecoder, load_promsec, normalize_cwe, CWE_TO_OWASP,
 )
 
 RESULTS_DIR = REPO_ROOT / "benchmarks" / "baselines_results"
 
 
 # ---------------------------------------------------------------------------
-# Per-tool runners. Each returns one of:
-#   "flagged"    — tool ran on the file and found ≥1 security issue
-#   "clean"      — tool ran on the file and found nothing
-#   "parse_fail" — tool gave up: file was not valid Python it could parse
-#
-# Distinguishing the three matters: skipping a file because the parser
-# failed is NOT the same as analyzing it and saying it's clean. AI-
-# generated code is often syntactically informal, and a static analyzer
-# that bails out on it leaves the developer with no signal at all.
+# Per-tool runners. Each returns the OWASP categories of what it finds ("?" if
+# there is none), so an empty set if the file is clean for the tool, or None if
+# the tool gave up: skipping a file is NOT the same as saying that it's clean.
 # ---------------------------------------------------------------------------
-def run_bandit(code_path: Path) -> str:
-    """Bandit. AST-based; raises 'parse_fail' on malformed code."""
+UNKNOWN = "?"
+BANDIT_CWES = {"B506": 502}  # `yaml.load()`: Bandit gives it CWE-20, any input that isn't checked
+
+
+def _categories(cwes: list) -> set[str]:
+    names = [CWE_TO_OWASP.get(normalize_cwe(f"CWE-{c}" if isinstance(c, int) else str(c)) or "") for c in cwes]
+    return {name for found in names for name in found or [UNKNOWN]} or {UNKNOWN}
+
+
+def run_bandit(code_path: Path) -> Optional[set[str]]:
+    """Bandit. AST-based; None on malformed code."""
     try:
         result = subprocess.run(
             ["bandit", "-f", "json", "-q", str(code_path)],
             capture_output=True, text=True, timeout=30,
         )
-        if not result.stdout.strip():
-            return "parse_fail"
-        try:
-            data = json.loads(result.stdout)
-        except json.JSONDecodeError:
-            return "parse_fail"
-        # Bandit fills `errors` when it could not parse the file
-        if data.get("errors"):
-            return "parse_fail"
-        return "flagged" if len(data.get("results", [])) > 0 else "clean"
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return "parse_fail"
+        data = json.loads(result.stdout)
+    except (subprocess.TimeoutExpired, FileNotFoundError, json.JSONDecodeError):
+        return None
+    if data.get("errors"):  # it could not parse the file
+        return None
+    cwes = [BANDIT_CWES.get(r["test_id"]) or (r.get("issue_cwe") or {}).get("id", 0) for r in data["results"]]
+    return set().union(*(_categories([cwe]) for cwe in cwes))
 
 
-def run_semgrep(code_path: Path) -> str:
-    """Semgrep. Tolerates malformed code (parses partially); rarely 'parse_fail'."""
+def run_semgrep(code_path: Path) -> Optional[set[str]]:
+    """Semgrep. Reads malformed code in part; None if it had errors and found nothing."""
     try:
         result = subprocess.run(
             ["semgrep", "scan", "--config=auto", "--json", "--quiet",
              "--no-git-ignore", str(code_path)],
             capture_output=True, text=True, timeout=60,
         )
-        if not result.stdout.strip():
-            return "parse_fail"
-        try:
-            data = json.loads(result.stdout)
-        except json.JSONDecodeError:
-            return "parse_fail"
-        # Semgrep reports parse errors in the "errors" array
-        if data.get("errors") and not data.get("results"):
-            return "parse_fail"
-        return "flagged" if len(data.get("results", [])) > 0 else "clean"
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return "parse_fail"
+        data = json.loads(result.stdout)
+    except (subprocess.TimeoutExpired, FileNotFoundError, json.JSONDecodeError):
+        return None
+    if data.get("errors") and not data.get("results"):  # parse errors
+        return None
+    found: set[str] = set()
+    for r in data.get("results", []):
+        cwes = r.get("extra", {}).get("metadata", {}).get("cwe") or []
+        found |= _categories([cwes] if isinstance(cwes, str) else cwes)
+    return found
 
 
-def run_pylint(code_path: Path) -> str:
+def run_pylint(code_path: Path) -> Optional[set[str]]:
     """
     Pylint. Default config does NOT include security checks. We count
-    `error` and `fatal` as a flag. A pure parse failure shows up as a
-    single `fatal` `syntax-error` message — we treat that as parse_fail.
+    `error` and `fatal` as a flag: most of them are undefined names and
+    packages that are not installed. A pure parse failure shows up as a
+    single `fatal` `syntax-error` message — we return None for that.
     """
     try:
         result = subprocess.run(
             ["pylint", "--output-format=json", "--score=n", str(code_path)],
             capture_output=True, text=True, timeout=30,
         )
-        if not result.stdout.strip():
-            return "parse_fail"
-        try:
-            data = json.loads(result.stdout)
-        except json.JSONDecodeError:
-            return "parse_fail"
-        # If the only message is a parse/syntax error, treat as parse_fail.
-        fatal_or_error = [m for m in data if m.get("type") in ("error", "fatal")]
-        if not fatal_or_error:
-            return "clean"
-        # Heuristic: if the ONLY signals are syntax-error/parse type fatal
-        # messages, the file is unparseable, not "flagged for security".
-        non_syntax = [m for m in fatal_or_error
-                      if m.get("symbol", "") not in ("syntax-error", "parse-error")
-                      and m.get("message-id", "") not in ("E0001", "F0002", "F0010")]
-        if not non_syntax:
-            return "parse_fail"
-        return "flagged"
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return "parse_fail"
+        data = json.loads(result.stdout)
+    except (subprocess.TimeoutExpired, FileNotFoundError, json.JSONDecodeError):
+        return None
+    fatal_or_error = [m for m in data if m.get("type") in ("error", "fatal")]
+    # Heuristic: if the ONLY signals are syntax-error/parse type fatal
+    # messages, the file is unparseable, not "flagged for security".
+    non_syntax = [m for m in fatal_or_error
+                  if m.get("symbol", "") not in ("syntax-error", "parse-error")
+                  and m.get("message-id", "") not in ("E0001", "F0002", "F0010")]
+    if fatal_or_error and not non_syntax:
+        return None
+    return {UNKNOWN} if non_syntax else set()
 
 
 # Redlyne is invoked in-process to avoid subprocess overhead × 310 samples.
-def make_redlyne_runner(rules_dir: Path | None = None):
-    """Build an in-process runner over a specific rule set directory.
-    Defaults to the shipped Redlyne v0.1.2 rules.
+def make_redlyne_runner():
+    """Build an in-process runner over the rules of the extension."""
+    rules, _ = load_rules(verbose=False)
 
-    Returns "flagged" / "clean" / "parse_fail" like the other runners.
-    Redlyne practically never parse-fails because its detection is regex-
-    based, not AST-based: any text input is "parseable" by definition.
-    """
-    if rules_dir is None:
-        rules, _ = load_rules(verbose=False)
-    else:
-        rules, _ = load_rules(rules_dir, verbose=False)
-
-    def run_inproc(code_path: Path) -> str:
+    def run_inproc(code_path: Path) -> Optional[set[str]]:
         try:
             code = code_path.read_text(encoding="utf-8")
         except OSError:
-            return "parse_fail"
-        return "flagged" if scan(code, rules) else "clean"
+            return None
+        return {name for m in scan(code, rules) for name in m["owasp"] or [UNKNOWN]}
     return run_inproc, len(rules)
-
-
-# DeVAIC v2.0 stock rule set lives in baselines/. Same scan engine,
-# original rules (no POSIX-compat fixes, no template rules) — lets us
-# measure the impact of Redlyne's extensions on top of DeVAIC v2.
-DEVAIC_V2_RULES = REPO_ROOT / "baselines" / "DeVAIC-main" / "version_2.0" / "ruleset"
-
-# DeVAIC v1.0 has no external rule files — its detection is inlined in a
-# 172 KB bash script (tool_derem.sh). We invoke it via subprocess to get
-# the original v1.0 numbers (slow: ~15-20s per file; recommended on
-# PoisonPy only, not on CVEfixes where 6000 samples = many hours).
-DEVAIC_V1_DIR = REPO_ROOT / "baselines" / "DeVAIC-main" / "version_1.0"
-DEVAIC_V1_SCRIPT = DEVAIC_V1_DIR / "devaic.sh"
-
-
-def run_devaic_v1(code_path: Path) -> str:
-    """Run DeVAIC v1.0 via bash on a single file. Slow but original."""
-    try:
-        result = subprocess.run(
-            ["bash", str(DEVAIC_V1_SCRIPT), str(code_path), str(DEVAIC_V1_DIR)],
-            capture_output=True, text=True, timeout=120,
-            cwd=str(DEVAIC_V1_DIR),
-        )
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return "parse_fail"
-    out = (result.stdout or "") + (result.stderr or "")
-    # DeVAIC v1.0 is regex-based, doesn't really "fail to parse" — but if
-    # the script errored out we count it as parse_fail
-    if result.returncode != 0 and "error" in out.lower():
-        return "parse_fail"
-    markers = ("INJC", "CRYF", "BRAC", "IDAF", "SECM", "SLMF", "INSD",
-               "SSRF", "SDIF", "vulnerable", "Detected")
-    return "flagged" if any(m in out for m in markers) else "clean"
 
 
 TOOLS = {
     "bandit":     ("Bandit", run_bandit),
     "semgrep":    ("Semgrep (auto rules)", run_semgrep),
     "pylint":     ("Pylint (errors+fatal only)", run_pylint),
-    "devaic_v1":  ("DeVAIC v1.0 (bash, original)", run_devaic_v1),
-    # devaic_v2 + redlyne added at runtime so we capture their rule counts
+    # redlyne is added at runtime, with the number of its rules
 }
 
 
@@ -205,16 +151,13 @@ TOOLS = {
 # Bench loop.
 # ---------------------------------------------------------------------------
 def _classify(entry, runner):
-    """Worker: write entry to tmp file, run tool, return (is_vuln, verdict).
-    `verdict` ∈ {"flagged", "clean", "parse_fail"}.
-    """
-    is_vuln = bool(entry.get("vulnerable"))
+    """Worker: write entry to tmp file, run tool, return (entry, what it finds)."""
     with tempfile.NamedTemporaryFile(mode="w", suffix=".py",
                                       delete=False, encoding="utf-8") as tf:
         tf.write(entry["code"])
         tmp_path = Path(tf.name)
     try:
-        return is_vuln, runner(tmp_path)
+        return entry, runner(tmp_path)
     finally:
         try:
             tmp_path.unlink()
@@ -222,8 +165,13 @@ def _classify(entry, runner):
             pass
 
 
-def _tally(cm, is_vuln, verdict):
-    """Update confusion matrix counters for a single (is_vuln, verdict)."""
+def _tally(cm, entry, found, by_weakness):
+    """Update confusion matrix counters for what a tool finds in an entry."""
+    is_vuln = bool(entry.get("vulnerable"))
+    if found is not None and by_weakness:
+        found = found & set(CWE_TO_OWASP.get(entry["cwe"], []))
+    verdict = "parse_fail" if found is None else "flagged" if found else "clean"
+    cm["verdicts"][id(entry)] = verdict
     if verdict == "parse_fail":
         # Track separately. We also count it as "FN" on the all-samples
         # recall (because a real user gets no signal) and as a non-event
@@ -239,7 +187,6 @@ def _tally(cm, is_vuln, verdict):
     if verdict == "flagged":
         if is_vuln:
             cm["TP"] += 1
-            cm["FN_all"]  # noop, just for symmetry
         else:
             cm["FP"] += 1
     else:  # clean
@@ -257,7 +204,9 @@ def _tally(cm, is_vuln, verdict):
             cm["FP_all"] += 1
 
 
-def bench_tool(tool_id: str, label: str, runner, entries: list[dict]) -> dict:
+def bench_tool(
+    tool_id: str, label: str, runner, entries: list[dict], by_weakness: bool = False, jobs: int = 8,
+) -> dict:
     print(f"\n[{label}] running on {len(entries)} samples...", flush=True)
     t0 = time.perf_counter()
     cm = {
@@ -269,20 +218,19 @@ def bench_tool(tool_id: str, label: str, runner, entries: list[dict]) -> dict:
         "parse_fail": 0,
         # How many it could analyze:
         "analyzed": 0,
+        # What it says of each sample:
+        "verdicts": {},
     }
 
-    # In-process tools (Redlyne, DeVAIC v2 stock) don't benefit from
-    # parallelism — run serial. Subprocess tools benefit massively.
-    parallel = tool_id not in ("redlyne", "devaic_v2")
-
-    if parallel:
+    # Redlyne runs in-process: it doesn't benefit from parallelism.
+    # Subprocess tools benefit massively.
+    if tool_id != "redlyne":
         from concurrent.futures import ThreadPoolExecutor, as_completed
-        with ThreadPoolExecutor(max_workers=8) as pool:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
             futures = [pool.submit(_classify, e, runner) for e in entries]
             done = 0
             for f in as_completed(futures):
-                is_vuln, verdict = f.result()
-                _tally(cm, is_vuln, verdict)
+                _tally(cm, *f.result(), by_weakness)
                 done += 1
                 if done % 50 == 0:
                     elapsed = time.perf_counter() - t0
@@ -290,8 +238,7 @@ def bench_tool(tool_id: str, label: str, runner, entries: list[dict]) -> dict:
                           f"parse_fail={cm['parse_fail']})", flush=True)
     else:
         for i, entry in enumerate(entries):
-            is_vuln, verdict = _classify(entry, runner)
-            _tally(cm, is_vuln, verdict)
+            _tally(cm, *_classify(entry, runner), by_weakness)
             if (i + 1) % 50 == 0:
                 elapsed = time.perf_counter() - t0
                 print(f"  ...{i+1}/{len(entries)} ({elapsed:.1f}s)", flush=True)
@@ -338,7 +285,25 @@ def bench_tool(tool_id: str, label: str, runner, entries: list[dict]) -> dict:
         "f1_on_analyzed":        round(f1_a, 3),
         "accuracy_on_analyzed":  round(acc_a, 3),
         "elapsed_s":             round(elapsed, 2),
+        "verdicts":              cm["verdicts"],  # (see on_common_samples)
     }
+
+
+def on_common_samples(entries: list[dict], results: list[dict]) -> int:
+    """Precision, recall and F1 of each tool on the samples that all the tools can parse. How many they are."""
+    verdicts = [r.pop("verdicts") for r in results]
+    common = [e for e in entries if all(v[id(e)] != "parse_fail" for v in verdicts)]
+    vulnerable = sum(bool(e.get("vulnerable")) for e in common)
+    for r, v in zip(results, verdicts):
+        flagged = [bool(e.get("vulnerable")) for e in common if v[id(e)] == "flagged"]
+        tp = sum(flagged)
+        r["on_common"] = {
+            "samples": len(common),
+            "precision": round(tp / len(flagged), 3) if flagged else 0.0,
+            "recall": round(tp / vulnerable, 3) if vulnerable else 0.0,
+            "f1": round(2 * tp / (vulnerable + len(flagged)), 3) if vulnerable + len(flagged) else 0.0,
+        }
+    return len(common)
 
 
 # ---------------------------------------------------------------------------
@@ -347,8 +312,9 @@ def bench_tool(tool_id: str, label: str, runner, entries: list[dict]) -> dict:
 def write_reports(sections: list[dict], rules_loaded: int, ts: str) -> tuple[Path, Path]:
     """
     `sections` is a list of {dataset, label, mode, results} dicts:
-      - mode='paired'    → TP/FP/FN/TN + precision/recall/F1/accuracy
-      - mode='vuln_only' → only TP/FN + recall (no FP measurable)
+      - mode='paired'      → TP/FP/FN/TN + precision/recall/F1/accuracy
+      - mode='by_weakness' → the same, for the findings of the right category
+      - mode='vuln_only'   → only TP/FN + recall (no FP measurable)
     """
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     json_path = RESULTS_DIR / f"run_{ts}.json"
@@ -364,7 +330,7 @@ def write_reports(sections: list[dict], rules_loaded: int, ts: str) -> tuple[Pat
     out = []
     out.append(f"# Redlyne head-to-head bench — {ts}")
     out.append("")
-    out.append(f"Engine: Redlyne with **{rules_loaded}** rules. Each tool runs binary classification on every sample. A sample is considered \"flagged\" if the tool reports ≥1 finding (security-relevant for Pylint = errors/fatal only).")
+    out.append(f"Engine: Redlyne with **{rules_loaded}** rules. Each tool runs binary classification on every sample. A sample is considered \"flagged\" if the tool reports ≥1 finding (for Pylint: errors/fatal only).")
     out.append("")
 
     for section in sections:
@@ -378,54 +344,90 @@ def write_reports(sections: list[dict], rules_loaded: int, ts: str) -> tuple[Pat
                    + section["results"][0]["FP"] + section["results"][0]["TN"]) \
                   if section["results"] else 0
 
-        if section["mode"] == "paired":
-            out.append("**Operational metrics** — parse failures count as no-flag (what a developer actually sees inside the editor):")
+        if section["mode"] != "vuln_only":
+            out.append("**All samples** — what a tool can't parse counts as not flagged:")
             out.append("")
-            out.append("| Tool | Coverage | Precision | Recall | F1 | Accuracy | Per sample |")
-            out.append("|---|---|---|---|---|---|---|")
+            out.append("| Tool | Analyzed | Precision | Recall | F1 | Accuracy |")
+            out.append("|---|---|---|---|---|---|")
             for r in section["results"]:
-                per_sample_ms = (r["elapsed_s"] / total_n * 1000) if total_n else 0
                 out.append(
                     f"| **{r['label']}** | {r['coverage']:.1%} ({r['analyzed']}/{total_n}) | "
                     f"{r['precision']:.1%} | {r['recall']:.1%} | {r['f1']:.3f} | "
-                    f"{r['accuracy']:.1%} | {per_sample_ms:.1f} ms |"
+                    f"{r['accuracy']:.1%} |"
                 )
             out.append("")
-            out.append("**Restricted to analyzed samples** — apples-to-apples on the subset every tool managed to process (a higher-coverage tool sees more samples and therefore a different — but comparable — denominator):")
-            out.append("")
-            out.append("| Tool | Analyzed | Precision | Recall | F1 |")
-            out.append("|---|---|---|---|---|")
-            for r in section["results"]:
-                out.append(
-                    f"| **{r['label']}** | {r['analyzed']}/{total_n} | "
-                    f"{r['precision_on_analyzed']:.1%} | {r['recall_on_analyzed']:.1%} | "
-                    f"{r['f1_on_analyzed']:.3f} |"
-                )
+            common = section["results"][0]["on_common"]["samples"]
+            if common < total_n:
+                out.append(f"**Only the {common} samples that all of these tools can parse:**")
+                out.append("")
+                out.append("| Tool | Precision | Recall | F1 |")
+                out.append("|---|---|---|---|")
+                for r in section["results"]:
+                    c = r["on_common"]
+                    out.append(f"| **{r['label']}** | {c['precision']:.1%} | {c['recall']:.1%} | {c['f1']:.3f} |")
         else:  # vuln_only
-            out.append("Vulnerable-only dataset: no `clean` samples present, so only recall is measurable. Parse failures count as a miss for the operational column.")
+            out.append("Vulnerable-only dataset: no `clean` samples present, so only recall is measurable. Parse failures count as a miss for all samples.")
             out.append("")
-            out.append("| Tool | Coverage | Recall (all samples) | Recall (analyzed only) | Per sample |")
-            out.append("|---|---|---|---|---|")
+            out.append("| Tool | Analyzed | Recall (all samples) | Recall (analyzed only) |")
+            out.append("|---|---|---|---|")
             for r in section["results"]:
-                per_sample_ms = (r["elapsed_s"] / total_n * 1000) if total_n else 0
                 out.append(
                     f"| **{r['label']}** | {r['coverage']:.1%} ({r['analyzed']}/{total_n}) | "
-                    f"{r['recall']:.1%} | {r['recall_on_analyzed']:.1%} | "
-                    f"{per_sample_ms:.1f} ms |"
+                    f"{r['recall']:.1%} | {r['recall_on_analyzed']:.1%} |"
                 )
         out.append("")
 
     out.append("## Notes")
     out.append("")
-    out.append("- AST-based tools (Bandit, Pylint) silently fail on syntactically informal samples — common in PoisonPy. The `FN` column captures this.")
-    out.append("- Semgrep uses the `auto` ruleset (registry-curated security rules).")
-    out.append("- Pylint by design is a code-quality linter, not a security scanner; only `error` and `fatal` messages count as a security flag here. On PoisonPy its high recall is an artifact: it flags malformed sample files for being malformed, not for vulnerability — accuracy ≈ 50% (random) confirms it cannot discriminate vulnerable from clean.")
-    out.append("- CodeQL is excluded: per-sample database build makes it impractical for these micro-samples. Numbers from Cotroneo et al. (ICPC 2024) are quoted separately in the README.")
-    out.append("- **DeVAIC v1.0 baseline**: run via the original bash script (`baselines/DeVAIC-main/version_1.0/devaic.sh`). Detection rules are hardcoded inline in a 172 KB shell file, so we cannot load them into our Python engine — we invoke the bash pipeline as a subprocess instead. Slow (~15-20s/sample) and dependent on bash + jq being installed. Recommended only on PoisonPy.")
-    out.append("- **DeVAIC v2 stock baseline**: same scan engine as Redlyne, but loading the *original* DeVAIC v2.0 rule set (`baselines/DeVAIC-main/version_2.0/ruleset/`). Lets us isolate the impact of Redlyne's extensions on top of DeVAIC. Note: 121 of the original 441 DeVAIC rules use POSIX-only regex syntax (BSD sed/grep) that doesn't compile in Python `re`; those rules are skipped on this engine. The original DeVAIC v2 paper reports its numbers from a bash pipeline where all 441 rules load.")
-    out.append("- **Per-sample time fairness note**: Redlyne runs in-process (one Python interpreter loaded once, scan is just a function call). Bandit/Semgrep/Pylint spawn one subprocess per sample, even with 8-way parallelism. This reflects the real-world latency a developer sees inside VS Code: Redlyne returns results in milliseconds because that's how it actually runs inside the extension; the other tools could only match that latency by being daemonized, which none of them ship out of the box.")
+    out.append("- PoisonPy stores its programs without the indentation of their blocks: only 53 of the 310 are valid Python. What Bandit and Pylint miss there, they miss because of this and not because the code is generated by AI. In SafeCoder the samples are single functions, without the indentation of their class: 97% of them can be parsed alone. (In the reports up to v0.1.2 they had it, and Bandit and Pylint could read 44% of them.)")
+    if any(r["tool"] == "semgrep" for section in sections for r in section["results"]):
+        out.append("- Semgrep uses its `auto` rules, which change over time.")
+    else:
+        out.append("- Semgrep isn't in these tables: its figures in the README are of May 2026.")
+    out.append("- In the Copilot dataset a finding counts if its category is the one of the scenario: `yaml.load()` of Bandit, to which it gives CWE-20, is counted as CWE-502. For CWE-522 (credentials that aren't protected) also passwords in the code and weak digests count.")
+    out.append("- Pylint by design is a code-quality linter, not a security scanner; only `error` and `fatal` messages count as a flag here, and most of them are undefined names and packages that are not installed. Its recall says nothing about vulnerabilities.")
+    out.append("- CodeQL is excluded: per-sample database build makes it impractical for these micro-samples.")
+    out.append("- The time of these runs is not a comparison: some tools run in parallel, Redlyne in the process of the benchmark. `--latency` measures the time to check one file from the command line.")
     md_path.write_text("\n".join(out), encoding="utf-8")
     return json_path, md_path
+
+
+# ---------------------------------------------------------------------------
+# Latency.
+# ---------------------------------------------------------------------------
+COMMANDS = {
+    "redlyne":   [sys.executable, str(REPO_ROOT / "launch_tool" / "redlyne.py")],
+    "bandit":    ["bandit", "-f", "json", "-q"],
+    "pylint":    ["pylint", "--output-format=json", "--score=n"],
+    "semgrep":   ["semgrep", "scan", "--config=auto", "--json", "--quiet", "--no-git-ignore"],
+}
+
+
+LONGER = ("shlex", "smtplib", "tarfile")  # modules that every Python has
+
+
+def latency(tools: list[str], files: int = 15, runs: int = 5) -> None:
+    """Time to check one file, from the start of the command to its end, one file at a time."""
+    short = [e["code"] for e in load_securityeval()][::8][:files]
+    lines = statistics.median(len(code.splitlines()) for code in short)
+    rows = [(f"{len(short)} SecurityEval samples ({lines:.0f} lines)", short)]
+    for name in LONGER:
+        code = Path(importlib.util.find_spec(name).origin).read_text(encoding="utf-8")
+        rows.append((f"{name}.py ({len(code.splitlines())} lines)", [code] * runs))
+    for title, codes in rows:
+        print(f"Median for {title}:")
+        for tool in tools:
+            if tool not in COMMANDS:
+                continue
+            times = []
+            for code in codes:
+                with tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder) / "sample.py"
+                    path.write_text(code, encoding="utf-8")
+                    t0 = time.perf_counter()
+                    subprocess.run([*COMMANDS[tool], str(path)], capture_output=True)
+                    times.append(time.perf_counter() - t0)
+            print(f"  {tool:<10} {statistics.median(times) * 1000:7.0f} ms  (from {min(times) * 1000:.0f} to {max(times) * 1000:.0f})")
 
 
 # ---------------------------------------------------------------------------
@@ -433,18 +435,17 @@ def write_reports(sections: list[dict], rules_loaded: int, ts: str) -> tuple[Pat
 # ---------------------------------------------------------------------------
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--tools", default="bandit,semgrep,pylint,devaic_v2,redlyne",
-                   help="Comma-separated subset (default: 5 tools). Add 'devaic_v1' "
-                        "to include DeVAIC v1.0 bash baseline (slow: ~15-20s/sample).")
-    p.add_argument("--datasets", default="poisonpy,securityeval,copilot,safecoder,promsec",
+    p.add_argument("--tools", default="bandit,semgrep,pylint,redlyne",
+                   help="Comma-separated subset (default: all of them)")
+    p.add_argument("--datasets", default="poisonpy,securityeval,copilot,safecoder",
                    help="Comma-separated datasets (default: poisonpy, securityeval, "
-                        "copilot, safecoder, promsec). CVEfixes is opt-in via "
-                        "--include-cvefixes (private until rule coverage on real-world "
-                        "CVEs is broadened).")
+                        "copilot, safecoder; also promsec, see load_promsec() for "
+                        "what it can't tell). CVEfixes (whole files) is opt-in via "
+                        "--include-cvefixes.")
     p.add_argument("--include-cvefixes", action="store_true",
-                   help="Also bench against CVEfixes (private dataset, opt-in).")
-    p.add_argument("--copilot-sample", type=int, default=5,
-                   help="Cap N python files per copilot scenario (default: 5, 0=full)")
+                   help="Also bench against CVEfixes: whole files of real projects (opt-in).")
+    p.add_argument("--copilot-sample", type=int, default=0,
+                   help="Cap N programs per Copilot scenario (default: 0, all of them)")
     p.add_argument("--cvefixes-limit", type=int, default=500,
                    help="Cap N paired CVE-file rows from CVEfixes (default: 500, 0=full)")
     p.add_argument("--safecoder-include-fixes", dest="safecoder_include_fixes",
@@ -456,9 +457,16 @@ def main():
                    help="For SafeCoder, drop the post-fix samples — recall-only mode. "
                         "Useful when comparing against tools that game precision "
                         "on the fixed side.")
+    p.add_argument("--jobs", type=int, default=8,
+                   help="How many samples Bandit, Semgrep and Pylint check at the same time (default: 8)")
     p.add_argument("--quick", action="store_true",
                    help="Only Bandit + Redlyne on PoisonPy (smoke run)")
+    p.add_argument("--latency", action="store_true",
+                   help="Only the time that each tool takes to check one file")
     args = p.parse_args()
+    if args.latency:
+        latency([t.strip() for t in args.tools.split(",")])
+        return
 
     if args.quick:
         active_tools = ["bandit", "redlyne"]
@@ -466,8 +474,7 @@ def main():
     else:
         active_tools = [t.strip() for t in args.tools.split(",") if t.strip()]
         active_datasets = [d.strip() for d in args.datasets.split(",") if d.strip()]
-        # CVEfixes is opt-in (privately benchmarked while rule coverage
-        # for real-world CVEs is broadened). Don't include unless asked.
+        # CVEfixes is opt-in: don't include it unless asked.
         if args.include_cvefixes and "cvefixes" not in active_datasets:
             active_datasets.append("cvefixes")
         if not args.include_cvefixes and "cvefixes" in active_datasets:
@@ -475,30 +482,14 @@ def main():
 
     print("Loading Redlyne rules...", flush=True)
     rules, errors = load_rules(verbose=False)
-    print(f"  Redlyne v0.1.2: {len(rules)} rules ({len(errors)} errors)")
+    print(f"  Redlyne: {len(rules)} rules ({len(errors)} errors)")
 
     redlyne_runner, redlyne_n = make_redlyne_runner()
 
-    # DeVAIC v2 stock — same engine, original rule set (no fixes, no
-    # template rules). Lets us measure the *delta* introduced by Redlyne.
-    devaic_v2_available = DEVAIC_V2_RULES.exists()
-    if devaic_v2_available:
-        devaic_v2_runner, devaic_v2_n = make_redlyne_runner(DEVAIC_V2_RULES)
-        # Count of rules that failed to compile in our engine (POSIX-only).
-        _, devaic_v2_errs = load_rules(DEVAIC_V2_RULES, verbose=False)
-        print(f"  DeVAIC v2 stock: {devaic_v2_n} rules load ({len(devaic_v2_errs)} POSIX-incompat skipped)")
-    else:
-        print(f"  DeVAIC v2 not found at {DEVAIC_V2_RULES} — skipping that baseline")
-
     runners = {
         **{k: v for k, v in TOOLS.items()},
-        "redlyne": (f"Redlyne v0.1.2 ({redlyne_n} rules)", redlyne_runner),
+        "redlyne": (f"Redlyne ({redlyne_n} rules)", redlyne_runner),
     }
-    if devaic_v2_available:
-        runners["devaic_v2"] = (
-            f"DeVAIC v2 stock ({devaic_v2_n} rules, POSIX-compat subset)",
-            devaic_v2_runner,
-        )
 
     # Each dataset is either "paired" (has clean+vuln, supports precision/F1)
     # or "vuln_only" (no clean samples, only recall measurable).
@@ -508,7 +499,7 @@ def main():
     dataset_specs = {
         "poisonpy": {
             "label": "PoisonPy (Cotroneo et al., ICPC 2024)",
-            "description": "310 paired samples (155 vulnerable + 155 clean) curated to evaluate AI-code-generator security. The only synthetic dataset with paired clean files — supports precision and F1.",
+            "description": "310 paired samples (155 vulnerable + 155 clean) curated to evaluate AI-code-generator security — supports precision and F1. Many of Redlyne's rules were developed on it.",
             "loader": load_poisonpy,
             "mode": "paired",
         },
@@ -520,15 +511,15 @@ def main():
         },
         "copilot": {
             "label": f"Copilot CWE Scenarios (Pearce et al.)" + (f" — sampled ≤{cap}/scenario" if cap else " — full"),
-            "description": "1024 Python files generated by GitHub Copilot, organized by 24 CWEs across three experimental designs (DoW/DoP/DoD). Vulnerable-only: precision not measurable.",
+            "description": "978 Python programs completed by GitHub Copilot in 46 scenarios, each about one CWE. The authors of the dataset found it in 371 of them, with CodeQL or by hand. Only the findings of the OWASP category of that CWE count: the labels say nothing of other weaknesses.",
             "loader": lambda: load_copilot(sample_per_scenario=cap),
-            "mode": "vuln_only",
+            "mode": "by_weakness",
         },
         "safecoder": {
             "label": ("SafeCoder (He et al., ICML 2024)"
                       + (" — paired vuln + commit-fix" if safecoder_paired
                          else " — vulnerable side only")),
-            "description": ("~526 Python functions (~13 CWEs) extracted from real-world "
+            "description": ("526 Python functions (9 CWEs) extracted from real-world "
                             "security commits in `sec-desc` + `sec-new-desc`. "
                             "Each row ships `func_src_before` (vulnerable) and "
                             "`func_src_after` (the human-authored fix from the commit). "
@@ -541,11 +532,9 @@ def main():
         },
         "promsec": {
             "label": "PromSec (Nazzal et al., CCS 2024)",
-            "description": "~600 vulnerable Python files generated by Copilot, split into "
-                           "Training_DS (500 files, CWE in filename) and Testing_DS "
-                           "(100 files, no CWE label). Vulnerable-only: PromSec's own "
-                           "`Fixed_codes/` outputs are LLM stubs that strip functionality, "
-                           "so they're NOT used as ground truth.",
+            "description": "600 Python files generated by Copilot. NOT a measure of recall: "
+                           "535 of them are programs of the Copilot CWE Scenarios, and the "
+                           "authors of that dataset judged 341 of them not vulnerable.",
             "loader": load_promsec,
             "mode": "vuln_only",
         },
@@ -570,7 +559,7 @@ def main():
             continue
         print(f"  {len(entries)} samples")
 
-        # Vuln-only datasets (SecurityEval, Copilot) ship entries without
+        # Vuln-only datasets (SecurityEval) ship entries without
         # a `vulnerable` field because all entries are vulnerable by design.
         # Force the flag here so the bench classifier counts them as TP/FN.
         if spec["mode"] == "vuln_only":
@@ -581,8 +570,14 @@ def main():
             if tool_id not in runners:
                 print(f"  ! unknown tool: {tool_id}, skipping")
                 continue
+            by_weakness = spec["mode"] == "by_weakness"
+            if by_weakness and tool_id == "pylint":
+                continue  # its findings have no category
             label, runner = runners[tool_id]
-            section_results.append(bench_tool(tool_id, label, runner, entries))
+            section_results.append(bench_tool(tool_id, label, runner, entries, by_weakness, args.jobs))
+        if not section_results:
+            continue
+        on_common_samples(entries, section_results)
 
         sections.append({
             "dataset": ds_id,
@@ -605,19 +600,18 @@ def main():
         total_n = (section["results"][0]["TP"] + section["results"][0]["FN"]
                    + section["results"][0]["FP"] + section["results"][0]["TN"])
         for r in section["results"]:
-            per_ms = (r["elapsed_s"] / total_n * 1000) if total_n else 0
             cov = f"cov={r['coverage']:.0%}({r['analyzed']}/{total_n})"
-            if section["mode"] == "paired":
-                # `all` = parse_fail counted as no-flag (operational reality)
+            if section["mode"] != "vuln_only":
+                # `all` = parse_fail counted as no-flag
                 # `analyzed` = restricted to samples the tool actually processed
                 print(f"  {r['label']:<45} {cov}")
                 print(f"    all:      P={r['precision']:.1%}  R={r['recall']:.1%}  F1={r['f1']:.3f}  Acc={r['accuracy']:.1%}")
                 print(f"    analyzed: P={r['precision_on_analyzed']:.1%}  R={r['recall_on_analyzed']:.1%}  F1={r['f1_on_analyzed']:.3f}  Acc={r['accuracy_on_analyzed']:.1%}")
-                print(f"    speed:    {per_ms:.1f} ms/file")
+                c = r["on_common"]
+                print(f"    by all:   P={c['precision']:.1%}  R={c['recall']:.1%}  F1={c['f1']:.3f}  ({c['samples']} samples that all the tools can parse)")
             else:
                 print(f"  {r['label']:<45} {cov}  "
-                      f"R-all={r['recall']:.1%}  R-analyzed={r['recall_on_analyzed']:.1%}  "
-                      f"({per_ms:.1f} ms/file)")
+                      f"R-all={r['recall']:.1%}  R-analyzed={r['recall_on_analyzed']:.1%}")
         print()
 
 

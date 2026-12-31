@@ -1,19 +1,28 @@
 Redlyne
 Copyright 2026 Redlyne
 
-This product includes software developed by Redlyne and contributors.
+Redlyne, its engine and its detection rules alike, is licensed under the
+Functional Source License, Version 1.1, ALv2 Future License
+(FSL-1.1-ALv2). See LICENSE.md. Two years after its release, each version
+is also available under the Apache License, Version 2.0.
 
-The source code is licensed under the Apache License, Version 2.0
-(see LICENSE.md or http://www.apache.org/licenses/LICENSE-2.0).
+What Redlyne says about your code is yours: you can use its alerts and its
+patches in any project, under any license.
 
-The bundled detection rules, vulnerability patterns, and datasets are
-licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
-4.0 International License (CC BY-NC-SA 4.0). See LICENSE.md for details.
+Versions up to 0.1.2 stay under the licenses that they came with: Apache
+License 2.0 for the source code, CC BY-NC-SA 4.0 for the detection rules.
 
-"Redlyne" and the Redlyne logo are trademarks of Redlyne. The Apache
-License 2.0 does not grant permission to use the Redlyne name or logo
-except as required for reasonable and customary use in describing the
-origin of the work and reproducing the content of this NOTICE file.
+The detection rules started from those of DeVAIC 2.0
+(https://github.com/dessertlab/DeVAIC).
 
-For trademark, commercial licensing, or partnership inquiries:
-https://redlyne.io
+LICENSE.md doesn't cover the five pairs of functions in
+tests/test_line_rules.py that come from CommentInject v2, by Sunny Chokshi
+(https://doi.org/10.5281/zenodo.24694365). They are under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Only their marks and blank
+lines were changed.
+
+"Redlyne" and the Redlyne logo are trademarks. LICENSE.md gives no right to
+use them, except to say where the software comes from.
+
+For what LICENSE.md doesn't allow, for trademarks and for partnerships:
+info@redlyne.io, https://redlyne.io

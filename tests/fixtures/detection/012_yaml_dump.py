@@ -1,9 +1,9 @@
 """
-Fixture: yaml.dump emits Python-specific tags by default.
+Fixture: yaml.dump() is not a vulnerability.
 
-CWE-502 family: writing arbitrary Python objects via yaml.dump means a
-downstream yaml.load (without SafeLoader) can deserialize and execute
-them. Use yaml.safe_dump for round-trippable, language-agnostic YAML.
+Up to v0.1.2 it was reported (CWE-502), because it can write Python-specific tags.
+Written tags do no harm: the danger is to read them with yaml.load() and an unsafe
+Loader, which is reported where that is done (see 001_yaml_unsafe_load.py).
 """
 import yaml
 
