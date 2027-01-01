@@ -71,7 +71,7 @@ python -m launch_tool app.py
 extension.js                # entry point, command registration, activation hooks
 src/                        # JavaScript: command handlers, remediation flow
   RunPatchitpyFromText.js   #   analyses the lines that the user has selected
-  AnalyzeOnSave.js          #   checks the new lines of a file when it is saved
+  CheckNewLines.js          #   checks the new lines of a file when it is opened or saved
   newLines.js               #   tells which lines of a text are new
   execPatchitpy.js          #   prepares the temp file, spawns the Python engine and parses its JSON output
   Diagnostics.js            #   marks the findings on their lines (Problems panel)

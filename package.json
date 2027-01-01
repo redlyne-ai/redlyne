@@ -48,11 +48,11 @@
     "configuration": {
       "title": "Redlyne",
       "properties": {
-        "redlyne.analyzeOnSave": {
+        "redlyne.checkNewLines": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "markdownDescription": "Check a Python file when it is saved, and mark the problems in its new lines: those that have changed since the last commit or, outside of a Git repository, since the file was opened. **Redlyne: Run Analysis** works in any case."
+          "markdownDescription": "Check the new lines of a Python file when it is opened or saved, and mark their problems. New are those that have changed since the last commit or, outside of a Git repository, since the file was opened. **Redlyne: Run Analysis** works in any case."
         }
       }
     },

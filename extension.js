@@ -2,7 +2,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const AnalyzeOnSave = require('./src/AnalyzeOnSave');
+const CheckNewLines = require('./src/CheckNewLines');
 const Diagnostics = require('./src/Diagnostics');
 const runPatchitpyFromText = require('./src/RunPatchitpyFromText');
 
@@ -52,7 +52,7 @@ function activate(context) {
         // (what the user has to know has been shown by now)
         return runPatchitpyFromText(diagnostics).catch(err => console.error('Redlyne:', err));
     });
-    context.subscriptions.push(disposable1, diagnostics, new AnalyzeOnSave(diagnostics));
+    context.subscriptions.push(disposable1, diagnostics, new CheckNewLines(diagnostics));
 }
 
 

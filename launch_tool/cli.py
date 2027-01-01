@@ -55,7 +55,11 @@ def main(argv: Optional[list[str]] = None) -> int:
             errors.append({"file": source.name, "message": f"can't be checked: {error!r}"})
             continue
         checked += 1
-        problems += [_for_users(source.name, finding) for finding in found]
+        said = {(finding["line"], finding["rule_id"]) for finding in found}
+        problems += [
+            _for_users(source.name, finding) for finding in found
+            if (finding["line"], finding["same_as"]) not in said
+        ]
 
     if args.json:
         print(json.dumps({"files": checked, "problems": problems, "errors": errors}, indent=2))

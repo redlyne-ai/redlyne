@@ -38,7 +38,7 @@ Redlyne sits in your editor: select a snippet, run **Redlyne: Run Analysis**, an
 - **Built for AI, runs without AI** — deterministic rule engine, no LLM, no hallucinations, every flag is reproducible
 - **Research-based rule set** — 162 rules for 70 weaknesses (CWE), 58 of them in the lists of the OWASP Top 10:2025, developed on the [SecurityEval](https://github.com/s2e-lab/SecurityEval), [Copilot CWE Scenarios](https://zenodo.org/records/5225651), [PoisonPy](https://github.com/dessertlab/Targeted-Data-Poisoning-Attacks) and [SafeCoder](https://github.com/eth-sri/safecoder) benchmarks
 - **Quiet on correct code** — values that were checked, escaped, quoted, or given to a query as its parameters aren't reported
-- **Checks what is new when you save** — only the lines that you or an AI assistant have just added, without a selection and without pop-ups. [You can turn it off](#when-you-save)
+- **Checks what is new by itself** — when you open or save a file, only the lines that you or an AI assistant have just added, without a selection and without pop-ups. [You can turn it off](#new-lines)
 - **Static vulnerability detection** on Python code selected in the editor
 - **Automated remediation suggestions**, applied as in-place edits to the source file with your explicit confirmation
 - **A command for the terminal** — checks a pasted piece, a file or only what is new in Git, for people, scripts and coding agents. [How to use it](#in-the-terminal)
@@ -191,15 +191,16 @@ The underlined lines are those of the last analysis of each file, also in the ce
 
 The same command is also available from the Command Palette (`Ctrl+Shift+P` → "Redlyne: Run Analysis").
 
-### When you save
+### New lines
 
-Redlyne also checks a Python file by itself every time you save it, and when another program, such as a coding agent, changes a file that is open in VS Code. Nothing pops up: the lines with a problem are underlined and listed in the **Problems** panel, as above. To get a patch, select them and run the command.
+Redlyne also checks a Python file by itself when you open it and every time you save it, and when another program, such as a coding agent, changes a file that is open in VS Code. Nothing pops up: the lines with a problem are underlined and listed in the **Problems** panel, as above. To get a patch, select them and run the command.
 
 - **Only new lines are marked**: those that have changed since the last commit. Outside of a Git repository, or if Git can't tell, those that have changed since you opened the file. An old line is marked only if the change makes it unsafe, for instance when the command that it runs takes a value from a new line.
+- **When you open a file** it is checked only if Git lists it among the changes, so not if Git ignores it.
 - **It takes** about 0.2 s for a short file and 1 s for one of 1,000 lines, while you go on working. A file that takes more than 10 seconds isn't checked again until you reopen it.
-- **The cells of a notebook** aren't checked when you save: select them and run the command.
+- **The cells of a notebook** aren't checked by themselves: select them and run the command.
 
-To turn it off, open the settings (`Ctrl+,`), search for `redlyne` and clear **Analyze On Save**, for all your projects or only for this one. In `settings.json` it is `"redlyne.analyzeOnSave": false`.
+To turn it off, open the settings (`Ctrl+,`), search for `redlyne` and clear **Check New Lines**, for all your projects or only for this one. In `settings.json` it is `"redlyne.checkNewLines": false`.
 
 ### In the terminal
 

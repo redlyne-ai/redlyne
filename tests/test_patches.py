@@ -2115,8 +2115,27 @@ def test_findings(tmp_path):
     assert found("--lines", "5:5") == [{
         "line": 5, "code": rows[4], "rule_id": rule.rule_id,
         "cwe": ["CWE-502"], "owasp": ["Software or Data Integrity Failures"],
-        "description": rule.description, "comment": rule.primary_comment(),
+        "description": rule.description, "comment": rule.primary_comment(), "same_as": None,
     }]
+
+
+def test_what_more_than_one_rule_reports():
+    """An editor shows a defect once: `same_as` is the rule that says it best."""
+    def same(code):
+        rows = to_engine_result(scan(code, RULES), code, RULES)["findings"]
+        return {row["rule_id"]: row["same_as"] for row in rows}
+
+    ask = "from flask import request\nname = request.args['name']\n"
+    found = same(ask + "os.system('ls ' + name)\n")
+    assert found["REQUEST-ARGS-001"] == "SUBPROCESS-CONCAT-001", "what says only where the value comes from is worse"
+    assert sorted(map(str, found.values())) == ["None"] + ["SUBPROCESS-CONCAT-001"] * (len(found) - 1)
+    found = same(ask + "return send_file(name)\n")
+    assert found.pop("REQUEST-ARGS-001") in found and [*found.values()] == [None], "also if no rule has an advice"
+    assert same(ask + "os.system(other)\nopen(name)\n")["OS-SYSTEM-002"] != "REQUEST-ARGS-001", "another line"
+    assert set(same("a = hashlib.md5(x), hashlib.sha1(x)\n").values()) == {None}, "these are two defects"
+    assert set(same(ask + "x.y(name)\n").values()) <= {None}, "nobody else says it"
+    # Those with "scan": "uses" are the ones that say only where a value comes from.
+    assert all(rule.uses == rule.description.endswith("used without a check") for rule in RULES)
 
 
 def test_findings_of_safe_code():

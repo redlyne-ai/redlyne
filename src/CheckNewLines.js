@@ -8,7 +8,8 @@ const runEngine = require('./execPatchitpy');
 /**
  * Checks by itself the Python files that are saved, and marks what it finds in
  * their new lines. It also follows the programs that write files without VS Code,
- * as coding agents do: VS Code reads such a file again if it is open.
+ * as coding agents do: VS Code reads such a file again if it is open. If it is not,
+ * the file is checked when the user opens it, if Git lists it among the changes.
  *
  * New is what has changed since the last commit or, if Git can't tell, since the
  * file was opened. The engine reads all of it, and of the findings we show
@@ -16,23 +17,44 @@ const runEngine = require('./execPatchitpy');
  *   - those on other lines that weren't there before the change, such as a
  *     command that gets its text from a new line, and
  *   - those that are marked already, for instance by "Run Analysis".
- * Nothing pops up: who saves a file hasn't asked for anything.
+ * Nothing pops up: who opens or saves a file hasn't asked for anything.
  */
-class AnalyzeOnSave {
+class CheckNewLines {
     constructor(diagnostics) {
         this.diagnostics = diagnostics;
         this.opened = new Map();   // for each document, its text when it was opened
         this.old = new Map();      // for each document, a text and what the engine finds in it
         this.timers = new Map();   // the documents that have been written by others just now
         this.waiting = new Set();  // the documents to check, one after the other
+        this.seen = new WeakSet();  // the documents that have been checked since they were opened
         this.tooLong = new WeakSet();
         vscode.workspace.textDocuments.forEach(document => this.remember(document));
         this.listeners = [
+            vscode.window.onDidChangeVisibleTextEditors(() => this.look()),
             vscode.workspace.onDidOpenTextDocument(document => this.remember(document)),
             vscode.workspace.onDidSaveTextDocument(document => this.check(document)),
             vscode.workspace.onDidChangeTextDocument(event => this.follow(event)),
             vscode.workspace.onDidCloseTextDocument(document => this.forget(document))
         ];
+        this.followGit().catch(err => console.log('Redlyne: no Git,', err.message));
+    }
+
+    /** Look again each time that Git has read a repository: VS Code shows the files before that. */
+    async followGit() {
+        const extension = vscode.extensions.getExtension('vscode.git');
+        if (!extension) return;
+        const git = (await extension.activate()).getAPI(1);
+        const follow = repository => this.listeners.push(repository.state.onDidChange(() => this.look()));
+        this.listeners.push(git.onDidOpenRepository(follow));
+        git.repositories.forEach(follow);
+        this.look();
+    }
+
+    /** Check the documents that the user sees for the first time, if Git says that they have changed. */
+    look() {
+        for (const { document } of vscode.window.visibleTextEditors) {
+            if (!this.seen.has(document) && isPythonFile(document) && changeOf(document)) this.check(document);
+        }
     }
 
     remember(document) {
@@ -58,15 +80,16 @@ class AnalyzeOnSave {
         this.timers.set(document, setTimeout(() => {
             this.timers.delete(document);
             if (!document.isDirty) this.check(document);
-        }, AnalyzeOnSave.delay));
+        }, CheckNewLines.delay));
     }
 
     /** Check `document` as soon as the others that wait have been checked. */
     check(document) {
         const isWanted = isPythonFile(document) && !this.tooLong.has(document)
-            && vscode.workspace.getConfiguration('redlyne', document.uri).get('analyzeOnSave');
+            && vscode.workspace.getConfiguration('redlyne', document.uri).get('checkNewLines');
         if (!isWanted) return;
         this.remember(document);
+        this.seen.add(document);
         this.waiting.add(document);
         if (!this.work) this.work = this.checkAll();
     }
@@ -129,10 +152,10 @@ class AnalyzeOnSave {
         console.error('Redlyne:', err);
         if (err.isLate) {
             this.tooLong.add(document);
-            vscode.window.setStatusBarMessage('Redlyne: this file is too long to be checked when it is saved', 10000);
+            vscode.window.setStatusBarMessage('Redlyne: this file is too long, its new lines are not checked', 10000);
         } else if (!this.hasExplained) {
             this.hasExplained = true;
-            vscode.window.showWarningMessage(`🔴 [Redlyne]: New lines can't be checked when you save. ${err.message}`);
+            vscode.window.showWarningMessage(`🔴 [Redlyne]: New lines can't be checked. ${err.message}`);
         }
     }
 
@@ -155,20 +178,44 @@ function key(line, { rule_id }) {
 
 
 /**
- * What the last commit has in place of `document`: nothing if it is a new file,
- * undefined if Git can't tell. We ask the extension for Git that comes with VS Code.
- * It doesn't run in a folder that the user doesn't trust, where the settings of a
- * repository could make Git start other programs.
+ * The repository of a file, if Git has read it. We ask the extension for Git that
+ * comes with VS Code. It doesn't run in a folder that the user doesn't trust, where
+ * the settings of a repository could make Git start other programs.
  */
-async function textBefore({ uri }) {
+function repositoryOf(uri) {
+    const git = vscode.extensions.getExtension('vscode.git');
+    const repository = git && git.isActive && git.exports.getAPI(1).getRepository(uri);
+    return repository && repository.state.HEAD ? repository : undefined;
+}
+
+
+/** What Git lists for `document`, if it has changed since the last commit. Not if Git ignores the file. */
+function changeOf({ uri }) {
     try {
-        const git = vscode.extensions.getExtension('vscode.git');
-        const repository = git && git.isActive && git.exports.getAPI(1).getRepository(uri);
-        if (!repository || !repository.state.HEAD) return undefined;
+        const { state } = repositoryOf(uri);
+        return [state.indexChanges, state.workingTreeChanges, state.untrackedChanges, state.mergeChanges]
+            .flatMap(changes => changes || [])
+            .find(change => change.uri.fsPath === uri.fsPath);
+    } catch (_) {  // Git is off, or doesn't know the file
+        return undefined;
+    }
+}
+
+
+/**
+ * What the last commit has in place of `document`: nothing if it is a new file,
+ * undefined if Git can't tell.
+ */
+async function textBefore(document) {
+    try {
+        const repository = repositoryOf(document.uri);
+        if (!repository) return undefined;
         if (!repository.state.HEAD.commit) return '';  // there is no commit yet
+        const { renameUri, originalUri } = changeOf(document) || {};
+        const { fsPath } = renameUri ? originalUri : document.uri;
         // (only the second of these says if the file isn't there, or if Git has failed)
-        return await repository.show('HEAD', uri.fsPath)
-            .catch(() => repository.getObjectDetails('HEAD', uri.fsPath).then(() => undefined));
+        return await repository.show('HEAD', fsPath)
+            .catch(() => repository.getObjectDetails('HEAD', fsPath).then(() => undefined));
     } catch (err) {
         return err.gitErrorCode === 'UnknownPath' ? '' : undefined;
     }
@@ -176,7 +223,7 @@ async function textBefore({ uri }) {
 
 
 // How long another program may take between two changes of a file, in milliseconds.
-AnalyzeOnSave.delay = 500;
+CheckNewLines.delay = 500;
 
 
-module.exports = AnalyzeOnSave;
+module.exports = CheckNewLines;

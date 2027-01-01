@@ -143,7 +143,8 @@ def test_what_it_prints(redlyne):
     assert (status, err) == (1, "")
     rows = out.splitlines()
     assert [row for row in rows if row.startswith("one.py")] == ['one.py:4: os.system("ls " + name)', "one.py:5: b = eval(y)"]
-    assert sum(row.startswith("  CWE-78: ") for row in rows) > 1, "more than one rule reports that line"
+    assert sum(row.startswith("  CWE-78: ") for row in rows) == 1, "more than one rule reports that line"
+    assert redlyne(pasted="a = hashlib.md5(x), hashlib.sha1(x)\n", text=True)[1].count("  CWE-328: ") == 2
     assert rows[-2:] == ["", "There is something wrong on 2 lines, in 1 file."]
     assert redlyne(pasted=OLD, text=True)[1].startswith("line 2: a = yaml.load(x)\n  CWE-502: ")
     assert redlyne(pasted="", text=True) == (0, "Nothing found in 1 file.\n", "")
@@ -199,7 +200,16 @@ def test_a_new_line_makes_an_old_one_unsafe(redlyne, repository):
     code = 'import os\nfrom flask import request\nname = "a"\nos.system("ls " + name)\neval(other)\n'
     commit(repository, {"one.py": code})
     write("one.py", code.replace('"a"', 'request.args["name"]'))
-    assert set(places(redlyne("--changed")[1])) == {("one.py", 4)}
+    [problem] = redlyne("--changed")[1]["problems"]
+    assert (problem["line"], problem["cwe"]) == (4, ["CWE-78"])
+
+
+def test_only_what_is_new_on_an_old_line(redlyne, repository):
+    code = 'import os\nfrom flask import request\ndef show(name):\n    os.system("ls " + name)\n'
+    commit(repository, {"one.py": code})
+    write("one.py", code.replace("(name):", '():\n    name = request.args["name"]'))
+    [problem] = redlyne("--changed")[1]["problems"]
+    assert (problem["line"], problem["description"]) == (5, "Value from a request used without a check")
 
 
 def test_a_repository_without_commits(redlyne, repository):

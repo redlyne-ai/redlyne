@@ -11171,7 +11171,32 @@ def _for_editor(matches: list[dict], code: str, above: str) -> list[dict]:
             "code": rows[m["line"] - 1],
             **{key: m[key] for key in ("rule_id", "cwe", "owasp", "description", "comment")},
         })
+    by_line: dict[int, list[dict]] = {}
+    for finding in found.values():
+        by_line.setdefault(finding["line"], []).append(finding)
+    for findings in by_line.values():
+        _tell_same(findings)
     return list(found.values())
+
+
+def _tell_same(findings: list[dict]) -> None:
+    """
+    More than one rule can report the same defect of a line: one sees a value from a
+    request there, others the command that it gets into. `same_as` is then the rule that
+    says it best, for all but that one. Only for values that get where they do harm:
+    MD5 and SHA-1 on the same line are two defects.
+    """
+    def is_worse(finding: dict) -> tuple[bool, bool]:
+        only_says_where_from = finding["description"].endswith("used without a check")
+        return only_says_where_from, finding["comment"] == finding["description"]  # (no advice)
+
+    best: dict[str, dict] = {}  # for each weakness; of equals the last one
+    for finding in sorted(findings, key=is_worse, reverse=True):
+        best.update(dict.fromkeys(finding["cwe"], finding))
+    for finding in findings:
+        others = [best[cwe] for cwe in finding["cwe"]]
+        is_same = all(cwe in _WEAKNESSES for cwe in finding["cwe"]) and all(other is not finding for other in others)
+        finding["same_as"] = others[0]["rule_id"] if others and is_same else None
 
 
 def to_engine_result(
@@ -11192,8 +11217,9 @@ def to_engine_result(
     `findings` tells for each line (of the file or, with `cell`, of the cell) which
     rule reports it, the text of the line, the weaknesses with their categories,
     what is wrong (`description`) and what to do about it (`comment`, which is the
-    description again if the rule has no advice). `remaining` are those that are
-    left when `edit` is applied, with the lines that they have then.
+    description again if the rule has no advice). With `same_as` it is the defect that
+    this other rule reports on the same line, and says better. `remaining` are those
+    that are left when `edit` is applied, with the lines that they have then.
     """
     if not matches:
         return {

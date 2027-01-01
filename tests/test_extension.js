@@ -21,10 +21,11 @@ let startEngine = childProcess.spawn;
 const commands = {};
 const problems = new Map();  // what the Problems panel lists for each document
 const running = [];  // what the status bar says that is running
-const listeners = { change: [], close: [], open: [], save: [] };
-const settings = { analyzeOnSave: false };  // (the tests of the command want nothing else to run)
+const listeners = { change: [], close: [], git: [], open: [], repository: [], save: [], visible: [] };
+const settings = { checkNewLines: false };  // (the tests of the command want nothing else to run)
 let git;  // the extension for Git that comes with VS Code
 let documents = [];  // those that are open, for VS Code
+let visible = [];  // .. and those that the user sees
 
 class Position {
     constructor(line, character) { this.line = line; this.character = character; }
@@ -97,6 +98,12 @@ class Document {
         listeners.open.forEach(listener => listener(this));
         return this;
     }
+    /** The user sees this document, and no others. */
+    show() {
+        visible = [{ document: this }];
+        listeners.visible.forEach(listener => listener(visible));
+        return this;
+    }
     save() {
         this.isDirty = false;
         listeners.save.forEach(listener => listener(this));
@@ -109,6 +116,7 @@ class Document {
     close() {
         this.isClosed = true;
         documents = documents.filter(document => document !== this);
+        visible = visible.filter(({ document }) => document !== this);
         listeners.close.forEach(listener => listener(this));
     }
 }
@@ -137,6 +145,8 @@ const vscode = {
     extensions: { getExtension: id => id === 'vscode.git' ? git : undefined },
     window: {
         get activeTextEditor() { return editor; },
+        get visibleTextEditors() { return visible; },
+        onDidChangeVisibleTextEditors: listen('visible'),
         showInformationMessage: say('info'), showWarningMessage: say('warning'), showErrorMessage: say('error'),
         setStatusBarMessage: text => { messages.push(`status bar: ${text}`); },
         withProgress: (options, task) => {
@@ -158,7 +168,7 @@ const standIns = { vscode, child_process: { ...childProcess, spawn: (...args) =>
 Module._load = (name, ...rest) => standIns[name] || load(name, ...rest);
 const { activate } = require('../extension');
 const runEngine = require('../src/execPatchitpy');
-const AnalyzeOnSave = require('../src/AnalyzeOnSave');
+const CheckNewLines = require('../src/CheckNewLines');
 const linesBefore = require('../src/newLines');
 
 // A temporary folder of our own, to see what is left in it.
@@ -169,7 +179,7 @@ let file = path.join(project, 'app.py');
 const installed = fs.mkdtempSync(path.join(os.tmpdir(), 'redlyne-installed-'));
 const subscriptions = [];
 activate({ extensionPath: installed, subscriptions });
-const onSave = subscriptions.find(subscription => subscription instanceof AnalyzeOnSave);
+const onSave = subscriptions.find(subscription => subscription instanceof CheckNewLines);
 Object.assign(process.env, { TMPDIR: temp, TEMP: temp, TMP: temp });
 beforeEach(() => problems.clear());  // (the tests don't close their documents)
 after(() => [temp, project, installed].forEach(folder => fs.rmSync(folder, { recursive: true })));
@@ -437,6 +447,14 @@ test('what is wrong is said once if there is no advice, and there can be more th
     assert.strictEqual(code.target.toString(), 'https://cwe.mitre.org/data/definitions/614.html');
 });
 
+test('a defect that more than one rule reports is marked once, with the best advice', async () => {
+    const document = new Document('import os\nfrom flask import request\nname = request.args["name"]\nos.system("ls " + name)\n'
+        + 'a = hashlib.md5(x), hashlib.sha1(x)\n');
+    await runOn(document, null, null, no);
+    assert.deepStrictEqual(marks(document).map(([line, , cwe]) => [line, cwe]), [[3, 'CWE-78'], [4, 'CWE-328'], [4, 'CWE-328']]);
+    assert.match(problems.get(file)[0].message, /^Injection: Command injection .*\n.*subprocess\.run/);
+});
+
 test('a selection in the middle of a file', async () => {
     const code = [
         'import yaml',
@@ -536,7 +554,7 @@ test('after the fix only what it leaves is marked, where it is now', async () =>
     const document = new Document(code.join('\n'));
     let before;
     await runOn(document, [4, 0], [7, 10], () => { before = marks(document); return 'Yes'; });
-    assert.deepStrictEqual(before.map(([line]) => line), [5, 6, 7, 7]);  // (two rules report the last one)
+    assert.deepStrictEqual(before.map(([line]) => line), [5, 6, 7]);
     const lines = document.lines;
     assert.ok(lines.length > code.length + 1 && lines.includes(code[7]), 'a check is added above the last one');
     const left = lines.indexOf(code[6]);
@@ -664,8 +682,8 @@ const A = [1, 'a = yaml.load(x)', 'CWE-502'];
 async function savingFiles(steps) {
     let starts = 0;
     messages = [];
-    settings.analyzeOnSave = true;
-    AnalyzeOnSave.delay = 30;
+    settings.checkNewLines = true;
+    CheckNewLines.delay = 30;
     startEngine = (...args) => { starts += 1; return childProcess.spawn(...args); };
     try {
         await steps(() => starts);
@@ -674,7 +692,7 @@ async function savingFiles(steps) {
         await onSave.work;
         [...documents].forEach(document => document.close());
         assert.deepStrictEqual([onSave.opened.size, onSave.old.size, onSave.timers.size], [0, 0, 0]);
-        Object.assign(settings, { analyzeOnSave: false });
+        Object.assign(settings, { checkNewLines: false });
         startEngine = childProcess.spawn;
         git = undefined;
     }
@@ -687,17 +705,25 @@ async function save(document) {
 }
 
 /** The extension for Git, in a repository whose last commit has `committed` (nothing: it has no such file). */
-function gitWith(committed, { HEAD = { commit: 'c0ffee' }, isActive = true, error } = {}) {
+function gitWith(committed, { HEAD = { commit: 'c0ffee' }, isActive = true, error, changes = {}, was = file } = {}) {
     const find = async (ref, name) => {
-        assert.deepStrictEqual([ref, name], ['HEAD', file]);
+        assert.deepStrictEqual([ref, name], ['HEAD', was]);
         if (error) throw new Error(error);
         if (committed === undefined) throw Object.assign(new Error(), { gitErrorCode: 'UnknownPath' });
         return committed;
     };
     // (show() says that it has failed, but not why)
     const show = (...args) => find(...args).catch(() => { throw new Error('Could not show object.'); });
-    const repository = { state: { HEAD }, show, getObjectDetails: find };
-    return { isActive, exports: { getAPI: () => ({ getRepository: () => repository }) } };
+    const state = {
+        HEAD, indexChanges: [], workingTreeChanges: [], untrackedChanges: [], mergeChanges: [], ...changes,
+        onDidChange: listen('git')
+    };
+    const repository = { state, show, getObjectDetails: find };
+    const api = {
+        repositories: [repository], getRepository: () => api.repositories[0] || null, onDidOpenRepository: listen('repository')
+    };
+    const extension = { isActive, exports: { getAPI: () => api }, activate: async () => extension.exports };
+    return extension;
 }
 
 test('which lines are new', () => {
@@ -763,13 +789,97 @@ test('in a Git repository what is new is what has changed since the last commit'
     assert.strictEqual(starts() - before, 1, 'the old text has not changed');
 }));
 
+test('a file is checked when the user opens it, if Git lists it among the changes', () => savingFiles(async starts => {
+    const code = OLD + 'b = eval(y)\n';
+    const B = [2, 'b = eval(y)', 'CWE-95'];
+    const change = { uri: { fsPath: file } };
+    const look = async document => {
+        document.show();
+        await onSave.work;
+        return marks(document);
+    };
+    for (const [extension, expected] of [
+        [gitWith(OLD, { changes: { workingTreeChanges: [change] } }), [B]],
+        [gitWith(OLD, { changes: { indexChanges: [change] } }), [B]],
+        [gitWith(OLD, { changes: { mergeChanges: [change] } }), [B]],
+        [gitWith(undefined, { changes: { untrackedChanges: [change] } }), [A, B]],
+        [gitWith(undefined, { changes: { workingTreeChanges: [change] }, HEAD: { name: 'main' } }), [A, B]]
+    ]) {
+        git = extension;
+        const document = new Document(code).open();
+        assert.deepStrictEqual(marks(document), [], 'not before it is shown');
+        assert.deepStrictEqual(await look(document), expected);
+        const before = starts();
+        assert.deepStrictEqual(await look(document), expected);
+        assert.strictEqual(starts(), before, 'once is enough');
+        document.close();
+    }
+    // A file with another name has the lines that it had before.
+    const was = path.join(project, 'old.py');
+    const moved = { uri: { fsPath: file }, originalUri: { fsPath: was }, renameUri: { fsPath: file } };
+    git = gitWith(OLD, { changes: { indexChanges: [moved] }, was });
+    const renamed = new Document(code).open();
+    assert.deepStrictEqual(await look(renamed), [B]);
+    renamed.close();
+
+    const before = starts();
+    const other = { uri: { fsPath: path.join(project, 'other.py') } };
+    for (const extension of [
+        gitWith(undefined, { changes: { workingTreeChanges: [other] } }),  // Git ignores the file
+        gitWith(OLD, { HEAD: null, changes: { workingTreeChanges: [change] } }),
+        gitWith(OLD, { isActive: false, changes: { workingTreeChanges: [change] } }),
+        undefined
+    ]) {
+        git = extension;
+        const document = new Document(code).open();
+        assert.deepStrictEqual(await look(document), []);
+        document.close();
+    }
+    git = gitWith(OLD, { changes: { workingTreeChanges: [change] } });
+    settings.checkNewLines = false;
+    const document = new Document(code).open();
+    assert.deepStrictEqual(await look(document), []);
+    assert.strictEqual(starts(), before);
+    settings.checkNewLines = true;
+    assert.deepStrictEqual(await look(document), [B]);
+    assert.deepStrictEqual(messages, []);
+}));
+
+test('the files that VS Code shows before Git has read the repository are checked, too', () => savingFiles(async () => {
+    const isListening = () => listeners.git.length + listeners.repository.length;
+    const before = isListening();
+    git = gitWith(OLD);
+    const api = git.exports.getAPI();
+    const [repository] = api.repositories.splice(0);
+    const document = new Document(OLD + 'b = eval(y)\n').open().show();
+    await onSave.followGit();
+    assert.strictEqual(onSave.work, null);
+    api.repositories.push(repository);
+    listeners.repository.forEach(listener => listener(repository));
+    assert.strictEqual(onSave.work, null, 'it has not been read yet');
+    repository.state.workingTreeChanges.push({ uri: { fsPath: file } });
+    listeners.git.forEach(listener => listener());
+    await onSave.work;
+    assert.deepStrictEqual(marks(document), [[2, 'b = eval(y)', 'CWE-95']]);
+    document.close();
+
+    const next = new Document(OLD + 'b = eval(y)\n').open();
+    visible = [{ document: next }];
+    await onSave.followGit();  // it has read the repository before Redlyne starts
+    await onSave.work;
+    assert.deepStrictEqual(marks(next), [[2, 'b = eval(y)', 'CWE-95']]);
+    assert.strictEqual(isListening() - before, 4, 'to one more repository and to what each of them changes');
+    git = { activate: async () => ({ getAPI: () => { throw new Error('Git model not found'); } }) };
+    await assert.rejects(onSave.followGit(), /Git model/);
+}));
+
 test('a new line can make an old one unsafe', () => savingFiles(async () => {
     const code = 'import os\nfrom flask import request\ndef show():\n    name = "a"\n    os.system("ls " + name)\n    eval(other)\n';
     const document = new Document(code).open();
     document.type('request.args["name"]', [3, 11], [3, 14]);
     const found = await save(document);
     assert.deepStrictEqual(found[0], [4, 'os.system("ls " + name)', 'CWE-78']);
-    assert.ok(found.every(([line]) => line === 4), 'eval() was there before');
+    assert.strictEqual(found.length, 1, 'eval() was there before');
 }));
 
 test('what the command has marked stays when the file is saved, as long as it holds', () => savingFiles(async () => {
@@ -821,7 +931,7 @@ test('the file can change or be closed while it is checked', () => savingFiles(a
 
 test('a file that another program writes is checked, too', () => savingFiles(async starts => {
     const document = new Document(OLD).open();
-    const wait = () => new Promise(resolve => setTimeout(resolve, AnalyzeOnSave.delay + 20)).then(() => onSave.work);
+    const wait = () => new Promise(resolve => setTimeout(resolve, CheckNewLines.delay + 20)).then(() => onSave.work);
     document.rewrite(OLD + 'b = eval(\n');  // it hasn't finished yet
     document.rewrite(OLD + 'b = eval(y)\n');
     await wait();
@@ -867,12 +977,12 @@ test('no other files are checked, and none if the user does not want it', () => 
         document.open().type('b = eval(y)\n', [0, 0]);
         assert.deepStrictEqual(await save(document), []);
     }
-    settings.analyzeOnSave = false;
+    settings.checkNewLines = false;
     const document = new Document('').open();
     document.type('b = eval(y)\n', [0, 0]);
     assert.deepStrictEqual(await save(document), []);
     assert.strictEqual(starts(), 0);
-    settings.analyzeOnSave = true;
+    settings.checkNewLines = true;
     assert.deepStrictEqual(await save(document), [[0, 'b = eval(y)', 'CWE-95']]);
 }));
 
@@ -882,7 +992,7 @@ test('if it does not work the user is told once', () => savingFiles(async () => 
     startEngine = () => childProcess.spawn(path.join(project, 'no-such-python'));
     for (let i = 0; i < 3; i++) assert.deepStrictEqual(await save(document), []);
     assert.strictEqual(messages.length, 1, messages.join('\n'));
-    assert.match(messages[0], /^warning: .*can't be checked when you save\. .*no-such-python/);
+    assert.match(messages[0], /^warning: .*can't be checked\. .*no-such-python/);
     startEngine = childProcess.spawn;
     assert.deepStrictEqual(await save(document), [[0, 'b = eval(y)', 'CWE-95']], 'it is tried again');
 
@@ -896,5 +1006,5 @@ test('if it does not work the user is told once', () => savingFiles(async () => 
     } finally {
         runEngine.silentTimeLimit = 10;
     }
-    assert.deepStrictEqual([starts, messages], [1, ['status bar: Redlyne: this file is too long to be checked when it is saved']]);
+    assert.deepStrictEqual([starts, messages], [1, ['status bar: Redlyne: this file is too long, its new lines are not checked']]);
 }));

@@ -56,7 +56,10 @@ class Diagnostics {
         const analysis = this.last.get(document);
         analysis.findings = findings.filter(({ line, code }) =>
             line > 0 && line <= document.lineCount && document.lineAt(line - 1).text === code);
-        this.collection.set(document.uri, analysis.findings.map(toDiagnostic));
+        // (one mark for a defect that more than one rule reports)
+        const isSaid = ({ line, same_as }) => same_as
+            && analysis.findings.some(other => other.line === line && other.rule_id === same_as);
+        this.collection.set(document.uri, analysis.findings.filter(finding => !isSaid(finding)).map(toDiagnostic));
     }
 
     /** Keep up with what is typed. */
