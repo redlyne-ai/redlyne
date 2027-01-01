@@ -536,7 +536,7 @@ _BY_CONVENTION = {
     "ET": "xml.etree.ElementTree", "minidom": "xml.dom.minidom", "make_parser": "xml.sax.make_parser",
     "FTP": "ftplib.FTP", "SMTP": "smtplib.SMTP", "SMTP_SSL": "smtplib.SMTP_SSL", "urlopen": "urllib.request.urlopen",
     "Popen": "subprocess.Popen", "check_output": "subprocess.check_output", "check_call": "subprocess.check_call",
-    "mktemp": "tempfile.mktemp", "SSLContext": "ssl.SSLContext",
+    "mktemp": "tempfile.mktemp", "SSLContext": "ssl.SSLContext", "g": "flask.g",
 }
 _MAY_MISS_RE = _Regex(rf"(?<![\w.])(?P<name>{'|'.join(_BY_CONVENTION)})\b(?P<is_used>[ \t]*[.(])?")
 _ALL_OF_RE = _Regex(r"\bimport[ \t]*\*")

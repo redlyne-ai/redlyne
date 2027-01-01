@@ -29,7 +29,9 @@
   `__init__` and for LDAP filters. AI assistants often end their answer with such
   a call. A private function (`_run`) is still judged by its calls.
 - **Missing imports.** `ET`, `minidom`, `Popen`, `urlopen`, `SMTP` and a few
-  others are known by the names that everybody gives them.
+  others are known by the names that everybody gives them. On 2,157 programs every
+  alert is still there without the imports, and 98.5% of them with only the
+  function: `tests/bench_fragments.py` measures it.
 - **Pieces that begin in the middle.** The end of a docstring isn't read as code,
   and a query whose first lines are missing is still a query.
 - POP3 and IMAP without TLS are reported like SMTP, but none of them on the same

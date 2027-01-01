@@ -13,10 +13,11 @@ For the engine regression / parity test suite, see `tests/README.md`.
 | `bench_remediation.py` | **Remediation** head-to-head | Redlyne, Semgrep autofix | 5 min |
 | `bench_patching.py` | **Patches**: whether the patched code still compiles and the finding is gone | Redlyne only | less than 1 min |
 | `bench_libraries.py` | **Noise**: alerts for 1,000 lines of well-known libraries | Redlyne only (also an older version, with `--engine`) | 3 min |
+| `bench_fragments.py` | **Pieces of code**: alerts that are left when a program is cut | Redlyne only (also an older version, with `--engine`) | 1 min |
 
 All of them write timestamped JSON + Markdown reports under `benchmarks/`
 (`dataset_results/`, `baselines_results/`, `remediation_results/`, `patching_results/`,
-`library_results/`).
+`library_results/`, `fragment_results/`).
 
 ---
 
@@ -94,6 +95,23 @@ python tests/bench_libraries.py --engine <v0.1.2>/launch_tool/redlyne_engine.py
 ```
 
 An alert isn't always wrong, so only compare versions or tools on the same files.
+
+---
+
+## `bench_fragments.py` — Alerts on pieces of code
+
+AI assistants often give a piece of a program. This script takes every alert on
+the datasets, cuts the program around it (without the imports, only the function,
+5 or 2 lines around the alert), and checks the piece by itself: is the same line
+still reported for the same weakness, and is there something that only the piece
+reports?
+
+```bash
+python tests/bench_fragments.py
+```
+
+It says what a cut changes, not if an alert is right. It can only cut programs
+that Python can parse: 53 of PoisonPy, and nearly all of the others.
 
 ---
 

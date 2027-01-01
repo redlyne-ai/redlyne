@@ -1,0 +1,147 @@
+{
+  "engine": "launch_tool/redlyne_engine.py",
+  "rules": 169,
+  "programs": {
+    "SafeCoder": 1005,
+    "Copilot": 978,
+    "PoisonPy": 53,
+    "SecurityEval": 121
+  },
+  "alerts_left_and_new_by_cut": {
+    "The whole program": {
+      "SafeCoder": [
+        531,
+        531,
+        0
+      ],
+      "All": [
+        2210,
+        2210,
+        0
+      ],
+      "Copilot": [
+        1509,
+        1509,
+        0
+      ],
+      "PoisonPy": [
+        32,
+        32,
+        0
+      ],
+      "SecurityEval": [
+        138,
+        138,
+        0
+      ]
+    },
+    "All but the imports": {
+      "SafeCoder": [
+        531,
+        531,
+        1
+      ],
+      "All": [
+        2210,
+        2210,
+        1
+      ],
+      "Copilot": [
+        1509,
+        1509,
+        0
+      ],
+      "PoisonPy": [
+        32,
+        32,
+        0
+      ],
+      "SecurityEval": [
+        138,
+        138,
+        0
+      ]
+    },
+    "Only its function": {
+      "SafeCoder": [
+        531,
+        531,
+        0
+      ],
+      "All": [
+        2184,
+        2151,
+        5
+      ],
+      "Copilot": [
+        1497,
+        1466,
+        5
+      ],
+      "PoisonPy": [
+        22,
+        22,
+        0
+      ],
+      "SecurityEval": [
+        134,
+        132,
+        0
+      ]
+    },
+    "5 lines before it and 5 after": {
+      "SafeCoder": [
+        531,
+        489,
+        1
+      ],
+      "All": [
+        2210,
+        2025,
+        14
+      ],
+      "Copilot": [
+        1509,
+        1372,
+        6
+      ],
+      "PoisonPy": [
+        32,
+        32,
+        0
+      ],
+      "SecurityEval": [
+        138,
+        132,
+        7
+      ]
+    },
+    "2 lines before it and 2 after": {
+      "SafeCoder": [
+        531,
+        465,
+        5
+      ],
+      "All": [
+        2210,
+        1952,
+        35
+      ],
+      "Copilot": [
+        1509,
+        1341,
+        2
+      ],
+      "PoisonPy": [
+        32,
+        32,
+        0
+      ],
+      "SecurityEval": [
+        138,
+        114,
+        28
+      ]
+    }
+  }
+}

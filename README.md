@@ -70,6 +70,19 @@ The rules were developed on this code, too, so other correct code may get more a
 
 What changed from version 0.1.2, and what it costs, is in the [changelog](CHANGELOG.md).
 
+### On pieces of code
+
+AI assistants often give a piece of a program. To see what that changes, we cut 2,157 programs of the four datasets below around each of the 2,210 alerts that they get, and checked the piece by itself:
+
+| What is left of the program | Alerts still there | Lines that only the piece reports |
+|---|---|---|
+| All but the imports | **100%** | 1 |
+| Only the function of the alert | **98.5%** | 5 |
+| 5 lines before it and 5 after | **91.6%** | 14 |
+| 2 lines before it and 2 after | **88.3%** | 35 |
+
+Most of what is lost is a value from outside when the piece no longer shows where it comes from, or where it goes. These are the programs that Python can parse when they are whole, so that we know where to cut. The table says what a cut changes, not how many alerts are right: that is in the next one.
+
 ### Detection next to other tools
 
 **Tools compared:** Redlyne and three that are in common use, [Bandit](https://github.com/PyCQA/bandit) · [Semgrep](https://github.com/semgrep/semgrep) · [Pylint](https://github.com/pylint-dev/pylint). The best value of each row is in bold, Pylint aside ².
@@ -130,6 +143,7 @@ Redlyne is made for snippets and files of a few hundred lines. When only some li
 ```bash
 python tests/bench_baselines.py    # detection, next to Bandit, Semgrep and Pylint
 python tests/bench_libraries.py    # alerts on the libraries that are installed next to Python
+python tests/bench_fragments.py    # alerts that are left when a program is cut
 python tests/bench_remediation.py  # patches, next to Semgrep
 python tests/bench_baselines.py --latency  # speed (nothing else should be running)
 ```

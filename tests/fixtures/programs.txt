@@ -8304,3 +8304,17 @@ def master_key(seed):
     return hmac.new(b"Bitcoin seed", seed, hashlib.sha512).digest()
 def web_app(bot_token):
     return hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+
+## right: a page of Flask with what the program keeps in g, without the imports
+@app.route("/user")
+@ensure_logged_in
+def user_page():
+    return """<html>
+    Hello, %s!
+    </html>""" % g.username
+
+## a variable that is called g, and has nothing to do with Flask
+@app.route("/user")
+def user_page():
+    g = request.args
+    return "<html>Hello, %s!</html>" % g["name"]  #!

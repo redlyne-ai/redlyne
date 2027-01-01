@@ -87,6 +87,8 @@ tests/                      # parity tests + fixtures + bench harness
   bench_baselines.py        #   the same datasets with Bandit, Semgrep and Pylint
   bench_remediation.py      #   how many findings the patches remove
   bench_patching.py         #   patch syntax + regression safety benchmark
+  bench_libraries.py        #   alerts on well-known libraries
+  bench_fragments.py        #   alerts that are left when a program is cut
 benchmarks/                 # baseline snapshots (committed) + run results (gitignored)
 pyproject.toml              # the package for pip: launch_tool/ is called `redlyne` in it
 scripts/preflight.sh        # local pre-vsce-package sanity check
