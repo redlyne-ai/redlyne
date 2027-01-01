@@ -44,5 +44,6 @@ dist/**
 launch_tool/__init__.py
 launch_tool/__main__.py
 launch_tool/cli.py
+launch_tool/mcp_server.py
 launch_tool/new_lines.py
 launch_tool/README.md

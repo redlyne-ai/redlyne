@@ -51,6 +51,49 @@ redlyne --staged
 
 Where the command isn't on `PATH`, use `python -m redlyne`.
 
+## For AI assistants
+
+`redlyne --mcp` is a server for the Model Context Protocol (MCP), the way in which
+coding assistants use other programs. With it an assistant can check the code that
+it has just written, and correct it. The assistant starts the
+server by itself: you only tell it once that it exists.
+
+| Assistant | What to do |
+|---|---|
+| Claude Code | `claude mcp add redlyne -- redlyne --mcp`, for the project you are in. For all of them add `--scope user` after `add` |
+| Codex | `codex mcp add redlyne -- redlyne --mcp` |
+| VS Code with Copilot | put the text below in `.mcp.json`, in the folder of the project |
+| Cursor | put it in `.cursor/mcp.json`, in the folder of the project or in yours |
+
+```json
+{
+  "mcpServers": {
+    "redlyne": {
+      "type": "stdio",
+      "command": "redlyne",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+If the assistant can't find the command, write all of its path instead of
+`redlyne`: `which redlyne` tells it (`where redlyne` on Windows).
+
+It has two tools, and both only read:
+
+- `check_files` checks the files that the assistant has written or changed. Like
+  `redlyne --changed` it reports only what is new since the last commit, or since
+  another one. Where Git can't tell, it checks all of the file and says so.
+- `check_code` checks a piece of code that isn't in a file.
+
+The server opens no connection, but what it finds goes to the assistant, with the
+lines of code that are wrong, and an assistant may send what it reads to the company
+that runs it. A line with a password or a key that Redlyne has found isn't repeated,
+only its number. Many assistants ask you before they use a tool for the first time.
+Whether they use it each time is up to them. To be sure, write in the instructions of
+your project (`CLAUDE.md`, `AGENTS.md`): "Check the Python code that you write with Redlyne."
+
 ## For other programs
 
 `--json` gives the same as JSON:

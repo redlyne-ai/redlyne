@@ -35,31 +35,27 @@ class _Source(NamedTuple):
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = _arguments(argv)
+    if args.mcp:
+        from .mcp_server import serve
+        serve()
+        return 0
     errors: list[dict] = []
+    notes: list[str] = []
     try:
         if args.only_new:
-            sources = list(_changed(args.paths, args.since, args.staged, errors))
+            sources = list(_changed(args.paths, args.since, args.staged, errors, notes))
         else:
             sources = list(_given(args.paths, errors))
     except _Problem as problem:
         errors.append({"file": None, "message": str(problem)})
         sources = []
+    for note in notes:
+        print(f"redlyne: {note}", file=sys.stderr)
 
     rules = load_rules(compiled=_Regex)[0] if sources else []
-    problems: list[dict] = []
-    checked = 0
-    for source in sources:
-        try:
-            found = _new_in(source, rules) if source.old is not None else check(source.code, rules)
-        except Exception as error:  # the other files can still be checked
-            errors.append({"file": source.name, "message": f"can't be checked: {error!r}"})
-            continue
-        checked += 1
-        said = {(finding["line"], finding["rule_id"]) for finding in found}
-        problems += [
-            _for_users(source.name, finding) for finding in found
-            if (finding["line"], finding["same_as"]) not in said
-        ]
+    found = [_problems_in(source, rules, errors) for source in sources]
+    checked = len(found) - found.count(None)
+    problems = [problem for problems in found for problem in problems or ()]
 
     if args.json:
         print(json.dumps({"files": checked, "problems": problems, "errors": errors}, indent=2))
@@ -68,7 +64,10 @@ def main(argv: Optional[list[str]] = None) -> int:
             name = f"{error['file']}: " if error["file"] else ""
             print(_printable(f"redlyne: {name}{error['message']}"), file=sys.stderr)
         if checked or not errors:
-            _show(problems, checked, args.only_new)
+            if args.only_new and not checked:
+                print("There are no new lines of Python.")
+            else:
+                print(_report(problems, _files(checked, args.only_new)))
     return 2 if errors else 1 if problems else 0
 
 
@@ -97,11 +96,17 @@ def _arguments(argv: Optional[list[str]]) -> argparse.Namespace:
         help="the same, but since this commit, or since this branch was left: --since main",
     )
     parser.add_argument("--json", action="store_true", help="print the result as JSON, for other programs")
+    parser.add_argument(
+        "--mcp", action="store_true",
+        help="let an AI assistant check the code that it writes: it starts this command by itself (Model Context Protocol)",
+    )
     parser.add_argument("--version", action="version", version=f"redlyne {_version()}")
     args = parser.parse_args(argv)
     args.only_new = args.changed or args.staged or args.since is not None
     if "-" in args.paths and (args.only_new or len(args.paths) > 1):
         parser.error("- goes alone: the code that comes from another command has no Git and no name")
+    if args.mcp and (args.paths or args.only_new or args.json):
+        parser.error("--mcp goes alone: the assistant says what to check")
     return args
 
 
@@ -140,16 +145,18 @@ def _given(paths: list[str], errors: list[dict]) -> Iterator[_Source]:
 
 
 def _changed(
-    paths: list[str], since: Optional[str], is_staged: bool, errors: list[dict],
+    paths: list[str], since: Optional[str], is_staged: bool, errors: list[dict], notes: list[str],
+    folder: Optional[Path] = None,
 ) -> Iterator[_Source]:
     """
     The Python files that have changed since the commit `since` or the last one, with
     what they were then. With `is_staged` as they will be in the next commit.
+    The repository is the one of `folder`, or of the current one.
 
     We ask Git only for what it has written down, and read the files ourselves:
     `git diff` would start the programs that the settings of a repository name.
     """
-    top = Path(os.fsdecode(_git("rev-parse", "--show-toplevel").rstrip(b"\r\n")))
+    top = _top(folder)
     wanted = {_inside(top, name): name for name in paths}
     # (an empty folder is what there was before the first commit)
     base = _commit(since, top) or _git("hash-object", "-t", "tree", "--stdin", cwd=top).decode().strip()
@@ -190,7 +197,11 @@ def _changed(
             yield _Source(name, code, was)
     if notebooks:
         which = "1 notebook has" if notebooks == 1 else f"{notebooks} notebooks have"
-        print(f"redlyne: {which} changed. Redlyne reads those only in VS Code", file=sys.stderr)
+        notes.append(f"{which} changed. Redlyne reads those only in VS Code")
+
+
+def _top(folder: Optional[Path]) -> Path:
+    return Path(os.fsdecode(_git("rev-parse", "--show-toplevel", cwd=folder).rstrip(b"\r\n")))
 
 
 class _Change(NamedTuple):
@@ -226,7 +237,7 @@ def _is_followed(path: Path, top: Path) -> bool:
 def _from_here(path: Path) -> str:
     try:
         return os.path.relpath(path)
-    except ValueError:  # on another drive of Windows
+    except (ValueError, OSError):  # on another drive of Windows, or the current folder is gone
         return str(path)
 
 
@@ -296,6 +307,20 @@ def _git(*args: str, cwd: Optional[Path] = None) -> bytes:
     return answer.stdout
 
 
+def _problems_in(source: _Source, rules: list, errors: list[dict]) -> Optional[list[dict]]:
+    """What is wrong in it, once for each defect. None if it can't be checked."""
+    try:
+        found = _new_in(source, rules) if source.old is not None else check(source.code, rules)
+    except Exception as error:  # the other files can still be checked
+        errors.append({"file": source.name, "message": f"can't be checked: {error!r}"})
+        return None
+    said = {(finding["line"], finding["rule_id"]) for finding in found}
+    return [
+        _for_users(source.name, finding) for finding in found
+        if (finding["line"], finding["same_as"]) not in said
+    ]
+
+
 def _new_in(source: _Source, rules: list) -> list[dict]:
     """
     What is wrong on the lines that are new, and on the others if it wasn't there
@@ -328,31 +353,32 @@ def _for_users(name: Optional[str], finding: dict) -> dict:
     }
 
 
-def _show(problems: list[dict], checked: int, is_only_new: bool) -> None:
-    last, lines = None, 0
+def _files(number: int, is_only_new: bool) -> str:
+    files = "1 file" if number == 1 else f"{number} files"
+    return f"the new lines of {files}" if is_only_new else files
+
+
+def _report(problems: list[dict], where: str, most: Optional[int] = None) -> str:
+    """What is wrong, in words: only the first lines, if there are more than `most`."""
+    if not problems:
+        return f"Nothing found in {where}."
+    places: dict[tuple, list[dict]] = {}
     for problem in problems:
-        place = (problem["file"], problem["line"])
-        if place != last:
-            lines += 1
-            code = problem["code"].strip()
-            if len(code) > _LONGEST_LINE:
-                code = code[:_LONGEST_LINE] + " .."
-            where = f"{place[0]}:{place[1]}" if place[0] else f"line {place[1]}"
-            print(_printable(f"{where}: {code}"))
-        last = place
-        print(_printable(f"  {', '.join(problem['cwe'])}: {problem['description']}"))
-        if problem["advice"]:
-            print(_printable(f"    {problem['advice']}"))
-    if problems:
-        print()
-    files = "1 file" if checked == 1 else f"{checked} files"
-    where = f"the new lines of {files}" if is_only_new else files
-    if is_only_new and not checked:
-        print("There are no new lines of Python.")
-    elif problems:
-        print(f"There is something wrong on {lines} line{'s' * (lines > 1)}, in {where}.")
-    else:
-        print(f"Nothing found in {where}.")
+        places.setdefault((problem["file"], problem["line"]), []).append(problem)
+    said = []
+    for (name, line), its in [*places.items()][:most]:
+        code = its[0]["code"].strip()
+        if len(code) > _LONGEST_LINE:
+            code = code[:_LONGEST_LINE] + " .."
+        said.append(f"{name}:{line}: {code}" if name else f"line {line}: {code}")
+        for problem in its:
+            said.append(f"  {', '.join(problem['cwe'])}: {problem['description']}")
+            if problem["advice"]:
+                said.append(f"    {problem['advice']}")
+    if len(places) > (most or len(places)):
+        said.append(f".. and {len(places) - most} more lines")
+    lines = "1 line" if len(places) == 1 else f"{len(places)} lines"
+    return "\n".join([*map(_printable, said), "", f"There is something wrong on {lines}, in {where}."])
 
 
 def _printable(text: str) -> str:

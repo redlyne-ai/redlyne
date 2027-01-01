@@ -42,6 +42,7 @@ Redlyne sits in your editor: select a snippet, run **Redlyne: Run Analysis**, an
 - **Static vulnerability detection** on Python code selected in the editor
 - **Automated remediation suggestions**, applied as in-place edits to the source file with your explicit confirmation
 - **A command for the terminal** — checks a pasted piece, a file or only what is new in Git, for people, scripts and coding agents. [How to use it](#in-the-terminal)
+- **For AI assistants** — Claude Code, Codex, Copilot, Cursor and others can check the code that they have just written, through the Model Context Protocol. [How to connect them](#with-an-ai-assistant)
 - **Right-click integration** in the editor context menu for any Python selection
 - **Local execution** — your code never leaves your machine
 
@@ -228,6 +229,16 @@ To turn it off, open the settings (`Ctrl+,`), search for `redlyne` and clear **C
 
 It has the same rules as the extension, says which lines are wrong and what to do, and changes nothing. It ends with 0 if it has found nothing, 1 if it has found something and 2 if it couldn't check something, so `redlyne --staged` in a `pre-commit` hook stops a commit that adds a problem. `--json` gives the result to other programs: [its page](launch_tool/README.md) says what is in it.
 
+### With an AI assistant
+
+`redlyne --mcp` lets a coding assistant check the Python code that it has just written, and correct it. It is a server for the Model Context Protocol (MCP), which the assistant starts by itself. After `pip install redlyne`, tell the assistant once. For Claude Code:
+
+```bash
+claude mcp add redlyne -- redlyne --mcp
+```
+
+[The page of the command](launch_tool/README.md#for-ai-assistants) has Codex, Copilot and Cursor, too, and says what the assistant gets to read.
+
 ## Requirements
 
 Redlyne runs natively on **Windows, macOS, and Linux** — no WSL, no bash, no jq.
@@ -236,7 +247,7 @@ Before using the extension, make sure you have:
 
 - **Python 3.10+** on `PATH` (`python3` on macOS/Linux, `python` or `py` on Windows)
 - VS Code 1.89 or newer, for the extension
-- Git, for `redlyne --changed`, `--staged` and `--since`
+- Git, for `redlyne --changed`, `--staged` and `--since`, and to tell an AI assistant only what is new
 
 ## Status
 

@@ -1,5 +1,16 @@
 # Change Log
 
+## Unreleased
+
+### Added
+- **AI assistants can check the code that they write.** `redlyne --mcp` is a server
+  for the Model Context Protocol (MCP), which Claude Code, Codex, Copilot, Cursor
+  and others know. It gives them two tools: `check_files` for what is new in the
+  files that they have changed, and `check_code` for a piece that isn't in a file.
+  It only reads, opens no connection, needs nothing but Python, and doesn't repeat
+  the passwords and keys that it finds. It speaks the version 2026-07-28 of the
+  protocol and the four before it.
+
 ## [0.3.0] - 2027-01-13
 
 ### Added

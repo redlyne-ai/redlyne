@@ -79,6 +79,7 @@ src/                        # JavaScript: command handlers, remediation flow
 launch_tool/                # Python rule engine
   redlyne.py                #   starts the engine on one file, for the extension
   cli.py                    #   the command `redlyne` for the terminal
+  mcp_server.py             #   `redlyne --mcp`, for AI assistants (Model Context Protocol)
   new_lines.py              #   tells which lines of a text are new, as src/newLines.js does
   redlyne_engine.py         #   detection + remediation engine, single file
   rules/                    #   Devaic v2.0 schema rules + Redlyne extensions (169 rules)

@@ -58,10 +58,11 @@ jobs:
       - name: Check the command for the terminal, as pip installs it
         if: ${{ !cancelled() }}
         run: |
-          pytest tests/test_command_line.py -v --tb=short
+          pytest tests/test_command_line.py tests/test_mcp_server.py -v --tb=short
           pip install .
           cd tests
           redlyne --version
+          echo '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}' | redlyne --mcp | grep check_files
           python -m redlyne fixtures/detection/011_sha1_password.py || [ $? -eq 1 ]
         shell: bash
         timeout-minutes: 15
