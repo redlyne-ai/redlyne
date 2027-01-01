@@ -31,6 +31,9 @@
   function around the line. So does the notification, if there is no automatic fix.
   Redlyne sends nothing: the request is only in your clipboard, and the lines on
   which it has marked a secret are left out.
+- **An alert without advice says what must be true once it is corrected.** You read
+  it when you point at the line. Assistants with an entry of their own in the light
+  bulb, such as "Fix with Claude Code", get it with the alert.
 - **Seven new rules** (169 in all). They find the key that encrypts or signs
   written in the code (`jwt.encode(data, "...")`, `AES.new(KEY, ...)`, also as the
   default of `os.environ.get()`), a dictionary of passwords that a login looks

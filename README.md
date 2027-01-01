@@ -199,7 +199,7 @@ pip install redlyne
 1. Open a Python file (`.py`) in VS Code
 2. Select the block of code you want to analyze
 3. Right-click the selection → **Redlyne: Run Analysis**
-4. Look at the lines that are underlined now. Point at one, or open the **Problems** panel (`Ctrl+Shift+M`), to read what is wrong or how to fix it. The number next to it, such as `CWE-78`, is a link to the page about that kind of weakness. The notifications sum up what was found
+4. Look at the lines that are underlined now. Point at one, or open the **Problems** panel (`Ctrl+Shift+M`), to read what is wrong, and how to fix it or what must be true once it is fixed. The number next to it, such as `CWE-78`, is a link to the page about that kind of weakness. The notifications sum up what was found
 5. Choose **Yes** to apply the suggested patch. After ten seconds the question moves to the list behind the bell, at the bottom right of the window. There is no preview: look at the change, and undo it if it isn't what you want. The lines that the patch doesn't fix stay underlined
 
 **If there is no patch, or you don't want it**, your AI assistant can rewrite the code. Click the light bulb of an underlined line (`Ctrl+.`, on a Mac `Cmd+.`) and choose **Copy a request for your AI assistant**, or the same button in the notification, then paste it into the assistant that you use. The request says what is wrong and what must be true afterwards, and has the function around the line in it. Redlyne sends nothing: the code leaves your computer only if you paste it into something that does. Lines on which Redlyne has marked a password or a key are left out, but read the request before you paste it.

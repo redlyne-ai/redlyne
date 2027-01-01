@@ -1,8 +1,7 @@
 const path = require('path');
 const vscode = require('vscode');
 
-const { nameOf } = require('./Diagnostics');
-const goals = require('../launch_tool/goals.json');
+const { goals, nameOf } = require('./Diagnostics');
 
 
 // A secret that is written in the code is not for an assistant.

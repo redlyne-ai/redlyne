@@ -460,12 +460,15 @@ test('a finding is marked on its line, with what is wrong and a link to the CWE'
     assert.deepStrictEqual([...problems.values()].flat(), []);
 });
 
-test('what is wrong is said once if there is no advice, and there can be more than one CWE', async () => {
+test('without advice an alert says what must be true afterwards, for each of its CWE', async () => {
     const document = new Document('response.set_cookie("id", key)\n');
     await runOn(document, null, null, no);
     assert.deepStrictEqual(marks(document), [[0, 'response.set_cookie("id", key)', 'CWE-614, CWE-1004']]);
     const [{ message, code }] = problems.get(file);
-    assert.ok(!message.includes('\n'), message);
+    const [problem, wanted, ...others] = message.split('\n');
+    assert.match(problem, /^[^:]+: \S/);
+    assert.match(wanted, /^What must be true once it is corrected: .*HTTPS; .*cookie$/);
+    assert.deepStrictEqual(others, []);
     assert.strictEqual(code.target.toString(), 'https://cwe.mitre.org/data/definitions/614.html');
 });
 
@@ -475,6 +478,7 @@ test('a defect that more than one rule reports is marked once, with the best adv
     await runOn(document, null, null, no);
     assert.deepStrictEqual(marks(document).map(([line, , cwe]) => [line, cwe]), [[3, 'CWE-78'], [4, 'CWE-328'], [4, 'CWE-328']]);
     assert.match(problems.get(file)[0].message, /^Injection: Command injection .*\n.*subprocess\.run/);
+    assert.ok(!problems.get(file)[0].message.includes('What must be true'), 'advice is enough');
 });
 
 test('a selection in the middle of a file', async () => {

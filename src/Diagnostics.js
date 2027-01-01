@@ -1,5 +1,8 @@
 const vscode = require('vscode');
 
+// What must be true of a line once it is corrected, for each CWE.
+const goals = require('../launch_tool/goals.json');
+
 
 /**
  * What was found in each document, where it is: underlined in the editor and
@@ -107,14 +110,17 @@ function lineAfter(line, changes) {
 function toDiagnostic({ line, code, cwe, owasp, description, comment }) {
     const start = new vscode.Position(line - 1, code.length - code.trimStart().length);
     const end = new vscode.Position(line - 1, code.trimEnd().length);
-    const problem = `${owasp.join(', ')}: ${description}`;
+    const names = cwe.map(nameOf);
+    // (also for the assistants that have an entry of their own in the light bulb: they get this text)
+    const wanted = [...new Set(names.map(name => goals[name]).filter(Boolean))].join('; ');
+    const advice = comment !== description ? comment
+        : wanted && `What must be true once it is corrected: ${wanted}`;
     const diagnostic = new vscode.Diagnostic(
         new vscode.Range(start, end),
-        comment === description ? problem : `${problem}\n${comment}`,
+        [`${owasp.join(', ')}: ${description}`, advice].filter(Boolean).join('\n'),
         vscode.DiagnosticSeverity.Warning
     );
     diagnostic.source = 'Redlyne';
-    const names = cwe.map(nameOf);
     if (names.length) {
         // (there can be only one link)
         diagnostic.code = {
@@ -133,5 +139,6 @@ function nameOf(cwe) {
 
 
 module.exports = Diagnostics;
+module.exports.goals = goals;
 module.exports.lineAfter = lineAfter;
 module.exports.nameOf = nameOf;
