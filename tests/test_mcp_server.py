@@ -207,6 +207,31 @@ def test_a_secret_is_not_repeated():
     assert "line 3: b = eval(y)" in text
 
 
+def test_without_advice_the_assistant_is_asked_to_rewrite_the_code():
+    sends = "from flask import request, send_file\ndef get():\n    return send_file('reports/' + request.args['name'])\n"
+    text, is_error = ask("check_code", code=sends + "def tell(log, password):\n    log.info('%s', password)\n")
+    found, asked = text.split("Redlyne can't tell how to correct these.")
+    assert "There is something wrong on 2 lines" in found and not is_error
+    assert "  CWE-22: whatever the name is" in asked and "  CWE-532: passwords, tokens and cookies" in asked
+    assert "If the weakness is there, rewrite the code" in asked and "If it isn't there" in asked
+
+
+def test_what_has_advice_is_not_asked_twice():
+    text, _ = ask("check_code", code="import yaml\na = yaml.load(x)\n")
+    assert "safe_load" in text and "must be true" not in text
+    text, _ = ask("check_code", code="import yaml\na = yaml.load(x)\ndef tell(log, password):\n    log.info('%s', password)\n")
+    assert text.count("  CWE-") == 3 and "CWE-502: " not in text.split("must be true")[1]
+
+
+def test_every_weakness_without_advice_says_what_must_be_true():
+    wanted = set()
+    for file in (REPO_ROOT / "launch_tool" / "rules").glob("*.json"):
+        for rule in json.loads(file.read_text(encoding="utf-8")):
+            if rule.get("id") and not any(each.get("comment") for each in rule.get("remediation", [])):
+                wanted.update(f"CWE-{int(cwe.partition('-')[2])}" for cwe in rule["cwe"])
+    assert set(mcp_server._GOALS) == wanted
+
+
 def test_an_answer_is_never_too_long():
     text, _ = ask("check_code", code="a = eval(y)\n" * 120)
     assert text.count("a = eval(y)") == mcp_server._MOST_LINES

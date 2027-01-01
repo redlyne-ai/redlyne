@@ -10,6 +10,11 @@
   It only reads, opens no connection, needs nothing but Python, and doesn't repeat
   the passwords and keys that it finds. It speaks the version 2026-07-28 of the
   protocol and the four before it.
+- **Where Redlyne has no advice, it asks the assistant to rewrite the code.** It
+  says what must be true afterwards (for a file sent by name: whatever the name
+  is, the file stays in its folder), and asks to check again, to keep what the
+  program does, and to tell the user what has changed. The assistant leaves the
+  code as it is, and says why, if the report doesn't apply.
 
 ## [0.3.0] - 2027-01-13
 

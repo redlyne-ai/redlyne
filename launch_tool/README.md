@@ -87,6 +87,11 @@ It has two tools, and both only read:
   another one. Where Git can't tell, it checks all of the file and says so.
 - `check_code` checks a piece of code that isn't in a file.
 
+Each report says how to correct the code. Where Redlyne only knows what is wrong, it
+says what must be true afterwards and asks the assistant to rewrite the code. So an
+assistant may also correct code that you have just written, when you ask it for
+something else in the same file. It is asked to tell you what it has changed.
+
 The server opens no connection, but what it finds goes to the assistant, with the
 lines of code that are wrong, and an assistant may send what it reads to the company
 that runs it. A line with a password or a key that Redlyne has found isn't repeated,
