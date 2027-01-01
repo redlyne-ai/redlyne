@@ -17,8 +17,10 @@
 
 ### Changed
 - A line has one mark for each defect, also if more than one rule reports it.
-- An analysis removes the marks of the last one only in its own file. It did so
-  in every file.
+- An analysis only replaces the marks of the lines that you select. It removed
+  all the others, in every file.
+- When VS Code closes during an analysis, Redlyne stops it and deletes its copy of
+  the code.
 
 ## [0.2.0] - 2026-12-31
 

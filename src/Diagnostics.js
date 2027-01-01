@@ -2,17 +2,17 @@ const vscode = require('vscode');
 
 
 /**
- * What the last analysis of each document found, where it is: underlined in the
- * editor and listed in the Problems panel, with a link to the page of the CWE.
+ * What was found in each document, where it is: underlined in the editor and
+ * listed in the Problems panel, with a link to the page of the CWE.
  *
- * A finding goes away when the next analysis of its document starts, when that
- * is closed and when its line changes, because only the engine can tell if it
+ * A finding goes away when its line is analysed again, when the document is
+ * closed and when its line changes, because only the engine can tell if it
  * still holds. It moves with its line when others are added or removed above.
  */
 class Diagnostics {
     constructor() {
         this.collection = vscode.languages.createDiagnosticCollection('redlyne');
-        this.last = new Map();  // for each document, its last analysis
+        this.last = new Map();  // for each document, what is marked
         this.listeners = [
             vscode.workspace.onDidChangeTextDocument(event => this.follow(event)),
             vscode.workspace.onDidCloseTextDocument(document => {
@@ -23,27 +23,29 @@ class Diagnostics {
     }
 
     /**
-     * Forget the last analysis of `document`, because another one starts. Returns
-     * the function that shows the findings of the engine (see to_engine_result() in
-     * launch_tool/redlyne_engine.py), until yet another one starts.
+     * Show the findings of the engine (see to_engine_result() in
+     * launch_tool/redlyne_engine.py) for the lines from `first` to `last`, in place
+     * of those that are marked there.
      */
-    start(document) {
-        const analysis = { findings: [] };
-        this.last.set(document, analysis);
-        this.collection.delete(document.uri);
-        return findings => { if (this.last.get(document) === analysis) this.show(document, findings); };
+    replace(document, first, last, findings) {
+        const { findings: marked } = this.last.get(document) || { findings: [] };
+        const others = marked.filter(({ line }) => line < first || line > last);
+        this.last.set(document, {});
+        this.show(document, [...others, ...findings].sort((a, b) => a.line - b.line));
     }
 
     /**
-     * Returns the function that shows other findings than those of the last
-     * analysis of `document`, until another one starts. It is given a function
-     * that gets the findings shown now, and returns those to show.
+     * Returns the function that shows other findings in all of `document`. It is
+     * given a function that gets those shown now, and returns those to show. It does
+     * nothing and returns false if replace() has been called in the meantime.
      */
     update(document) {
         if (!this.last.has(document)) this.last.set(document, { findings: [] });
-        const analysis = this.last.get(document);
+        const now = this.last.get(document);
         return choose => {
-            if (this.last.get(document) === analysis) this.show(document, choose(analysis.findings));
+            if (this.last.get(document) !== now) return false;
+            this.show(document, choose(now.findings));
+            return true;
         };
     }
 
@@ -53,13 +55,13 @@ class Diagnostics {
 
     /** Show the findings, except those whose line isn't what the engine has seen. */
     show(document, findings) {
-        const analysis = this.last.get(document);
-        analysis.findings = findings.filter(({ line, code }) =>
+        const now = this.last.get(document);
+        now.findings = findings.filter(({ line, code }) =>
             line > 0 && line <= document.lineCount && document.lineAt(line - 1).text === code);
         // (one mark for a defect that more than one rule reports)
         const isSaid = ({ line, same_as }) => same_as
-            && analysis.findings.some(other => other.line === line && other.rule_id === same_as);
-        this.collection.set(document.uri, analysis.findings.filter(finding => !isSaid(finding)).map(toDiagnostic));
+            && now.findings.some(other => other.line === line && other.rule_id === same_as);
+        this.collection.set(document.uri, now.findings.filter(finding => !isSaid(finding)).map(toDiagnostic));
     }
 
     /** Keep up with what is typed. */

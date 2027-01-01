@@ -6,6 +6,8 @@ const fs = require('fs');
 
 
 let knownPython;  // (to look for it takes as long as a short analysis)
+const engines = new Set();  // those that are running
+const copies = new Set();  // the folders with the code that they read
 
 
 /**
@@ -70,6 +72,7 @@ function runEngine(srcFile, lines, folder, cell, isSilent) {
         if (cell) args.push('--cell', cell.join(':'));
         if (folder) args.push('--folder', folder);
         const child = spawn(python, args);
+        engines.add(child);
         let stdout = '';
         let stderr = '';
         let isLate = false;
@@ -84,12 +87,14 @@ function runEngine(srcFile, lines, folder, cell, isSilent) {
         child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
         child.on('error', (err) => {
             clearTimeout(timer);
+            engines.delete(child);
             if (isLate) return;
             showError(`Failed to start engine: ${err.message}`);
             reject(err);
         });
         child.on('close', (code) => {
             clearTimeout(timer);
+            engines.delete(child);
             if (isLate) return;
             if (code !== 0) {
                 showError(`Engine exited with code ${code}: ${stderr}`);
@@ -128,15 +133,29 @@ async function runEngineOnText(text, document, lines, cell, isSilent) {
     // A document that was never saved has a name, but no folder.
     const folder = path.isAbsolute(filePath) ? path.dirname(filePath) : undefined;
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'redlyne-'));
+    copies.add(workDir);
     try {
         // Always UTF-8, which is what the engine reads, on any system.
         const copy = path.join(workDir, 'codeFrom_' + path.basename(filePath));
         fs.writeFileSync(copy, text, { encoding: 'utf8' });
         return await runEngine(copy, lines, folder, cell, isSilent);
     } finally {
-        // (if it fails, the system empties its temp folder sooner or later)
-        try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
+        remove(workDir);
     }
+}
+
+
+function remove(workDir) {
+    copies.delete(workDir);
+    // (if it fails, the system empties its temp folder sooner or later)
+    try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
+}
+
+
+/** Leave nothing behind when VS Code closes: no engine at work and no copy of the code. */
+function stopAll() {
+    engines.forEach(child => child.kill('SIGKILL'));
+    copies.forEach(remove);
 }
 
 
@@ -147,3 +166,4 @@ runEngine.silentTimeLimit = 10;
 
 module.exports = runEngine;
 module.exports.onText = runEngineOnText;
+module.exports.stopAll = stopAll;

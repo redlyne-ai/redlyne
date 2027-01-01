@@ -1,3 +1,4 @@
+const fs = require('fs');
 const vscode = require('vscode');
 
 const { lineAfter } = require('./Diagnostics');
@@ -26,7 +27,7 @@ class CheckNewLines {
         this.old = new Map();      // for each document, a text and what the engine finds in it
         this.timers = new Map();   // the documents that have been written by others just now
         this.waiting = new Set();  // the documents to check, one after the other
-        this.seen = new WeakSet();  // the documents that have been checked since they were opened
+        this.seen = new WeakSet();  // the documents that have been checked because the user opened them
         this.tooLong = new WeakSet();
         vscode.workspace.textDocuments.forEach(document => this.remember(document));
         this.listeners = [
@@ -42,7 +43,14 @@ class CheckNewLines {
     /** Look again each time that Git has read a repository: VS Code shows the files before that. */
     async followGit() {
         const extension = vscode.extensions.getExtension('vscode.git');
-        if (!extension) return;
+        if (!extension) {  // it is off until the user trusts the folder
+            const wait = vscode.extensions.onDidChange(() => {
+                wait.dispose();
+                this.followGit().catch(err => console.log('Redlyne: no Git,', err.message));
+            });
+            this.listeners.push(wait);
+            return;
+        }
         const git = (await extension.activate()).getAPI(1);
         const follow = repository => this.listeners.push(repository.state.onDidChange(() => this.look()));
         this.listeners.push(git.onDidOpenRepository(follow));
@@ -53,7 +61,8 @@ class CheckNewLines {
     /** Check the documents that the user sees for the first time, if Git says that they have changed. */
     look() {
         for (const { document } of vscode.window.visibleTextEditors) {
-            if (!this.seen.has(document) && isPythonFile(document) && changeOf(document)) this.check(document);
+            if (this.seen.has(document) || !isPythonFile(document) || !changeOf(document)) continue;
+            if (this.check(document)) this.seen.add(document);
         }
     }
 
@@ -83,15 +92,15 @@ class CheckNewLines {
         }, CheckNewLines.delay));
     }
 
-    /** Check `document` as soon as the others that wait have been checked. */
+    /** Check `document` as soon as the others that wait have been checked. Returns false if it isn't to be checked. */
     check(document) {
         const isWanted = isPythonFile(document) && !this.tooLong.has(document)
             && vscode.workspace.getConfiguration('redlyne', document.uri).get('checkNewLines');
-        if (!isWanted) return;
+        if (!isWanted) return false;
         this.remember(document);
-        this.seen.add(document);
         this.waiting.add(document);
         if (!this.work) this.work = this.checkAll();
+        return true;
     }
 
     async checkAll() {
@@ -131,10 +140,12 @@ class CheckNewLines {
         const now = findings.map(finding => ({
             ...finding, isNew: isNew(finding), line: changes.reduce(lineAfter, finding.line)
         }));
-        show(shown => {
+        const isShown = show(shown => {
             const marked = new Set(shown.map(finding => key(finding.line, finding)));
             return now.filter(finding => finding.isNew || marked.has(key(finding.line, finding)));
         });
+        // (the command has marked something in the meantime, or has applied a patch)
+        if (!isShown && !document.isClosed) this.waiting.add(document);
     }
 
     /** What the engine finds in the text that `document` had before. */
@@ -162,6 +173,7 @@ class CheckNewLines {
     dispose() {
         this.timers.forEach(clearTimeout);
         this.waiting.clear();
+        this.hasExplained = true;  // (nobody is there to read it)
         this.listeners.forEach(listener => listener.dispose());
     }
 }
@@ -189,13 +201,19 @@ function repositoryOf(uri) {
 }
 
 
+/** If two paths are the same for VS Code's Git: only on Linux is `App.py` another file than `app.py`. */
+function isSamePath(one, other) {
+    return one === other || (process.platform !== 'linux' && one.toLowerCase() === other.toLowerCase());
+}
+
+
 /** What Git lists for `document`, if it has changed since the last commit. Not if Git ignores the file. */
 function changeOf({ uri }) {
     try {
         const { state } = repositoryOf(uri);
         return [state.indexChanges, state.workingTreeChanges, state.untrackedChanges, state.mergeChanges]
             .flatMap(changes => changes || [])
-            .find(change => change.uri.fsPath === uri.fsPath);
+            .find(change => isSamePath(change.uri.fsPath, uri.fsPath));
     } catch (_) {  // Git is off, or doesn't know the file
         return undefined;
     }
@@ -213,11 +231,16 @@ async function textBefore(document) {
         if (!repository.state.HEAD.commit) return '';  // there is no commit yet
         const { renameUri, originalUri } = changeOf(document) || {};
         const { fsPath } = renameUri ? originalUri : document.uri;
+        // (of a link Git only knows where it goes, not what is there)
+        const file = fs.lstatSync(document.uri.fsPath, { throwIfNoEntry: false });
+        if (file && file.isSymbolicLink()) return undefined;
         // (only the second of these says if the file isn't there, or if Git has failed)
         return await repository.show('HEAD', fsPath)
             .catch(() => repository.getObjectDetails('HEAD', fsPath).then(() => undefined));
     } catch (err) {
-        return err.gitErrorCode === 'UnknownPath' ? '' : undefined;
+        // A file that the last commit doesn't have is new only if Git lists it. If not,
+        // Git ignores it, or it is in a linked folder or in a repository of its own.
+        return err.gitErrorCode === 'UnknownPath' && changeOf(document) ? '' : undefined;
     }
 }
 

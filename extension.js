@@ -4,6 +4,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const CheckNewLines = require('./src/CheckNewLines');
 const Diagnostics = require('./src/Diagnostics');
+const { stopAll } = require('./src/execPatchitpy');
 const runPatchitpyFromText = require('./src/RunPatchitpyFromText');
 
 
@@ -56,7 +57,9 @@ function activate(context) {
 }
 
 
-function deactivate() {}
+function deactivate() {
+    stopAll();
+}
 
 
 module.exports = { activate, deactivate };

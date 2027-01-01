@@ -187,7 +187,7 @@ pip install redlyne
 4. Look at the lines that are underlined now. Point at one, or open the **Problems** panel (`Ctrl+Shift+M`), to read what is wrong or how to fix it. The number next to it, such as `CWE-78`, is a link to the page about that kind of weakness. The notifications sum up what was found
 5. Choose **Yes** to apply the suggested patch. After ten seconds the question moves to the list behind the bell, at the bottom right of the window. There is no preview: look at the change, and undo it if it isn't what you want. The lines that the patch doesn't fix stay underlined
 
-The underlined lines are those of the last analysis of each file, also in the cells of a notebook. The mark goes away when you change the line, and all those of a file go away when you close it or start another analysis there. An analysis that takes more than 60 seconds is stopped: try again with fewer lines, or with a shorter file.
+The lines stay underlined, also in the cells of a notebook, until you change them, close the file, or analyze them again and nothing is wrong any more. An analysis that takes more than 60 seconds is stopped: try again with fewer lines, or with a shorter file.
 
 The same command is also available from the Command Palette (`Ctrl+Shift+P` → "Redlyne: Run Analysis").
 
@@ -196,7 +196,7 @@ The same command is also available from the Command Palette (`Ctrl+Shift+P` → 
 Redlyne also checks a Python file by itself when you open it and every time you save it, and when another program, such as a coding agent, changes a file that is open in VS Code. Nothing pops up: the lines with a problem are underlined and listed in the **Problems** panel, as above. To get a patch, select them and run the command.
 
 - **Only new lines are marked**: those that have changed since the last commit. Outside of a Git repository, or if Git can't tell, those that have changed since you opened the file. An old line is marked only if the change makes it unsafe, for instance when the command that it runs takes a value from a new line.
-- **When you open a file** it is checked only if Git lists it among the changes, so not if Git ignores it.
+- **When you open a file** it is checked only if Git lists it among the changes, so not if Git ignores it. All of a file that you have moved counts as new until you `git add` it.
 - **It takes** about 0.2 s for a short file and 1 s for one of 1,000 lines, while you go on working. A file that takes more than 10 seconds isn't checked again until you reopen it.
 - **The cells of a notebook** aren't checked by themselves: select them and run the command.
 

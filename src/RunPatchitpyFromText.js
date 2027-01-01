@@ -37,7 +37,7 @@ function programOf(document) {
  *   1. Work out the selected lines in the active editor.
  *   2. Invoke the Python engine on the document (or the notebook it is a cell
  *      of), which returns a parsed EngineResult JSON object.
- *   3. Hand the dict to remediate() which shows the findings in the editor
+ *   3. Hand the dict to remediate() which marks the findings in the editor
  *      and drives the user prompts.
  *
  * `diagnostics` has the findings that the editor shows (src/Diagnostics.js).
@@ -66,7 +66,7 @@ function runPatchitpyFromText(diagnostics) {
         if (last > first && selection.end.character === 0) last -= 1;
         const range = new vscode.Range(new vscode.Position(first, 0), document.lineAt(last).range.end);
         const version = document.version;
-        const show = diagnostics.start(document);
+        diagnostics.replace(document, first + 1, last + 1, []);
 
         // We send the whole document to the engine VERBATIM: only the
         // selected lines are analysed, but whether a patch is safe can
@@ -83,7 +83,7 @@ function runPatchitpyFromText(diagnostics) {
         const top = cell ? cell[0] : 1;
         runEngine.onText(text, document, [top + first, top + last], cell)
             .then((result) => {
-                remediate(result, document, range, version, show);
+                remediate(result, document, range, version, diagnostics);
                 resolve();
             })
             .catch((err) => {

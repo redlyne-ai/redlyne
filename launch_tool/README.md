@@ -37,8 +37,8 @@ There is something wrong on 1 line, in the new lines of 1 file.
 With `--changed`, `--staged` and `--since` an old line is only reported if the
 change makes it unsafe, for instance when the command that it runs takes a value
 from a new line. They read the files that end in `.py` or `.pyw`, also those that
-you haven't added to Git yet (not `--staged`). A file that you have renamed is as
-new as a whole until you `git add` it. Notebooks are only for the extension.
+you haven't added to Git yet (not `--staged`). All of a file that you have moved
+counts as new until you `git add` it. Notebooks are only for the extension.
 
 `redlyne` ends with 0 if it has found nothing, 1 if it has found something and 2
 if it couldn't check something, so it can stop a commit that adds a problem.

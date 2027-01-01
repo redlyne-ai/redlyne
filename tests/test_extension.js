@@ -21,7 +21,7 @@ let startEngine = childProcess.spawn;
 const commands = {};
 const problems = new Map();  // what the Problems panel lists for each document
 const running = [];  // what the status bar says that is running
-const listeners = { change: [], close: [], git: [], open: [], repository: [], save: [], visible: [] };
+const listeners = { change: [], close: [], extensions: [], git: [], open: [], repository: [], save: [], visible: [] };
 const settings = { checkNewLines: false };  // (the tests of the command want nothing else to run)
 let git;  // the extension for Git that comes with VS Code
 let documents = [];  // those that are open, for VS Code
@@ -142,7 +142,7 @@ const vscode = {
             dispose: () => problems.clear()
         })
     },
-    extensions: { getExtension: id => id === 'vscode.git' ? git : undefined },
+    extensions: { getExtension: id => id === 'vscode.git' ? git : undefined, onDidChange: listen('extensions') },
     window: {
         get activeTextEditor() { return editor; },
         get visibleTextEditors() { return visible; },
@@ -166,7 +166,7 @@ const vscode = {
 const load = Module._load;
 const standIns = { vscode, child_process: { ...childProcess, spawn: (...args) => startEngine(...args) } };
 Module._load = (name, ...rest) => standIns[name] || load(name, ...rest);
-const { activate } = require('../extension');
+const { activate, deactivate } = require('../extension');
 const runEngine = require('../src/execPatchitpy');
 const CheckNewLines = require('../src/CheckNewLines');
 const linesBefore = require('../src/newLines');
@@ -566,7 +566,7 @@ test('after the fix only what it leaves is marked, where it is now', async () =>
     assert.deepStrictEqual(marks(refused), before);
 });
 
-test('a new analysis removes what the last one has marked in that file', async () => {
+test('a new analysis replaces what is marked in the lines that it reads', async () => {
     const code = 'import yaml\na = yaml.load(x)\nb = yaml.load(y)\n';
     const [document, other] = [new Document(code), new Document('x = 1\n', 'other')];
     await runOn(document, null, null, no);
@@ -574,15 +574,24 @@ test('a new analysis removes what the last one has marked in that file', async (
     const nothing = 'error: 🔴 [Redlyne]: No code selected';
     await runOn(document, [0, 3], [0, 3], no, [nothing]);
     assert.strictEqual(marks(document).length, 2, 'that was no analysis');
-    await runOn(document, [2, 0], [2, 3], no);
-    assert.deepStrictEqual(marks(document).map(([line]) => line), [2]);
-    await runOn(other, null, null, no);
-    assert.deepStrictEqual(marks(document).map(([line]) => line), [2]);
-    await runOn(document, [0, 0], [0, 3], no);
-    assert.deepStrictEqual([...problems.values()].flat(), []);
+    for (const [where, start, end] of [[document, [2, 0], [2, 3]], [document, [0, 0], [0, 3]], [other, null, null]]) {
+        await runOn(where, start, end, no);
+        assert.deepStrictEqual(marks(document).map(([line]) => line), [1, 2]);
+    }
+    // After a patch the others are where they were, and what it has mended is not marked.
+    const long = new Document('"""Links."""\n\na = yaml.load(x)\nh = hashlib.md5(y)\nb = 1\nd = yaml.load(z)\n');
+    await runOn(long, null, null, no);
+    const before = marks(long);
+    assert.deepStrictEqual(before.map(([line]) => line), [2, 3, 5]);
+    await runOn(long, [2, 0], [2, 3]);
+    assert.ok(long.text.includes('safe_load(x)'));
+    const moved = long.lines.indexOf('h = hashlib.md5(y)') - 3;
+    assert.deepStrictEqual(marks(long), before.slice(1).map(([line, ...rest]) => [line + moved, ...rest]));
+    await runOn(long, [3 + moved, 0], [3 + moved, 3]);
+    assert.deepStrictEqual(marks(long).map(([, text]) => text), ['d = yaml.load(z)']);
 });
 
-test('of two analyses of a file at the same time only the last one counts', async () => {
+test('two analyses of a file at the same time', async () => {
     const document = new Document('a = yaml.load(x)\nb = eval(y)\n');
     const { spawn } = childProcess;
     messages = [];
@@ -594,7 +603,7 @@ test('of two analyses of a file at the same time only the last one counts', asyn
     await Promise.all([slow, runCommand(document, [1, 0], [1, 3]).then(() => ends.push('second'))]);
     assert.deepStrictEqual(ends, ['second', 'first']);
     assert.strictEqual(messages.filter(m => m.includes('Detected vulnerabilities')).length, 2);
-    assert.deepStrictEqual(marks(document), [[1, 'b = eval(y)', 'CWE-95']]);
+    assert.deepStrictEqual(marks(document), [[0, 'a = yaml.load(x)', 'CWE-502'], [1, 'b = eval(y)', 'CWE-95']]);
 });
 
 test('nothing is marked if the file changes or is closed during the analysis', async () => {
@@ -762,11 +771,13 @@ test('when a file is saved only what is new in it is marked, and nothing pops up
 test('in a Git repository what is new is what has changed since the last commit', () => savingFiles(async starts => {
     const code = OLD + 'b = eval(y)\n';
     const B = [2, 'b = eval(y)', 'CWE-95'];
+    const change = { uri: { fsPath: file } };
     for (const [extension, expected] of [
         [gitWith(OLD), [B]],
         [gitWith(OLD.replace(/\n/g, '\r\n')), [B]],
         [gitWith(code), []],
-        [gitWith(undefined), [A, B]],  // a new file
+        [gitWith(undefined, { changes: { untrackedChanges: [change] } }), [A, B]],  // a new file
+        [gitWith(undefined), []],  // one that Git ignores, or that is in another repository
         [gitWith(undefined, { HEAD: { name: 'main' } }), [A, B]],  // a new repository
         // Git can't tell: then what is new since the file was opened
         [gitWith(OLD, { error: 'Git has failed' }), []],
@@ -787,6 +798,19 @@ test('in a Git repository what is new is what has changed since the last commit'
     document.type('c = 1\n', [3, 0]);
     assert.deepStrictEqual(await save(document), [B]);
     assert.strictEqual(starts() - before, 1, 'the old text has not changed');
+}));
+
+test('the text before a link is not where it goes', { skip: process.platform === 'win32' }, () => savingFiles(async () => {
+    git = gitWith('somewhere/else.py');
+    fs.symlinkSync(path.join(project, 'else.py'), file);
+    try {
+        const document = new Document(OLD).open();
+        assert.deepStrictEqual(await save(document), []);
+        document.type('b = eval(y)\n', [2, 0]);
+        assert.deepStrictEqual(await save(document), [[2, 'b = eval(y)', 'CWE-95']]);
+    } finally {
+        fs.unlinkSync(file);
+    }
 }));
 
 test('a file is checked when the user opens it, if Git lists it among the changes', () => savingFiles(async starts => {
@@ -842,6 +866,12 @@ test('a file is checked when the user opens it, if Git lists it among the change
     assert.strictEqual(starts(), before);
     settings.checkNewLines = true;
     assert.deepStrictEqual(await look(document), [B]);
+    document.close();
+
+    // VS Code and Git can write the name of a folder in two ways where that is the same folder.
+    git = gitWith(OLD, { changes: { workingTreeChanges: [{ uri: { fsPath: file.toUpperCase() } }] } });
+    const same = new Document(code).open();
+    assert.deepStrictEqual(await look(same), process.platform === 'linux' ? [] : [B]);
     assert.deepStrictEqual(messages, []);
 }));
 
@@ -869,8 +899,35 @@ test('the files that VS Code shows before Git has read the repository are checke
     await onSave.work;
     assert.deepStrictEqual(marks(next), [[2, 'b = eval(y)', 'CWE-95']]);
     assert.strictEqual(isListening() - before, 4, 'to one more repository and to what each of them changes');
+    next.close();
+
+    // It was saved before, when Git couldn't tell what is new.
+    git = gitWith(OLD, { HEAD: null });
+    const { state } = git.exports.getAPI().repositories[0];
+    const saved = new Document(OLD + 'b = eval(y)\n').open().show();
+    await onSave.followGit();
+    assert.deepStrictEqual(await save(saved), []);
+    Object.assign(state, { HEAD: { commit: 'c0ffee' }, workingTreeChanges: [{ uri: { fsPath: file } }] });
+    listeners.git.forEach(listener => listener());
+    await onSave.work;
+    assert.deepStrictEqual(marks(saved), [[2, 'b = eval(y)', 'CWE-95']]);
+    saved.close();
+
     git = { activate: async () => ({ getAPI: () => { throw new Error('Git model not found'); } }) };
     await assert.rejects(onSave.followGit(), /Git model/);
+}));
+
+test('Git is off until the user trusts the folder', () => savingFiles(async () => {
+    git = undefined;
+    const document = new Document(OLD + 'b = eval(y)\n').open().show();
+    listeners.extensions.forEach(listener => listener());  // it was another extension
+    assert.strictEqual(listeners.extensions.length, 1);
+    git = gitWith(OLD, { changes: { workingTreeChanges: [{ uri: { fsPath: file } }] } });
+    listeners.extensions.forEach(listener => listener());
+    await new Promise(resolve => setImmediate(resolve));
+    await onSave.work;
+    assert.deepStrictEqual(marks(document), [[2, 'b = eval(y)', 'CWE-95']]);
+    assert.strictEqual(listeners.extensions.length, 0);
 }));
 
 test('a new line can make an old one unsafe', () => savingFiles(async () => {
@@ -915,18 +972,52 @@ test('the file can change or be closed while it is checked', () => savingFiles(a
         assert.deepStrictEqual(marks(document).map(([line]) => line), expected);
         document.close();
     }
-    // The command counts more, if it starts in the meantime, also if it ends first.
+}));
+
+test('the command and the analysis of new lines do not get in each other\'s way', () => savingFiles(async starts => {
+    const code = OLD + 'b = eval(y)\nc = eval(z)\n';
+    git = gitWith('import yaml\n');
+    const lines = document => marks(document).map(([line]) => line);
+    const marked = new Document(code).open();
+    assert.deepStrictEqual(await save(marked).then(() => lines(marked)), [1, 2, 3]);
+    await runOn(marked, [2, 0], [2, 3], no);
+    assert.deepStrictEqual(lines(marked), [1, 2, 3]);
+    await runOn(marked, [1, 0], [1, 3]);
+    assert.ok(marked.text.includes('safe_load'));
+    assert.deepStrictEqual(marks(marked).map(([, text]) => text), ['b = eval(y)', 'c = eval(z)']);
+    marked.close();
+
+    // The command starts in the meantime, and ends first.
+    messages = [];
     const document = new Document(code).open();
     const start = startEngine;
     startEngine = slowly(start);
     document.save();
     await new Promise(resolve => setTimeout(resolve, 20));
     startEngine = start;
-    onPrompt = no;
-    await runCommand(document, [2, 0], [2, 3]);
+    onPrompt = () => 'Yes';
+    await runCommand(document, [1, 0], [1, 3]);
     assert.ok(onSave.work);
+    const before = starts();
     await onSave.work;
-    assert.deepStrictEqual(marks(document).map(([line]) => line), [2]);
+    assert.ok(starts() > before, 'it looks again at what the command has left');
+    assert.ok(document.text.includes('safe_load'));
+    assert.deepStrictEqual(marks(document).map(([, text]) => text), ['b = eval(y)', 'c = eval(z)']);
+}));
+
+test('nothing is left behind when VS Code closes', { timeout: 30000 }, () => savingFiles(async () => {
+    const document = new Document('').open();
+    document.type('b = eval(y)\n', [0, 0]);
+    let engine;
+    startEngine = () => engine = childProcess.spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+    document.save();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.strictEqual(fs.readdirSync(temp).length, 1);
+    deactivate();
+    assert.deepStrictEqual(fs.readdirSync(temp), []);
+    await onSave.work;
+    assert.strictEqual(engine.signalCode, 'SIGKILL');
+    onSave.hasExplained = false;
 }));
 
 test('a file that another program writes is checked, too', () => savingFiles(async starts => {
