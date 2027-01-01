@@ -23,6 +23,9 @@ The categories of tests:
   the patch to the file correctly, marks the findings on their lines, checks
   only what is new when a file is saved and stops an analysis that never ends
   (`node --test tests/test_extension.js`).
+- **Tests of the command** (`test_command_line.py`) — what `redlyne` checks in
+  the terminal, above all which lines are new in a Git repository, what it says
+  and how it ends.
 - **SQL injection tests** (`test_sql_detection.py`) — queries built in the
   ways real programs use, each with its safe twin: the first must be
   reported, in the right line, and the second must not.

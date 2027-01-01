@@ -11135,6 +11135,29 @@ def encode_inline(code: str) -> str:
     return code.replace("\n", "\\n ")
 
 
+def decode(data: bytes) -> str:
+    """
+    The code in the bytes of a file, with `\\n` at the end of each line.
+
+    UTF-8 always: source files routinely contain en/em dashes, smart
+    quotes, and other non-ASCII punctuation in docstrings and string
+    literals. Letting Python pick the system code page would mangle
+    those characters on Windows and produce different scan results
+    than on macOS / Linux. (Some editors on Windows start the file with a
+    byte order mark, which is no part of the code.)
+    """
+    try:
+        code = data.decode("utf-8-sig")
+    except UnicodeDecodeError:  # an old file, `# -*- coding: latin-1 -*-`
+        code = data.decode("latin-1")
+    return code.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def check(code: str, rules: list[Rule]) -> list[dict]:
+    """What is wrong in a whole text, as to_engine_result() tells it in `findings`."""
+    return _for_editor(scan(code, rules), code, "")
+
+
 def _for_editor(matches: list[dict], code: str, above: str) -> list[dict]:
     """
     The matches as an editor shows them, in the order of the lines. These are counted
@@ -11290,16 +11313,7 @@ def main() -> None:
     rules, load_errors = load_rules(verbose=args.verbose, compiled=re.compile if args.verbose else _Regex)
     t_load = time.perf_counter() - t0
 
-    # UTF-8 always: source files routinely contain en/em dashes, smart
-    # quotes, and other non-ASCII punctuation in docstrings and string
-    # literals. Letting Python pick the system code page would mangle
-    # those characters on Windows and produce different scan results
-    # than on macOS / Linux. (Some editors on Windows start the file with a
-    # byte order mark, which is no part of the code.)
-    try:
-        code = args.input.read_text(encoding="utf-8-sig")
-    except UnicodeDecodeError:  # an old file, `# -*- coding: latin-1 -*-`
-        code = args.input.read_text(encoding="latin-1")
+    code = decode(args.input.read_bytes())
     rows = code.split("\n")
 
     def span(option: str, value: Optional[str], low: int, high: int) -> tuple[int, int]:

@@ -41,6 +41,7 @@ Redlyne sits in your editor: select a snippet, run **Redlyne: Run Analysis**, an
 - **Checks what is new when you save** — only the lines that you or an AI assistant have just added, without a selection and without pop-ups. [You can turn it off](#when-you-save)
 - **Static vulnerability detection** on Python code selected in the editor
 - **Automated remediation suggestions**, applied as in-place edits to the source file with your explicit confirmation
+- **A command for the terminal** — checks a pasted piece, a file or only what is new in Git, for people, scripts and coding agents. [How to use it](#in-the-terminal)
 - **Right-click integration** in the editor context menu for any Python selection
 - **Local execution** — your code never leaves your machine
 
@@ -172,6 +173,12 @@ From a `.vsix` (manual install):
 2. In VS Code, run `Extensions: Install from VSIX...` from the Command Palette
 3. Select the downloaded file
 
+For the terminal, without VS Code:
+
+```bash
+pip install redlyne
+```
+
 ## Usage
 
 1. Open a Python file (`.py`) in VS Code
@@ -194,6 +201,17 @@ Redlyne also checks a Python file by itself every time you save it, and when ano
 
 To turn it off, open the settings (`Ctrl+,`), search for `redlyne` and clear **Analyze On Save**, for all your projects or only for this one. In `settings.json` it is `"redlyne.analyzeOnSave": false`.
 
+### In the terminal
+
+| Command | What it checks |
+|---|---|
+| `redlyne` | the code that you paste |
+| `redlyne app.py` | a file, or more than one |
+| `redlyne --changed` | only what has changed since the last commit |
+| `redlyne --since main` | only what has changed since you left the branch `main` |
+
+It has the same rules as the extension, says which lines are wrong and what to do, and changes nothing. It ends with 0 if it has found nothing, 1 if it has found something and 2 if it couldn't check something, so `redlyne --changed` can stop a commit that adds a problem. `--json` gives the result to other programs: [its page](launch_tool/README.md) says what is in it.
+
 ## Requirements
 
 Redlyne runs natively on **Windows, macOS, and Linux** — no WSL, no bash, no jq.
@@ -201,7 +219,8 @@ Redlyne runs natively on **Windows, macOS, and Linux** — no WSL, no bash, no j
 Before using the extension, make sure you have:
 
 - **Python 3.10+** on `PATH` (`python3` on macOS/Linux, `python` or `py` on Windows)
-- VS Code 1.89 or newer
+- VS Code 1.89 or newer, for the extension
+- Git, for `redlyne --changed` and `redlyne --since`
 
 ## Status
 

@@ -10,6 +10,11 @@
   the change makes it unsafe. Nothing pops up, and nothing has to be selected.
   The setting `redlyne.analyzeOnSave` turns it off.
 
+- **A command for the terminal.** `pip install redlyne` installs `redlyne`, which
+  checks a pasted piece of code, files, or with `--changed` only what is new since
+  the last commit, and with `--since main` since a branch was left. It says what
+  is wrong and changes nothing. `--json` is for other programs.
+
 ### Changed
 - An analysis removes the marks of the last one only in its own file. It did so
   in every file.

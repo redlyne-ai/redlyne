@@ -4,6 +4,8 @@ node_modules/
 # Build artifacts
 *.vsix
 dist/
+build/
+*.egg-info/
 
 # Runtime scratch
 launch_tool/generated_file/

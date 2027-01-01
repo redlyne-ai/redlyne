@@ -55,6 +55,17 @@ jobs:
         run: pytest tests/test_line_rules.py tests/test_uses.py -v --tb=short
         timeout-minutes: 15
 
+      - name: Check the command for the terminal, as pip installs it
+        if: ${{ !cancelled() }}
+        run: |
+          pytest tests/test_command_line.py -v --tb=short
+          pip install .
+          cd tests
+          redlyne --version
+          python -m redlyne fixtures/detection/011_sha1_password.py || [ $? -eq 1 ]
+        shell: bash
+        timeout-minutes: 15
+
       - name: Check that the extension applies patches correctly
         if: ${{ !cancelled() }}
         run: node --test tests/test_extension.js
