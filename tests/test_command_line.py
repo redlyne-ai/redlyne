@@ -328,7 +328,8 @@ def test_a_hook_before_a_commit(redlyne, repository, tmp_path, args, new):
     hook = tmp_path / ".git" / "hooks" / "pre-commit"
     hook.parent.mkdir(exist_ok=True)
     python, answer = Path(sys.executable).as_posix(), (tmp_path / "answer").as_posix()
-    hook.write_text(f'#!/bin/sh\ncd folder\nPYTHONPATH="{REPO_ROOT.as_posix()}" "{python}" -m launch_tool --staged --json > "{answer}"\n')
+    script = f'#!/bin/sh\ncd folder\nPYTHONPATH="{REPO_ROOT.as_posix()}" "{python}" -m launch_tool --staged --json > "{answer}"\n'
+    hook.write_bytes(script.encode())  # (Windows would end the lines in another way, and `sh` doesn't know that)
     hook.chmod(0o755)
     write("one.py", OLD)
     write("two.py", OLD)
@@ -381,13 +382,11 @@ def test_files_that_git_says_nothing_of(redlyne, repository):
     assert "Git ignores it" in result["errors"][0]["message"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="only an administrator can make links there")
 def test_links_are_not_followed(redlyne, repository, tmp_path_factory):
     other = tmp_path_factory.mktemp("other") / "private.py"
     other.write_text(OLD)
-    try:
-        Path("one.py").symlink_to(other)
-    except OSError:
-        pytest.skip("only an administrator can make links on Windows")
+    Path("one.py").symlink_to(other)
     assert redlyne("--changed")[1] == {"files": 0, "problems": [], "errors": []}
     repository("add", "-A")
     assert redlyne("--changed")[1]["files"] == redlyne("--staged")[1]["files"] == 0
