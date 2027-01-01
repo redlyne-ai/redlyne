@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "redlyne"
-version = "0.2.0"  # the same as in package.json
+version = "0.3.0"  # the same as in package.json
 description = "Finds vulnerabilities in Python code, above all in what AI assistants write: a pasted piece, a file or only the new lines"
 readme = "launch_tool/README.md"
 requires-python = ">=3.10"

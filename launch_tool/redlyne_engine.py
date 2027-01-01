@@ -146,6 +146,7 @@ from __future__ import annotations
 
 import ast
 import builtins
+import codecs
 import json
 import re
 import string
@@ -11135,6 +11136,12 @@ def encode_inline(code: str) -> str:
     return code.replace("\n", "\\n ")
 
 
+_MARKS = (
+    (codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"),  # (the first one starts as the next one)
+    (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16"),
+)
+
+
 def decode(data: bytes) -> str:
     """
     The code in the bytes of a file, with `\\n` at the end of each line.
@@ -11144,8 +11151,11 @@ def decode(data: bytes) -> str:
     literals. Letting Python pick the system code page would mangle
     those characters on Windows and produce different scan results
     than on macOS / Linux. (Some editors on Windows start the file with a
-    byte order mark, which is no part of the code.)
+    byte order mark, which is no part of the code. PowerShell writes UTF-16.)
     """
+    for mark, encoding in _MARKS:
+        if data.startswith(mark):
+            return decode(data.decode(encoding, errors="replace").encode(errors="replace"))
     try:
         code = data.decode("utf-8-sig")
     except UnicodeDecodeError:  # an old file, `# -*- coding: latin-1 -*-`

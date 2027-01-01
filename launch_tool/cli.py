@@ -37,8 +37,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = _arguments(argv)
     errors: list[dict] = []
     try:
-        if args.changed or args.since:
-            sources = list(_changed(args.paths, args.since, errors))
+        if args.only_new:
+            sources = list(_changed(args.paths, args.since, args.staged, errors))
         else:
             sources = list(_given(args.paths, errors))
     except _Problem as problem:
@@ -68,7 +68,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             name = f"{error['file']}: " if error["file"] else ""
             print(_printable(f"redlyne: {name}{error['message']}"), file=sys.stderr)
         if checked or not errors:
-            _show(problems, checked, is_only_new=args.changed or bool(args.since))
+            _show(problems, checked, args.only_new)
     return 2 if errors else 1 if problems else 0
 
 
@@ -81,11 +81,16 @@ def _arguments(argv: Optional[list[str]]) -> argparse.Namespace:
     parser.add_argument(
         "paths", nargs="*", metavar="FILE",
         help="the files to check, or - for the code that comes from another command. "
-             "Without files, paste the code. With --changed also folders",
+             "Without files, paste the code. With the next three options also folders",
     )
-    parser.add_argument(
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument(
         "--changed", action="store_true",
         help="check only what has changed since the last commit, in the whole Git repository or in the files given",
+    )
+    which.add_argument(
+        "--staged", action="store_true",
+        help="check only what the next commit will change: for a pre-commit hook",
     )
     parser.add_argument(
         "--since", metavar="COMMIT",
@@ -94,7 +99,8 @@ def _arguments(argv: Optional[list[str]]) -> argparse.Namespace:
     parser.add_argument("--json", action="store_true", help="print the result as JSON, for other programs")
     parser.add_argument("--version", action="version", version=f"redlyne {_version()}")
     args = parser.parse_args(argv)
-    if "-" in args.paths and (args.changed or args.since or len(args.paths) > 1):
+    args.only_new = args.changed or args.staged or args.since is not None
+    if "-" in args.paths and (args.only_new or len(args.paths) > 1):
         parser.error("- goes alone: the code that comes from another command has no Git and no name")
     return args
 
@@ -120,51 +126,108 @@ def _given(paths: list[str], errors: list[dict]) -> Iterator[_Source]:
         return
     for name in dict.fromkeys(paths):
         path = Path(name)
-        if path.is_dir():
-            message = "is a folder. Name the files, or add --changed to check what is new in it"
-        elif path.suffix == ".ipynb":
-            message = _NOTEBOOK
-        else:
-            try:
+        try:
+            if path.is_dir():
+                message = "is a folder. Name the files, or add --changed to check what is new in it"
+            elif path.suffix == ".ipynb":
+                message = _NOTEBOOK
+            else:
                 yield _Source(name, decode(path.read_bytes()))
                 continue
-            except OSError as error:
-                message = f"can't be read: {error.strerror or error}"
+        except OSError as error:
+            message = f"can't be read: {error.strerror or error}"
         errors.append({"file": name, "message": message})
 
 
-def _changed(paths: list[str], since: Optional[str], errors: list[dict]) -> Iterator[_Source]:
-    """The Python files that have changed since the commit `since` or the last one, with what they were then."""
-    top = Path(os.fsdecode(_git("rev-parse", "--show-toplevel").rstrip(b"\r\n")))
-    wanted = [_inside(top, name) for name in paths]
-    before: dict[Path, Optional[str]] = {}  # the files that are there now, and the names that they had
-    base = _commit(since, top)
-    if base:
-        fields = iter(_names(_git(
-            "diff", "--name-status", "-z", "-M", "--no-ext-diff", "--no-relative", base, "--",
-            cwd=top,
-        )))
-        for status in fields:
-            old = next(fields)
-            before[Path(next(fields) if status[0] in "RC" else old)] = None if status[0] == "A" else old
-    for name in _names(_git("ls-files", "-z", "--others", "--exclude-standard", *([] if base else ["--cached"]), cwd=top)):
-        before.setdefault(Path(name), None)
+def _changed(
+    paths: list[str], since: Optional[str], is_staged: bool, errors: list[dict],
+) -> Iterator[_Source]:
+    """
+    The Python files that have changed since the commit `since` or the last one, with
+    what they were then. With `is_staged` as they will be in the next commit.
 
-    for path, old in sorted(before.items()):
-        is_named = path in wanted
-        if not is_named and (path.suffix not in _PYTHON or wanted and not any(w in path.parents for w in wanted)):
+    We ask Git only for what it has written down, and read the files ourselves:
+    `git diff` would start the programs that the settings of a repository name.
+    """
+    top = Path(os.fsdecode(_git("rev-parse", "--show-toplevel").rstrip(b"\r\n")))
+    wanted = {_inside(top, name): name for name in paths}
+    # (an empty folder is what there was before the first commit)
+    base = _commit(since, top) or _git("hash-object", "-t", "tree", "--stdin", cwd=top).decode().strip()
+    changes = {change.path: change for change in _changes(top, "diff-index", "--cached", "-M", base)}
+    if not is_staged:
+        for change in _changes(top, "diff-files"):
+            if change.is_gone:
+                changes.pop(change.path, None)
+            else:
+                changes.setdefault(change.path, change)
+        for name in _names(_git("ls-files", "-z", "--others", "--exclude-standard", cwd=top)):
+            changes.setdefault(Path(name), _Change(Path(name), None, None, False))
+
+    for path, name in wanted.items():
+        is_known = path == Path() or any(path in (change, *change.parents) for change in changes)
+        if not is_known and not _is_followed(path, top):
+            errors.append({"file": name, "message": "Git ignores it or knows it by another name, so nobody can tell what is new"})
+
+    notebooks = 0
+    for path, change in sorted(changes.items()):
+        is_wanted = not wanted or any(parent in wanted for parent in (path, *path.parents))
+        if not is_wanted or path.suffix not in (*_PYTHON, ".ipynb") and path not in wanted:
             continue
-        if not (top / path).is_file():  # (deleted, another repository inside this one, a link to nowhere)
+        # (not a link either: for Git it is only the name of another file)
+        if change.is_gone if is_staged else (top / path).is_symlink() or not (top / path).is_file():
             continue
-        name = os.path.relpath(top / path)
+        if path.suffix == ".ipynb":
+            notebooks += 1
+            continue
+        name = _from_here(top / path)
         try:
-            code = decode((top / path).read_bytes())
+            code = decode(_blob(change.new, top) if is_staged else (top / path).read_bytes())
         except OSError as error:
             errors.append({"file": name, "message": f"can't be read: {error.strerror or error}"})
             continue
-        was = decode(_git("cat-file", "blob", f"{base}:{old}", cwd=top)) if old else ""
+        was = decode(_blob(change.old, top)) if change.old else ""
         if code != was:
             yield _Source(name, code, was)
+    if notebooks:
+        which = "1 notebook has" if notebooks == 1 else f"{notebooks} notebooks have"
+        print(f"redlyne: {which} changed. Redlyne reads those only in VS Code", file=sys.stderr)
+
+
+class _Change(NamedTuple):
+    path: Path
+    old: Optional[str]  # the number that Git gives to the text before, if there was a file
+    new: Optional[str]  # .. and to the one in the next commit
+    is_gone: bool  # deleted, or no longer a file: a link, another repository
+
+
+def _changes(top: Path, *command: str) -> Iterator[_Change]:
+    """What one of the commands of Git that compare files answers."""
+    fields = iter(_names(_git(command[0], "-z", "--no-abbrev", "--no-ext-diff", *command[1:], cwd=top)))
+    for field in fields:  # ":100644 100644 NUMBER NUMBER M", then the name or, for R, the old and the new one
+        mode_before, mode, old, new, status = field[1:].split(" ")
+        path = next(fields)
+        if status[0] in "RC":
+            path = next(fields)
+        is_file = mode.startswith("100") or status == "U"  # (two versions of it, in a merge)
+        yield _Change(Path(path), old if mode_before.startswith("100") else None, new, not is_file)
+
+
+def _blob(number: str, top: Path) -> bytes:
+    return _git("cat-file", "blob", number, cwd=top)
+
+
+def _is_followed(path: Path, top: Path) -> bool:
+    try:
+        return bool(_git("--literal-pathspecs", "ls-files", "--error-unmatch", "-z", "--", path.as_posix(), cwd=top))
+    except _Problem:
+        return False
+
+
+def _from_here(path: Path) -> str:
+    try:
+        return os.path.relpath(path)
+    except ValueError:  # on another drive of Windows
+        return str(path)
 
 
 def _commit(since: Optional[str], top: Path) -> Optional[str]:
@@ -180,10 +243,14 @@ def _commit(since: Optional[str], top: Path) -> Optional[str]:
         return find("HEAD")
     commit = find(since)
     if commit is None:
-        raise _Problem(f"Git knows no commit or branch called {since}")
+        raise _Problem(f'Git knows no commit or branch called "{since}"')
     try:  # what others have added to `main` in the meantime isn't new here
         return os.fsdecode(_git("merge-base", commit, "HEAD", cwd=top).strip())
     except _Problem:
+        if _git("rev-parse", "--is-shallow-repository", cwd=top).strip() == b"true":
+            raise _Problem(
+                f"this copy of the repository is too short to tell when {since} was left. Try: git fetch --unshallow"
+            ) from None
         return commit
 
 
@@ -213,10 +280,19 @@ def _git(*args: str, cwd: Optional[Path] = None) -> bytes:
     program = next((path for path in found if os.path.isfile(path) and os.access(path, os.X_OK)), None)
     if program is None:
         raise _Problem("Git is needed to know which lines are new, and it isn't on PATH")
-    # (fsmonitor is a program that the settings of a repository can name)
-    answer = subprocess.run([program, "-c", "core.fsmonitor=false", *args], cwd=cwd, capture_output=True)
+    # fsmonitor is a program that the settings of a repository can name, and a folder that
+    # looks like a bare repository can come with any other one.
+    safely = ["-c", "core.fsmonitor=false", "-c", "safe.bareRepository=explicit"]
+    # In a hook it can be there without the folder of the files, which would then be the current one.
+    environment = {
+        name: value for name, value in os.environ.items() if name != "GIT_DIR" or "GIT_WORK_TREE" in os.environ
+    }
+    answer = subprocess.run(
+        [program, *safely, *args], cwd=cwd, env=environment, stdin=subprocess.DEVNULL, capture_output=True,
+    )
     if answer.returncode:
-        raise _Problem(answer.stderr.decode(errors="replace").strip() or f"git {args[0]} has failed")
+        message = " ".join(answer.stderr.decode(errors="replace").split())
+        raise _Problem(message or f"git {args[0]} has failed")
     return answer.stdout
 
 
@@ -301,4 +377,7 @@ def run() -> None:
     except BrokenPipeError:  # `redlyne app.py | head -3`
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         status = 1
+    except Exception as error:  # (Python would end with 1, as if something had been found)
+        print(_printable(f"redlyne: {error!r}"), file=sys.stderr)
+        status = 2
     sys.exit(status)

@@ -2,7 +2,7 @@
   "name": "redlyne-ai",
   "displayName": "Redlyne AI",
   "description": "Detect and patch vulnerabilities in AI-generated Python code (Windows, macOS, Linux)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "redlyne",
   "license": "FSL-1.1-ALv2",
   "icon": "images/icon.png",

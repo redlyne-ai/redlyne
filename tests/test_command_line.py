@@ -5,6 +5,7 @@ The command `redlyne`: what it checks, what it says and how it ends.
 """
 from __future__ import annotations
 
+import codecs
 import io
 import json
 import os
@@ -95,6 +96,9 @@ def test_pasted_code(redlyne):
     ("x = 1\r\nb = eval(name)\r\n", 2),
     (b"\xef\xbb\xbfb = eval(name)\n", 1),
     ("# caffè\nb = eval(name)\n".encode("latin-1"), 2),
+    ("# caffè\r\nb = eval(name)\r\n".encode("utf-16"), 2),
+    (codecs.BOM_UTF16_BE + "b = eval(name)\n".encode("utf-16-be"), 1),
+    ("b = eval(name)\n".encode("utf-32"), 1),
 ])
 def test_pieces_that_python_does_not_read(redlyne, pasted, line):
     status, result = redlyne(pasted=pasted)
@@ -159,7 +163,7 @@ def test_the_code_gives_no_orders_to_the_terminal(redlyne):
 
 
 def test_options_that_do_not_go_together(redlyne):
-    for args in [("-", "one.py"), ("-", "--changed"), ("--since", "main", "-")]:
+    for args in [("-", "one.py"), ("-", "--changed"), ("--since", "main", "-"), ("--since", "", "-"), ("--staged", "--changed")]:
         with pytest.raises(SystemExit) as end:
             redlyne(*args)
         assert end.value.code == 2
@@ -262,7 +266,8 @@ def test_since_a_branch_was_left(redlyne, repository):
     assert places(redlyne("--changed")[1]) == [("two.py", 2)]
     assert places(redlyne("--since", "main")[1]) == [("one.py", 3), ("two.py", 2)]
     status, result = redlyne("--since", "nothing")
-    assert (status, result["errors"][0]["message"]) == (2, "Git knows no commit or branch called nothing")
+    assert (status, result["errors"][0]["message"]) == (2, 'Git knows no commit or branch called "nothing"')
+    assert redlyne("--since", "")[0] == 2, "as when a variable is empty"
 
 
 def test_without_git(redlyne, monkeypatch, tmp_path):
@@ -285,7 +290,126 @@ def test_the_settings_of_a_repository_start_no_programs(redlyne, repository, tmp
         repository("config", name, program)
     write("one.py", OLD + "b = eval(y)\n")
     assert places(redlyne("--changed")[1]) == [("one.py", 3)]
+    assert redlyne("--staged")[1]["files"] == 0
+    write(".gitattributes", "*.py filter=mine\n")
+    repository("config", "filter.mine.clean", program)
+    assert places(redlyne("--changed")[1]) == [("one.py", 3)]
     assert not Path("started").exists()
+
+
+def test_a_folder_that_looks_like_a_repository(redlyne, repository, monkeypatch, tmp_path):
+    repository("init", "-q", "--bare", "planted")  # (its settings can come with a clone, those of .git can't)
+    repository("config", "--file", "planted/config", "core.bare", "false")
+    repository("config", "--file", "planted/config", "core.worktree", "..")
+    monkeypatch.chdir(tmp_path / "planted")
+    assert redlyne("--changed")[0] == 2
+
+
+def test_what_the_next_commit_will_change(redlyne, repository):
+    commit(repository, {"one.py": "x = 1\n", "two.py": "", "three.py": OLD, "four.py": ""})
+    assert redlyne("--staged", text=True)[:2] == (0, "There are no new lines of Python.\n")
+    write("one.py", "x = 1\n" + OLD)
+    write("new.py", OLD)
+    os.remove("two.py")
+    repository("add", "-A")
+    write("one.py", "x = 1\n")
+    os.remove("new.py")
+    write("four.py", OLD)
+    write("not added.py", OLD)
+    status, result = redlyne("--staged")
+    assert (status, result["files"], places(result)) == (1, 2, [("new.py", 2), ("one.py", 3)])
+    assert places(redlyne("--staged", "one.py")[1]) == [("one.py", 3)]
+    assert places(redlyne("--changed")[1]) == [("four.py", 2), ("not added.py", 2)]
+
+
+@pytest.mark.parametrize("args, new", [(["-a"], ["one.py", "two.py"]), (["one.py"], ["one.py"])])
+def test_a_hook_before_a_commit(redlyne, repository, tmp_path, args, new):
+    commit(repository, {"one.py": "", "two.py": "", "folder/x.txt": ""})
+    hook = tmp_path / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir(exist_ok=True)
+    python, answer = Path(sys.executable).as_posix(), (tmp_path / "answer").as_posix()
+    hook.write_text(f'#!/bin/sh\ncd folder\nPYTHONPATH="{REPO_ROOT.as_posix()}" "{python}" -m launch_tool --staged --json > "{answer}"\n')
+    hook.chmod(0o755)
+    write("one.py", OLD)
+    write("two.py", OLD)
+    with pytest.raises(subprocess.CalledProcessError):
+        repository("commit", "-m", "test", *args)
+    found = places(json.loads(Path("answer").read_text()))
+    assert found == [(os.path.join("..", name), 2) for name in new]
+
+
+def test_a_hook_in_another_worktree(redlyne, repository, monkeypatch, tmp_path):
+    commit(repository, {"back/x.txt": "", "front/one.py": ""})
+    repository("worktree", "add", "-q", "other")
+    write("other/front/one.py", OLD)
+    monkeypatch.chdir(tmp_path / "other" / "back")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / ".git" / "worktrees" / "other"))
+    assert places(redlyne("--changed")[1]) == [(os.path.join("..", "front", "one.py"), 2)]
+
+
+def test_a_merge_that_is_not_finished(redlyne, repository):
+    commit(repository, {"one.py": OLD + "x = 1\n"})
+    repository("switch", "-q", "-c", "work")
+    commit(repository, {"one.py": OLD + "x = 2\n"})
+    repository("switch", "-q", "main")
+    commit(repository, {"one.py": OLD + "x = 3\n"})
+    with pytest.raises(subprocess.CalledProcessError):
+        repository("merge", "work")
+    write("one.py", OLD + "x = eval(y)\n")
+    assert places(redlyne("--changed")[1]) == [("one.py", 3)]
+    repository("add", "one.py")
+    assert places(redlyne("--staged")[1]) == [("one.py", 3)]
+
+
+def test_a_repository_that_was_cut_short(redlyne, repository, monkeypatch, tmp_path):
+    commit(repository, {"one.py": OLD})
+    repository("switch", "-q", "-c", "work")
+    commit(repository, {"two.py": ""})
+    repository("switch", "-q", "main")
+    commit(repository, {"one.py": ""})
+    repository("clone", "-q", "--depth", "1", "--no-single-branch", "-b", "work", tmp_path.as_uri(), "short")
+    monkeypatch.chdir(tmp_path / "short")
+    status, result = redlyne("--since", "origin/main")
+    assert status == 2 and "git fetch --unshallow" in result["errors"][0]["message"]
+
+
+def test_files_that_git_says_nothing_of(redlyne, repository):
+    commit(repository, {"one.py": "", ".gitignore": "ignored.py\n"})
+    write("ignored.py", OLD)
+    status, result = redlyne("--changed", "ignored.py", "one.py")
+    assert (status, [error["file"] for error in result["errors"]]) == (2, ["ignored.py"])
+    assert "Git ignores it" in result["errors"][0]["message"]
+
+
+def test_links_are_not_followed(redlyne, repository, tmp_path_factory):
+    other = tmp_path_factory.mktemp("other") / "private.py"
+    other.write_text(OLD)
+    try:
+        Path("one.py").symlink_to(other)
+    except OSError:
+        pytest.skip("only an administrator can make links on Windows")
+    assert redlyne("--changed")[1] == {"files": 0, "problems": [], "errors": []}
+    repository("add", "-A")
+    assert redlyne("--changed")[1]["files"] == redlyne("--staged")[1]["files"] == 0
+
+
+def test_notebooks_are_not_passed_over_in_silence(redlyne, repository):
+    write("one.ipynb", "{}")
+    status, out, err = redlyne("--changed", text=True)
+    assert (status, out) == (0, "There are no new lines of Python.\n")
+    assert err.startswith("redlyne: 1 notebook has changed.")
+
+
+@pytest.mark.skipif(sys.platform == "win32" or not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs a folder that can't be read")
+def test_a_folder_that_cannot_be_read(redlyne):
+    write("closed/one.py", "")
+    write("two.py", OLD)
+    os.chmod("closed", 0)
+    try:
+        status, result = redlyne("closed/one.py", "two.py")
+    finally:
+        os.chmod("closed", 0o755)
+    assert (status, places(result)) == (2, [("two.py", 2)])
 
 
 # ---------------------------------------------------------------------------
@@ -302,9 +426,14 @@ def test_the_program(tmp_path):
     assert run("no.py").returncode == 2
     assert run(input=b"").returncode == 0
     assert run("--version").stdout.startswith(b"redlyne ")
+    failed = subprocess.run(
+        [sys.executable, "-c", "import sys; sys.stdin = None; from launch_tool import cli; cli.run()"],
+        cwd=REPO_ROOT, capture_output=True,
+    )
+    assert (failed.returncode, failed.stderr.count(b"\n")) == (2, 1), "1 would say that something was found"
     for name in ["json.py", "argparse.py", "redlyne_engine.py"]:
         (tmp_path / name).write_text("raise SystemExit('this is the code to check')")
-    assert run("json.py").stdout == b"Nothing found in 1 file.\n"
+    assert run("json.py").stdout.split() == b"Nothing found in 1 file.".split()
 
 
 def test_the_versions_are_the_same():

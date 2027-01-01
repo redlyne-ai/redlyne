@@ -1,6 +1,6 @@
 # Change Log
 
-## [Unreleased]
+## [0.3.0] - 2027-01-13
 
 ### Added
 - **New lines are checked by themselves.** Redlyne reads a Python file when you
@@ -10,9 +10,10 @@
   the change makes it unsafe. Nothing pops up, and nothing has to be selected.
   The setting `redlyne.checkNewLines` turns it off.
 - **A command for the terminal.** `pip install redlyne` installs `redlyne`, which
-  checks a pasted piece of code, files, or with `--changed` only what is new since
-  the last commit, and with `--since main` since a branch was left. It says what
-  is wrong and changes nothing. `--json` is for other programs.
+  checks a pasted piece of code, files, or only what is new: with `--changed`
+  since the last commit, with `--staged` in the next one (for a `pre-commit`
+  hook), with `--since main` since a branch was left. It says what is wrong and
+  changes nothing. `--json` is for other programs.
 
 ### Changed
 - A line has one mark for each defect, also if more than one rule reports it.

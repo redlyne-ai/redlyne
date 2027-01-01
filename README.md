@@ -209,9 +209,10 @@ To turn it off, open the settings (`Ctrl+,`), search for `redlyne` and clear **C
 | `redlyne` | the code that you paste |
 | `redlyne app.py` | a file, or more than one |
 | `redlyne --changed` | only what has changed since the last commit |
+| `redlyne --staged` | only what the next commit will change |
 | `redlyne --since main` | only what has changed since you left the branch `main` |
 
-It has the same rules as the extension, says which lines are wrong and what to do, and changes nothing. It ends with 0 if it has found nothing, 1 if it has found something and 2 if it couldn't check something, so `redlyne --changed` can stop a commit that adds a problem. `--json` gives the result to other programs: [its page](launch_tool/README.md) says what is in it.
+It has the same rules as the extension, says which lines are wrong and what to do, and changes nothing. It ends with 0 if it has found nothing, 1 if it has found something and 2 if it couldn't check something, so `redlyne --staged` in a `pre-commit` hook stops a commit that adds a problem. `--json` gives the result to other programs: [its page](launch_tool/README.md) says what is in it.
 
 ## Requirements
 
@@ -221,7 +222,7 @@ Before using the extension, make sure you have:
 
 - **Python 3.10+** on `PATH` (`python3` on macOS/Linux, `python` or `py` on Windows)
 - VS Code 1.89 or newer, for the extension
-- Git, for `redlyne --changed` and `redlyne --since`
+- Git, for `redlyne --changed`, `--staged` and `--since`
 
 ## Status
 

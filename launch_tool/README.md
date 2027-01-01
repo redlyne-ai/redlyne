@@ -11,8 +11,8 @@ result. It never runs the code that it reads, and sends it nowhere.
 pip install redlyne
 ```
 
-It needs Python 3.10 or newer, and nothing else. For `--changed` and `--since`
-it asks Git.
+It needs Python 3.10 or newer, and nothing else. For the lines that are new it
+asks Git.
 
 ## Use
 
@@ -21,6 +21,7 @@ it asks Git.
 | `redlyne` | the code that you paste |
 | `redlyne app.py` | a file, or more than one |
 | `redlyne --changed` | only what has changed since the last commit |
+| `redlyne --staged` | only what the next commit will change |
 | `redlyne --since main` | only what has changed since you left the branch `main` |
 | `some-command \| redlyne` | the code that another command gives: on macOS `pbpaste \| redlyne` checks what you have copied |
 
@@ -33,13 +34,22 @@ app.py:12: data = yaml.load(f)
 There is something wrong on 1 line, in the new lines of 1 file.
 ```
 
-With `--changed` and `--since` an old line is only reported if the change makes it
-unsafe, for instance when the command that it runs takes a value from a new line.
+With `--changed`, `--staged` and `--since` an old line is only reported if the
+change makes it unsafe, for instance when the command that it runs takes a value
+from a new line. They read the files that end in `.py` or `.pyw`, also those that
+you haven't added to Git yet (not `--staged`). A file that you have renamed is as
+new as a whole until you `git add` it. Notebooks are only for the extension.
 
 `redlyne` ends with 0 if it has found nothing, 1 if it has found something and 2
-if it couldn't check something, so it can stop a commit that adds a problem:
-`redlyne --changed` is all that a `pre-commit` hook of Git needs. Where the command
-isn't on `PATH`, use `python -m redlyne`.
+if it couldn't check something, so it can stop a commit that adds a problem.
+For that the file `.git/hooks/pre-commit`, which must be executable, needs two lines:
+
+```sh
+#!/bin/sh
+redlyne --staged
+```
+
+Where the command isn't on `PATH`, use `python -m redlyne`.
 
 ## For other programs
 
