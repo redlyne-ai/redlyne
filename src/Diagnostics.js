@@ -53,15 +53,20 @@ class Diagnostics {
         return this.last.has(document) && this.last.get(document).findings.length > 0;
     }
 
+    /** What is marked in a document: a defect that more than one rule reports is there once. */
+    shown(document) {
+        const { findings } = this.last.get(document) || { findings: [] };
+        const isSaid = ({ line, same_as }) => same_as
+            && findings.some(other => other.line === line && other.rule_id === same_as);
+        return findings.filter(finding => !isSaid(finding));
+    }
+
     /** Show the findings, except those whose line isn't what the engine has seen. */
     show(document, findings) {
         const now = this.last.get(document);
         now.findings = findings.filter(({ line, code }) =>
             line > 0 && line <= document.lineCount && document.lineAt(line - 1).text === code);
-        // (one mark for a defect that more than one rule reports)
-        const isSaid = ({ line, same_as }) => same_as
-            && now.findings.some(other => other.line === line && other.rule_id === same_as);
-        this.collection.set(document.uri, now.findings.filter(finding => !isSaid(finding)).map(toDiagnostic));
+        this.collection.set(document.uri, this.shown(document).map(toDiagnostic));
     }
 
     /** Keep up with what is typed. */
@@ -109,17 +114,24 @@ function toDiagnostic({ line, code, cwe, owasp, description, comment }) {
         vscode.DiagnosticSeverity.Warning
     );
     diagnostic.source = 'Redlyne';
-    const numbers = cwe.map(name => Number(name.replace('CWE-', '')));
-    if (numbers.length) {
+    const names = cwe.map(nameOf);
+    if (names.length) {
         // (there can be only one link)
         diagnostic.code = {
-            value: numbers.map(number => `CWE-${number}`).join(', '),
-            target: vscode.Uri.parse(`https://cwe.mitre.org/data/definitions/${numbers[0]}.html`)
+            value: names.join(', '),
+            target: vscode.Uri.parse(`https://cwe.mitre.org/data/definitions/${names[0].replace('CWE-', '')}.html`)
         };
     }
     return diagnostic;
 }
 
 
+/** The usual name of a weakness: CWE-22 for the `CWE-022` of the rules. */
+function nameOf(cwe) {
+    return `CWE-${Number(cwe.replace('CWE-', ''))}`;
+}
+
+
 module.exports = Diagnostics;
 module.exports.lineAfter = lineAfter;
+module.exports.nameOf = nameOf;

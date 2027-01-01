@@ -15,6 +15,11 @@
   is, the file stays in its folder), and asks to check again, to keep what the
   program does, and to tell the user what has changed. The assistant leaves the
   code as it is, and says why, if the report doesn't apply.
+- **A request for your AI assistant, ready to paste.** In VS Code the light bulb of
+  an underlined line copies it: what is wrong, what must be true afterwards and the
+  function around the line. So does the notification, if there is no automatic fix.
+  Redlyne sends nothing: the request is only in your clipboard, and the lines on
+  which it has marked a secret are left out.
 
 ## [0.3.0] - 2027-01-13
 

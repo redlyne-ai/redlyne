@@ -25,6 +25,8 @@ const listeners = { change: [], close: [], extensions: [], git: [], open: [], re
 const settings = { checkNewLines: false };  // (the tests of the command want nothing else to run)
 let git;  // the extension for Git that comes with VS Code
 let documents = [];  // those that are open, for VS Code
+let clipboard;
+let offers;  // who is asked for what the light bulb of a line has
 let visible = [];  // .. and those that the user sees
 
 class Position {
@@ -35,6 +37,9 @@ class Range {
 }
 class Diagnostic {
     constructor(range, message, severity) { Object.assign(this, { range, message, severity }); }
+}
+class CodeAction {
+    constructor(title, kind) { Object.assign(this, { title, kind }); }
 }
 class WorkspaceEdit {
     constructor() { this.edits = []; }
@@ -130,12 +135,25 @@ const listen = kind => listener => {
     return { dispose: () => { listeners[kind] = listeners[kind].filter(other => other !== listener); } };
 };
 const vscode = {
-    Position, Range, WorkspaceEdit, Diagnostic,
+    Position, Range, WorkspaceEdit, Diagnostic, CodeAction,
+    CodeActionKind: { QuickFix: 'quickfix' },
+    env: { clipboard: { writeText: async text => { clipboard = text; } } },
     DiagnosticSeverity: { Error: 0, Warning: 1 },
     ProgressLocation: { Window: 10 },
     Uri: { parse: text => ({ toString: () => text }) },
-    commands: { registerCommand: (name, command) => { commands[name] = command; } },
+    commands: {
+        registerCommand: (name, command) => {
+            commands[name] = command;
+            return { dispose: () => { delete commands[name]; } };
+        },
+        executeCommand: async (name, ...args) => commands[name](...args)
+    },
     languages: {
+        registerCodeActionsProvider: (selector, provider) => {
+            assert.strictEqual(selector, '*');
+            offers = provider;
+            return { dispose: () => { offers = undefined; } };
+        },
         createDiagnosticCollection: () => ({
             set: (uri, list) => { problems.set(uri.toString(), list); },
             delete: uri => problems.delete(uri.toString()),
@@ -158,6 +176,7 @@ const vscode = {
         onDidChangeTextDocument: listen('change'), onDidCloseTextDocument: listen('close'),
         onDidOpenTextDocument: listen('open'), onDidSaveTextDocument: listen('save'),
         get textDocuments() { return documents; },
+        asRelativePath: uri => path.basename(uri.fsPath),
         getConfiguration: section => ({ get: name => { assert.strictEqual(section, 'redlyne'); return settings[name]; } }),
         get notebookDocuments() { return notebooks; },
         applyEdit: edit => { editor.document.apply(edit.edits); return Promise.resolve(true); }
@@ -168,6 +187,7 @@ const standIns = { vscode, child_process: { ...childProcess, spawn: (...args) =>
 Module._load = (name, ...rest) => standIns[name] || load(name, ...rest);
 const { activate, deactivate } = require('../extension');
 const runEngine = require('../src/execPatchitpy');
+const { blocksAround } = require('../src/AskAssistant');
 const CheckNewLines = require('../src/CheckNewLines');
 const linesBefore = require('../src/newLines');
 
@@ -734,6 +754,89 @@ function gitWith(committed, { HEAD = { commit: 'c0ffee' }, isActive = true, erro
     const extension = { isActive, exports: { getAPI: () => api }, activate: async () => extension.exports };
     return extension;
 }
+
+/** What the light bulb of a line (from 0) offers. */
+function bulb(document, row) {
+    const at = new Position(row, 0);
+    const diagnostics = (problems.get(document.uri.toString()) || []).filter(({ range }) => range.start.line === row);
+    return offers.provideCodeActions(document, new Range(at, at), { diagnostics: [...diagnostics, { source: 'Pylance' }] });
+}
+
+/** Choose what the light bulb offers, and return what is copied. */
+async function choose({ command: { command, arguments: args } }) {
+    clipboard = undefined;
+    await commands[command](...args);
+    return clipboard;
+}
+
+test('the light bulb copies a request for the assistant, with the function around the problem', async () => {
+    const document = new Document('import yaml\nfrom flask import request, send_file\n\n@app.route("/get")\ndef get():\n'
+        + '    name = request.args["name"]\n\n    return send_file("reports/" + name)\n\n\n# Read it\ndef read(x):\n'
+        + '    return yaml.load(x)\n').open();
+    await runOn(document, null, null, no);
+    assert.deepStrictEqual(bulb(document, 0), []);
+    const [one, all, ...others] = bulb(document, 7);
+    assert.deepStrictEqual(others, []);
+    assert.deepStrictEqual([one.kind, one.diagnostics.map(({ source }) => source)], ['quickfix', ['Redlyne']]);
+
+    messages = [];
+    let text = await choose(one);
+    assert.deepStrictEqual(messages, ['info: 🔴 [Redlyne]: Copied. Paste it into your AI assistant']);
+    assert.match(text, /reports this in `app\.py`:\n\n- Line 8, CWE-22: .*\n\nWhat must be true afterwards:\n- CWE-22: .*folder/);
+    assert.ok(text.includes('Lines 4 to 8:\n\n```python\n@app.route("/get")\ndef get():\n    name = request.args["name"]\n\n'
+        + '    return send_file("reports/" + name)\n```\n\nLook at the code first.'), text);
+    assert.ok(!text.includes('yaml'), text);
+
+    text = await choose(all);
+    assert.match(all.title, /all 2 problems/);
+    assert.match(text, /\n- Line 13, CWE-502: .*\n {2}Advice: .*safe_load/);
+    assert.ok(text.includes('Lines 12 to 13:\n\n```python\ndef read(x):\n'), text);
+
+    document.type('#', [7, 0]);  // the problem isn't there any more
+    assert.deepStrictEqual(bulb(document, 7), []);
+    assert.strictEqual(await choose(one), undefined);
+    document.close();
+    assert.strictEqual(await choose(all), undefined);
+});
+
+test('a secret does not get into the request', async () => {
+    const document = new Document('import yaml\ndef read(x):\n    password = "Tr0ub4dor&3"\n    return yaml.load(x)\n').open();
+    await runOn(document, null, null, no);
+    for (const row of [2, 3]) {
+        for (const offer of bulb(document, row)) {
+            const text = await choose(offer);
+            assert.ok(!text.includes('Tr0ub4dor'), text);
+            assert.ok(text.includes('\n    # (left out by Redlyne: there is a secret on this line)\n    return yaml.load(x)\n'), text);
+        }
+    }
+    document.close();
+});
+
+test('if there is no patch the notification offers to copy the request', async () => {
+    const document = new Document('response.set_cookie("id", key)  # ```\n').open();
+    clipboard = undefined;
+    await runOn(document, null, null, () => 'Copy request for AI');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(clipboard, /- Line 1, CWE-614, CWE-1004: .*\n\nWhat must be true afterwards:\n- CWE-614: .*HTTPS\n- CWE-1004: .*cookie\n/);
+    assert.ok(clipboard.includes('Line 1:\n\n````python\nresponse.set_cookie("id", key)  # ```\n````\n'), clipboard);
+    clipboard = undefined;
+    await runOn(document, null, null, () => undefined);
+    assert.strictEqual(clipboard, undefined);
+    document.close();
+});
+
+test('the lines around a problem', () => {
+    const block = (text, ...rows) => blocksAround(text.split('\n'), rows);
+    const numbers = Array.from({ length: 200 }, (_, i) => `x${i} = ${i}`);
+    assert.deepStrictEqual(block('a\nb', 1), [[0, 1]]);
+    assert.deepStrictEqual(block(numbers.join('\n'), 50, 57, 120), [[45, 62], [115, 125]]);
+    assert.deepStrictEqual(block('class A:\n  def f(\n    self\n  ):\n    if x:\n      a()\n\n    b()\n  # g\n  def g(self): pass', 5), [[1, 7]]);
+    assert.deepStrictEqual(block('def f():\n  def g():\n    a\n  b\nc', 2), [[1, 2]]);
+    assert.deepStrictEqual(block('def f():\n  def g():\n    a\n  b\nc', 3), [[0, 3]]);
+    assert.deepStrictEqual(block('@a\n@b\nasync def f():\n\tc\nd', 0), [[0, 3]]);
+    const [[first, last]] = block(['def f():', ...numbers.map(line => `    ${line}`)].join('\n'), 100);
+    assert.deepStrictEqual([first, last], [70, 130]);
+});
 
 test('which lines are new', () => {
     for (const [before, after, expected] of [

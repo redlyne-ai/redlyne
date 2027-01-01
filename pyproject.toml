@@ -38,4 +38,5 @@ packages = ["redlyne", "redlyne.rules"]
 package-dir = { redlyne = "launch_tool" }
 
 [tool.setuptools.package-data]
+redlyne = ["goals.json"]
 "redlyne.rules" = ["*.json"]

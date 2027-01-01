@@ -50,7 +50,15 @@ function remediate(result, document, range, version, diagnostics) {
     // a literal `\n ` inside a string.
     const edit = result.edit;
     if (!edit) {
-        vscode.window.showInformationMessage('🔴 [Redlyne]: No automatic fix available — see comments above.');
+        const copy = 'Copy request for AI';
+        vscode.window.showInformationMessage(
+            '🔴 [Redlyne]: No automatic fix available — see comments above.', ...(hasChanged() ? [] : [copy])
+        ).then(choice => {
+            if (choice !== copy) return;
+            vscode.commands.executeCommand(
+                'redlyne.copyRequest', document.uri, range.start.line + 1, range.end.line + 1
+            );
+        });
         return;
     }
 
