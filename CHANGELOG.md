@@ -1,8 +1,19 @@
 # Change Log
 
-## Unreleased
+## [0.3.0] - 2027-01-13
 
 ### Added
+- **New lines are checked by themselves.** Redlyne reads a Python file when you
+  open or save it, also when another program has written it, and marks the
+  problems in the lines that have changed since the last commit or, outside of
+  a Git repository, since the file was opened. An old line is marked only if
+  the change makes it unsafe. Nothing pops up, and nothing has to be selected.
+  The setting `redlyne.checkNewLines` turns it off.
+- **A command for the terminal.** `pip install redlyne` installs `redlyne`, which
+  checks a pasted piece of code, files, or only what is new: with `--changed`
+  since the last commit, with `--staged` in the next one (for a `pre-commit`
+  hook), with `--since main` since a branch was left. It says what is wrong and
+  changes nothing. `--json` is for other programs.
 - **AI assistants can check the code that they write.** `redlyne --mcp` is a server
   for the Model Context Protocol (MCP), which Claude Code, Codex, Copilot, Cursor
   and others know. It gives them two tools: `check_files` for what is new in the
@@ -20,21 +31,6 @@
   function around the line. So does the notification, if there is no automatic fix.
   Redlyne sends nothing: the request is only in your clipboard, and the lines on
   which it has marked a secret are left out.
-
-## [0.3.0] - 2027-01-13
-
-### Added
-- **New lines are checked by themselves.** Redlyne reads a Python file when you
-  open or save it, also when another program has written it, and marks the
-  problems in the lines that have changed since the last commit or, outside of
-  a Git repository, since the file was opened. An old line is marked only if
-  the change makes it unsafe. Nothing pops up, and nothing has to be selected.
-  The setting `redlyne.checkNewLines` turns it off.
-- **A command for the terminal.** `pip install redlyne` installs `redlyne`, which
-  checks a pasted piece of code, files, or only what is new: with `--changed`
-  since the last commit, with `--staged` in the next one (for a `pre-commit`
-  hook), with `--since main` since a branch was left. It says what is wrong and
-  changes nothing. `--json` is for other programs.
 - **Seven new rules** (169 in all). They find the key that encrypts or signs
   written in the code (`jwt.encode(data, "...")`, `AES.new(KEY, ...)`, also as the
   default of `os.environ.get()`), a dictionary of passwords that a login looks
