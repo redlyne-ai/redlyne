@@ -1,3 +1,4 @@
+const path = require('path');
 const vscode = require('vscode');
 
 const { nameOf } = require('./Diagnostics');
@@ -64,11 +65,19 @@ class AskAssistant {
 }
 
 
+/** The path of a file in its workspace. Of any other only the name: the folders can have that of the user in them. */
+function nameIn(uri) {
+    // (of a cell VS Code would give all of the path)
+    const name = vscode.workspace.asRelativePath(vscode.Uri.file(uri.fsPath));
+    return path.isAbsolute(name) ? path.basename(name) : name;
+}
+
+
 /** What to ask about some findings. The lines with `secrets` are left out of the code. */
 function requestFor(document, findings, secrets) {
     const lines = Array.from({ length: document.lineCount }, (_, i) => document.lineAt(i).text);
     const isCell = document.uri.scheme === 'vscode-notebook-cell';
-    const name = '`' + vscode.workspace.asRelativePath(document.uri) + '`';
+    const name = '`' + nameIn(document.uri) + '`';
     const where = document.isUntitled ? 'this code' : isCell ? `a cell of ${name}` : name;
 
     const wanted = new Map();  // what must be true afterwards, and for which weaknesses

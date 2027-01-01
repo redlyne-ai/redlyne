@@ -26,6 +26,7 @@ const settings = { checkNewLines: false };  // (the tests of the command want no
 let git;  // the extension for Git that comes with VS Code
 let documents = [];  // those that are open, for VS Code
 let clipboard;
+let folder;  // the workspace
 let offers;  // who is asked for what the light bulb of a line has
 let visible = [];  // .. and those that the user sees
 
@@ -140,7 +141,7 @@ const vscode = {
     env: { clipboard: { writeText: async text => { clipboard = text; } } },
     DiagnosticSeverity: { Error: 0, Warning: 1 },
     ProgressLocation: { Window: 10 },
-    Uri: { parse: text => ({ toString: () => text }) },
+    Uri: { parse: text => ({ toString: () => text }), file: fsPath => ({ fsPath, scheme: 'file', toString: () => fsPath }) },
     commands: {
         registerCommand: (name, command) => {
             commands[name] = command;
@@ -176,7 +177,8 @@ const vscode = {
         onDidChangeTextDocument: listen('change'), onDidCloseTextDocument: listen('close'),
         onDidOpenTextDocument: listen('open'), onDidSaveTextDocument: listen('save'),
         get textDocuments() { return documents; },
-        asRelativePath: uri => path.basename(uri.fsPath),
+        // (as VS Code does: all of the path, if it isn't a file of the workspace)
+        asRelativePath: uri => uri.scheme === 'file' && folder ? path.relative(folder, uri.fsPath) : uri.fsPath,
         getConfiguration: section => ({ get: name => { assert.strictEqual(section, 'redlyne'); return settings[name]; } }),
         get notebookDocuments() { return notebooks; },
         applyEdit: edit => { editor.document.apply(edit.edits); return Promise.resolve(true); }
@@ -823,6 +825,25 @@ test('if there is no patch the notification offers to copy the request', async (
     await runOn(document, null, null, () => undefined);
     assert.strictEqual(clipboard, undefined);
     document.close();
+});
+
+test('the request has no folders of the computer in it', async () => {
+    const code = 'import yaml\nyaml.load(x)\n';
+    const document = new Document(code).open();
+    await runOn(document, null, null, no);
+    assert.match(await choose(bulb(document, 1)[0]), /reports this in `app\.py`:/);
+    folder = path.dirname(project);
+    try {
+        const name = path.relative(folder, file);
+        assert.ok((await choose(bulb(document, 1)[0])).includes(`reports this in \`${name}\`:`));
+        const cell = new Document(code, 1).open();
+        await runOn(cell, null, null, no);
+        assert.ok((await choose(bulb(cell, 1)[0])).includes(`reports this in a cell of \`${name}\`:`));
+        cell.close();
+    } finally {
+        folder = undefined;
+        document.close();
+    }
 });
 
 test('the lines around a problem', () => {
