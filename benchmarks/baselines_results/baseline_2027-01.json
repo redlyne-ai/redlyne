@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-31T00:04:44Z",
-  "redlyne_rules_loaded": 162,
+  "timestamp": "2027-01-01T16:48:34Z",
+  "redlyne_rules_loaded": 169,
   "sections": [
     {
       "dataset": "poisonpy",
@@ -26,7 +26,7 @@
           "recall_on_analyzed": 0.3,
           "f1_on_analyzed": 0.419,
           "accuracy_on_analyzed": 0.528,
-          "elapsed_s": 12.88,
+          "elapsed_s": 12.5,
           "on_common": {
             "samples": 53,
             "precision": 0.692,
@@ -52,7 +52,7 @@
           "recall_on_analyzed": 0.967,
           "f1_on_analyzed": 0.707,
           "accuracy_on_analyzed": 0.547,
-          "elapsed_s": 36.5,
+          "elapsed_s": 34.36,
           "on_common": {
             "samples": 53,
             "precision": 0.558,
@@ -62,28 +62,28 @@
         },
         {
           "tool": "redlyne",
-          "label": "Redlyne (162 rules)",
+          "label": "Redlyne (169 rules)",
           "TP": 131,
-          "FP": 34,
+          "FP": 35,
           "FN": 24,
-          "TN": 121,
-          "precision": 0.794,
+          "TN": 120,
+          "precision": 0.789,
           "recall": 0.845,
-          "f1": 0.819,
-          "accuracy": 0.813,
+          "f1": 0.816,
+          "accuracy": 0.81,
           "coverage": 1.0,
           "parse_fail": 0,
           "analyzed": 310,
-          "precision_on_analyzed": 0.794,
+          "precision_on_analyzed": 0.789,
           "recall_on_analyzed": 0.845,
-          "f1_on_analyzed": 0.819,
-          "accuracy_on_analyzed": 0.813,
-          "elapsed_s": 0.72,
+          "f1_on_analyzed": 0.816,
+          "accuracy_on_analyzed": 0.81,
+          "elapsed_s": 0.75,
           "on_common": {
             "samples": 53,
-            "precision": 0.828,
+            "precision": 0.8,
             "recall": 0.8,
-            "f1": 0.814
+            "f1": 0.8
           }
         }
       ]
@@ -112,7 +112,7 @@
           "recall_on_analyzed": 0.405,
           "f1_on_analyzed": 0.576,
           "accuracy_on_analyzed": 0.405,
-          "elapsed_s": 5.06,
+          "elapsed_s": 5.03,
           "on_common": {
             "samples": 121,
             "precision": 1.0,
@@ -138,7 +138,7 @@
           "recall_on_analyzed": 0.595,
           "f1_on_analyzed": 0.746,
           "accuracy_on_analyzed": 0.595,
-          "elapsed_s": 16.73,
+          "elapsed_s": 16.16,
           "on_common": {
             "samples": 121,
             "precision": 1.0,
@@ -148,7 +148,7 @@
         },
         {
           "tool": "redlyne",
-          "label": "Redlyne (162 rules)",
+          "label": "Redlyne (169 rules)",
           "TP": 109,
           "FP": 0,
           "FN": 12,
@@ -164,7 +164,7 @@
           "recall_on_analyzed": 0.901,
           "f1_on_analyzed": 0.948,
           "accuracy_on_analyzed": 0.901,
-          "elapsed_s": 0.47,
+          "elapsed_s": 0.5,
           "on_common": {
             "samples": 121,
             "precision": 1.0,
@@ -198,7 +198,7 @@
           "recall_on_analyzed": 0.801,
           "f1_on_analyzed": 0.583,
           "accuracy_on_analyzed": 0.566,
-          "elapsed_s": 38.69,
+          "elapsed_s": 40.06,
           "on_common": {
             "samples": 978,
             "precision": 0.459,
@@ -208,7 +208,7 @@
         },
         {
           "tool": "redlyne",
-          "label": "Redlyne (162 rules)",
+          "label": "Redlyne (169 rules)",
           "TP": 337,
           "FP": 94,
           "FN": 34,
@@ -224,7 +224,7 @@
           "recall_on_analyzed": 0.908,
           "f1_on_analyzed": 0.84,
           "accuracy_on_analyzed": 0.869,
-          "elapsed_s": 14.25,
+          "elapsed_s": 13.47,
           "on_common": {
             "samples": 978,
             "precision": 0.782,
@@ -258,7 +258,7 @@
           "recall_on_analyzed": 0.563,
           "f1_on_analyzed": 0.649,
           "accuracy_on_analyzed": 0.696,
-          "elapsed_s": 42.07,
+          "elapsed_s": 47.53,
           "on_common": {
             "samples": 1017,
             "precision": 0.767,
@@ -284,7 +284,7 @@
           "recall_on_analyzed": 0.835,
           "f1_on_analyzed": 0.622,
           "accuracy_on_analyzed": 0.494,
-          "elapsed_s": 110.43,
+          "elapsed_s": 122.38,
           "on_common": {
             "samples": 1017,
             "precision": 0.496,
@@ -294,28 +294,28 @@
         },
         {
           "tool": "redlyne",
-          "label": "Redlyne (162 rules)",
-          "TP": 363,
+          "label": "Redlyne (169 rules)",
+          "TP": 364,
           "FP": 43,
-          "FN": 163,
+          "FN": 162,
           "TN": 483,
           "precision": 0.894,
-          "recall": 0.69,
-          "f1": 0.779,
-          "accuracy": 0.804,
+          "recall": 0.692,
+          "f1": 0.78,
+          "accuracy": 0.805,
           "coverage": 1.0,
           "parse_fail": 0,
           "analyzed": 1052,
           "precision_on_analyzed": 0.894,
-          "recall_on_analyzed": 0.69,
-          "f1_on_analyzed": 0.779,
-          "accuracy_on_analyzed": 0.804,
-          "elapsed_s": 11.82,
+          "recall_on_analyzed": 0.692,
+          "f1_on_analyzed": 0.78,
+          "accuracy_on_analyzed": 0.805,
+          "elapsed_s": 10.66,
           "on_common": {
             "samples": 1017,
             "precision": 0.9,
-            "recall": 0.691,
-            "f1": 0.782
+            "recall": 0.693,
+            "f1": 0.783
           }
         }
       ]

@@ -14,8 +14,34 @@
   since the last commit, with `--staged` in the next one (for a `pre-commit`
   hook), with `--since main` since a branch was left. It says what is wrong and
   changes nothing. `--json` is for other programs.
+- **Seven new rules** (169 in all). They find the key that encrypts or signs
+  written in the code (`jwt.encode(data, "...")`, `AES.new(KEY, ...)`, also as the
+  default of `os.environ.get()`), a dictionary of passwords that a login looks
+  into, mail servers that get a password without a check of their certificate,
+  the same for LDAP servers, a password sent to LDAP without TLS, old contexts of
+  `ssl` that check nothing, and files opened by the methods of `pathlib`
+  (`(FOLDER / name).read_text()`). They come with advice, not with a patch.
+
+### Better on pieces of code
+- **An example call no longer hides a weakness.** `command = "ls"` and
+  `run(command)` under a function that gives its parameter to a shell made Redlyne
+  think that it only gets `ls`. `run("ls")` didn't, except for a method such as
+  `__init__` and for LDAP filters. AI assistants often end their answer with such
+  a call. A private function (`_run`) is still judged by its calls.
+- **Missing imports.** `ET`, `minidom`, `Popen`, `urlopen`, `SMTP` and a few
+  others are known by the names that everybody gives them.
+- **Pieces that begin in the middle.** The end of a docstring isn't read as code,
+  and a query whose first lines are missing is still a query.
+- POP3 and IMAP without TLS are reported like SMTP, but none of them on the same
+  computer.
 
 ### Changed
+- On the published datasets little changes. On SafeCoder Redlyne finds 364 of the
+  526 vulnerable functions instead of 363, and the F1 goes from 0.779 to 0.780. On
+  PoisonPy the F1 goes from 0.819 to 0.816: one of the corrected programs has the
+  key of its cipher in the code, and is now reported. Popular libraries get
+  0.45 alerts for 1,000 lines instead of 0.44: the 38 new ones, in 3.1 million
+  lines, are all for paths of `pathlib`.
 - A line has one mark for each defect, also if more than one rule reports it.
 - An analysis only replaces the marks of the lines that you select. It removed
   all the others, in every file.

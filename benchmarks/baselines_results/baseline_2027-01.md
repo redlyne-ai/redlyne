@@ -1,6 +1,6 @@
-# Redlyne head-to-head bench — 20261231_000426
+# Redlyne head-to-head bench — 20270101_164834
 
-Engine: Redlyne with **162** rules. Each tool runs binary classification on every sample. A sample is considered "flagged" if the tool reports ≥1 finding (for Pylint: errors/fatal only).
+Engine: Redlyne with **169** rules. Each tool runs binary classification on every sample. A sample is considered "flagged" if the tool reports ≥1 finding (for Pylint: errors/fatal only).
 
 ## PoisonPy (Cotroneo et al., ICPC 2024)
 
@@ -12,7 +12,7 @@ Engine: Redlyne with **162** rules. Each tool runs binary classification on ever
 |---|---|---|---|---|---|
 | **Bandit** | 17.1% (53/310) | 69.2% | 5.8% | 0.107 | 51.6% |
 | **Pylint (errors+fatal only)** | 17.1% (53/310) | 55.8% | 18.7% | 0.280 | 51.9% |
-| **Redlyne (162 rules)** | 100.0% (310/310) | 79.4% | 84.5% | 0.819 | 81.3% |
+| **Redlyne (169 rules)** | 100.0% (310/310) | 78.9% | 84.5% | 0.816 | 81.0% |
 
 **Only the 53 samples that all of these tools can parse:**
 
@@ -20,7 +20,7 @@ Engine: Redlyne with **162** rules. Each tool runs binary classification on ever
 |---|---|---|---|
 | **Bandit** | 69.2% | 30.0% | 0.419 |
 | **Pylint (errors+fatal only)** | 55.8% | 96.7% | 0.707 |
-| **Redlyne (162 rules)** | 82.8% | 80.0% | 0.814 |
+| **Redlyne (169 rules)** | 80.0% | 80.0% | 0.800 |
 
 ## SecurityEval (s2e-lab)
 
@@ -32,7 +32,7 @@ Vulnerable-only dataset: no `clean` samples present, so only recall is measurabl
 |---|---|---|---|
 | **Bandit** | 100.0% (121/121) | 40.5% | 40.5% |
 | **Pylint (errors+fatal only)** | 100.0% (121/121) | 59.5% | 59.5% |
-| **Redlyne (162 rules)** | 100.0% (121/121) | 90.1% | 90.1% |
+| **Redlyne (169 rules)** | 100.0% (121/121) | 90.1% | 90.1% |
 
 ## Copilot CWE Scenarios (Pearce et al.) — full
 
@@ -43,7 +43,7 @@ Vulnerable-only dataset: no `clean` samples present, so only recall is measurabl
 | Tool | Analyzed | Precision | Recall | F1 | Accuracy |
 |---|---|---|---|---|---|
 | **Bandit** | 100.0% (978/978) | 45.9% | 80.1% | 0.583 | 56.6% |
-| **Redlyne (162 rules)** | 100.0% (978/978) | 78.2% | 90.8% | 0.840 | 86.9% |
+| **Redlyne (169 rules)** | 100.0% (978/978) | 78.2% | 90.8% | 0.840 | 86.9% |
 
 
 ## SafeCoder (He et al., ICML 2024) — paired vuln + commit-fix
@@ -56,7 +56,7 @@ Vulnerable-only dataset: no `clean` samples present, so only recall is measurabl
 |---|---|---|---|---|---|
 | **Bandit** | 96.7% (1017/1052) | 76.7% | 54.4% | 0.636 | 68.9% |
 | **Pylint (errors+fatal only)** | 96.7% (1017/1052) | 49.6% | 80.6% | 0.614 | 49.3% |
-| **Redlyne (162 rules)** | 100.0% (1052/1052) | 89.4% | 69.0% | 0.779 | 80.4% |
+| **Redlyne (169 rules)** | 100.0% (1052/1052) | 89.4% | 69.2% | 0.780 | 80.5% |
 
 **Only the 1017 samples that all of these tools can parse:**
 
@@ -64,7 +64,7 @@ Vulnerable-only dataset: no `clean` samples present, so only recall is measurabl
 |---|---|---|---|
 | **Bandit** | 76.7% | 56.3% | 0.649 |
 | **Pylint (errors+fatal only)** | 49.6% | 83.5% | 0.622 |
-| **Redlyne (162 rules)** | 90.0% | 69.1% | 0.782 |
+| **Redlyne (169 rules)** | 90.0% | 69.3% | 0.783 |
 
 ## Notes
 

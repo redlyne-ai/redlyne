@@ -8296,3 +8296,11 @@ for name, phone in find_by_mail(connection, "anna@example.com"):
 ## right: a search that is not LDAP
 def find(index, text):
     return index.search("books", f"({text})")
+
+## right: a name of a protocol given to HMAC, and the secret after it
+import hashlib
+import hmac
+def master_key(seed):
+    return hmac.new(b"Bitcoin seed", seed, hashlib.sha512).digest()
+def web_app(bot_token):
+    return hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()

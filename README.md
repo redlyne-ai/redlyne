@@ -36,7 +36,7 @@ Redlyne sits in your editor: select a snippet, run **Redlyne: Run Analysis**, an
 ## Features
 
 - **Built for AI, runs without AI** — deterministic rule engine, no LLM, no hallucinations, every flag is reproducible
-- **Research-based rule set** — 162 rules for 70 weaknesses (CWE), 58 of them in the lists of the OWASP Top 10:2025, developed on the [SecurityEval](https://github.com/s2e-lab/SecurityEval), [Copilot CWE Scenarios](https://zenodo.org/records/5225651), [PoisonPy](https://github.com/dessertlab/Targeted-Data-Poisoning-Attacks) and [SafeCoder](https://github.com/eth-sri/safecoder) benchmarks
+- **Research-based rule set** — 169 rules for 70 weaknesses (CWE), 58 of them in the lists of the OWASP Top 10:2025, developed on the [SecurityEval](https://github.com/s2e-lab/SecurityEval), [Copilot CWE Scenarios](https://zenodo.org/records/5225651), [PoisonPy](https://github.com/dessertlab/Targeted-Data-Poisoning-Attacks) and [SafeCoder](https://github.com/eth-sri/safecoder) benchmarks
 - **Quiet on correct code** — values that were checked, escaped, quoted, or given to a query as its parameters aren't reported
 - **Checks what is new by itself** — when you open or save a file, only the lines that you or an AI assistant have just added, without a selection and without pop-ups. [You can turn it off](#new-lines)
 - **Static vulnerability detection** on Python code selected in the editor
@@ -47,15 +47,15 @@ Redlyne sits in your editor: select a snippet, run **Redlyne: Run Analysis**, an
 
 ## What's inside
 
-- **162 deterministic detection rules** for 70 weaknesses, with their **OWASP Top 10:2025** categories — see the [full list in COVERAGE.md](COVERAGE.md)
+- **169 deterministic detection rules** for 70 weaknesses, with their **OWASP Top 10:2025** categories — see the [full list in COVERAGE.md](COVERAGE.md)
 - **Values are followed** from where they come in (a request, a form, `input()`, the JSON of a message) to where they may do harm, through the variables and the functions of the file
-- **60 rules say how to fix the code**, and 27 of them can rewrite it: they keep the indentation, add the imports that are missing, and leave the code as it is where a check on the file says that the replacement wouldn't work
+- **67 rules say how to fix the code**, and 27 of them can rewrite it: they keep the indentation, add the imports that are missing, and leave the code as it is where a check on the file says that the replacement wouldn't work
 - **Any fragment** of code can be checked, also one that Python can't parse
 - **Less than 0.1 s** for a short file, with the start of Python ([more about it](#speed))
 
 ## Measured performance
 
-*Measured in December 2026 with the 162 rules of this version, Semgrep in May 2026. The reports are in [`benchmarks/`](benchmarks/), except for the figures of version 0.1.2 and of Semgrep, the speed and those without OpenStack Cinder, and [you can make them again](#reproducibility).*
+*Measured in January 2027 with the 169 rules of this version, Semgrep in May 2026. The reports are in [`benchmarks/`](benchmarks/), except for the figures of version 0.1.2 and of Semgrep, the speed and those without OpenStack Cinder, and [you can make them again](#reproducibility).*
 
 ### Alerts on correct code
 
@@ -63,7 +63,7 @@ Nearly all of the code that people write is right, so a tool is only useful if i
 
 | Code | Alerts | In version 0.1.2 |
 |---|---|---|
-| 41 well-known Python libraries, 3.1 million lines | **0.4 for 1,000 lines** | 5.7 |
+| 41 well-known Python libraries, 3.1 million lines | **0.45 for 1,000 lines** | 5.7 |
 | 526 functions of real projects after their security fix ([SafeCoder](https://github.com/eth-sri/safecoder)) | **43 functions** | 241 |
 
 The rules were developed on this code, too, so other correct code may get more alerts.
@@ -77,14 +77,14 @@ What changed from version 0.1.2, and what it costs, is in the [changelog](CHANGE
 | Dataset | | Bandit | Semgrep ¹ | Pylint ² | Redlyne |
 |---|---|---|---|---|---|
 | **[SafeCoder](https://github.com/eth-sri/safecoder)** — 526 functions of real projects, before and after their security fix ⁴ | Precision | 76.7% | 85.1% | 49.6% | **89.4%** |
-|  | Recall | 54.4% | 36.9% | 80.6% | **69.0%** |
-|  | F1 | 0.636 | 0.515 | 0.614 | **0.779** |
+|  | Recall | 54.4% | 36.9% | 80.6% | **69.2%** |
+|  | F1 | 0.636 | 0.515 | 0.614 | **0.780** |
 | **[Copilot CWE Scenarios](https://zenodo.org/records/5225651)** — 978 programs completed by GitHub Copilot, 371 of them with the weakness of their scenario ³ | Precision | 45.9% | – | – | **78.2%** |
 |  | Recall | 80.1% | – | – | **90.8%** |
 |  | F1 | 0.583 | – | – | **0.840** |
-| **[PoisonPy](https://github.com/dessertlab/Targeted-Data-Poisoning-Attacks)** — 155 vulnerable programs and their corrected versions ⁴ | Precision | 69.2% | 69.6% | 55.8% | **79.4%** |
+| **[PoisonPy](https://github.com/dessertlab/Targeted-Data-Poisoning-Attacks)** — 155 vulnerable programs and their corrected versions ⁴ | Precision | 69.2% | 69.6% | 55.8% | **78.9%** |
 |  | Recall | 5.8% | 20.6% | 18.7% | **84.5%** |
-|  | F1 | 0.107 | 0.318 | 0.280 | **0.819** |
+|  | F1 | 0.107 | 0.318 | 0.280 | **0.816** |
 | **[SecurityEval](https://github.com/s2e-lab/SecurityEval)** — 121 vulnerable programs ⁴ | Recall | 40.5% | 34.7% | 59.5% | **90.1%** |
 
 ¹ Measured in May 2026 with its `auto` rules, which change over time. It wasn't measured on Copilot with the labels used here.
@@ -94,10 +94,10 @@ What changed from version 0.1.2, and what it costs, is in the [changelog](CHANGE
 
 What the numbers say:
 
-- **On the functions of SafeCoder Redlyne has the best precision and the best F1 of the four tools, and on the Copilot programs better ones than Bandit**, the only other tool compared there. Bandit finds fewer of the vulnerable functions of SafeCoder (286, Redlyne 363) and reports twice as many of the corrected ones (87, Redlyne 43).
+- **On the functions of SafeCoder Redlyne has the best precision and the best F1 of the four tools, and on the Copilot programs better ones than Bandit**, the only other tool compared there. Bandit finds fewer of the vulnerable functions of SafeCoder (286, Redlyne 364) and reports twice as many of the corrected ones (87, Redlyne 43).
 - **Bandit and Pylint need code that Python can parse.** PoisonPy keeps its programs without the indentation of their blocks, so they can read only 53 of the 310: their figures there say little. Semgrep reads such code in part: in 43 of the 310 it had errors and found nothing, and on the other 267 its F1 is 0.335. Of SafeCoder Bandit and Pylint can read 1,017 of the 1,052 functions.
-- **Not every label is right.** Part of the PoisonPy programs that Redlyne "misses" are harmless, such as a command given as a list, without a shell. And 7 of its 34 "wrong" alerts there are only for `os.chmod(path, 600)` or `400`: without `0o` these numbers let the group change the file.
-- **These programs aren't new to Redlyne.** Its rules were developed with all four datasets, which are made of single functions and short programs, so expect less on other code. One project, OpenStack Cinder, gives 65 of the 526 functions of SafeCoder; without it the F1 is 0.789 for Redlyne and 0.683 for Bandit.
+- **Not every label is right.** Part of the PoisonPy programs that Redlyne "misses" are harmless, such as a command given as a list, without a shell. And 7 of its 35 "wrong" alerts there are only for `os.chmod(path, 600)` or `400`: without `0o` these numbers let the group change the file. Another one is for the key of a cipher that is written in the code.
+- **These programs aren't new to Redlyne.** Its rules were developed with all four datasets, which are made of single functions and short programs, so expect less on other code. One project, OpenStack Cinder, gives 65 of the 526 functions of SafeCoder; without it the F1 is 0.791 for Redlyne and 0.683 for Bandit.
 
 ### Patches
 
@@ -118,9 +118,9 @@ Median time to check one file from the command line, on a laptop, with the start
 
 | File | Time |
 |---|---|
-| Short programs (12 lines) | 79 ms |
-| `shlex.py` of Python (350 lines) | 264 ms |
-| `smtplib.py` of Python (1,140 lines) | 482 ms |
+| Short programs (12 lines) | 82 ms |
+| `shlex.py` of Python (350 lines) | 287 ms |
+| `smtplib.py` of Python (1,140 lines) | 518 ms |
 | `tarfile.py` of Python (2,614 lines) | 1.1 s |
 
 Redlyne is made for snippets and files of a few hundred lines. When only some lines are selected it still reads the whole file, to know where their values come from.
@@ -230,7 +230,7 @@ Redlyne is in **early access**. The detection engine is fast, cross-platform, an
 
 - **Platform**: Windows, macOS, Linux — single Python codebase, no platform shims.
 - **Performance**: a short file takes **less than 0.1 s**, one of 2,614 lines about 1 s ([more about it](#speed)).
-- **Rule coverage**: 162 detection rules, 27 of them with a replacement. [COVERAGE.md](COVERAGE.md) says what they find and what they don't.
+- **Rule coverage**: 169 detection rules, 27 of them with a replacement. [COVERAGE.md](COVERAGE.md) says what they find and what they don't.
 - **Languages**: Python only. Other languages may follow based on demand.
 
 If something doesn't work the way you expect, please [open an issue](https://github.com/redlyne-ai/redlyne/issues) — we read everything.
@@ -239,7 +239,7 @@ If something doesn't work the way you expect, please [open an issue](https://git
 
 - Detection and remediation depend on the bundled rule set; novel or obfuscated patterns may not be flagged.
 - Redlyne reads one file at a time. It doesn't know what the functions of other files return or check, nor what a function is called with there: `def read(path): return open(path)` isn't reported, `open(FOLDER + name)` is.
-- Passwords, keys and tokens in the code are found by the name of what gets them (`DB_PASSWORD = "..."`, `{"password": "..."}`, `OpenAI(api_key="...")`), or by their form: a password in an address, a private key, the keys of 15 services such as AWS, GitHub and OpenAI. A secret without a name isn't found: `login("root", "...")`, `auth=("root", "...")`, `jwt.encode(data, "...")`. Places to fill in, such as `"your_password"`, are left alone, but not in the secret key of a Flask app, where they work as they are.
+- Passwords, keys and tokens in the code are found by the name of what gets them (`DB_PASSWORD = "..."`, `{"password": "..."}`, `OpenAI(api_key="...")`), or by their form: a password in an address, a private key, the keys of 15 services such as AWS, GitHub and OpenAI. So are the key that encrypts or signs (`jwt.encode(data, "...")`) and a dictionary of passwords, if the file compares them. Other secrets without a name aren't found: `login("root", "...")`, `auth=("root", "...")`. Places to fill in, such as `"your_password"`, are left alone, but not in the secret key of a Flask app, where they work as they are.
 - Missing checks of who may do what, wrong business logic and vulnerable versions of packages are out of its reach. Only a page that changes something without the login that most pages of its file ask for is reported.
 - A single statement without the rest of its program may not provide enough signal. If you select it inside its file, Redlyne also reads what is around it.
 - [COVERAGE.md](COVERAGE.md) has the details, with the results for each weakness.

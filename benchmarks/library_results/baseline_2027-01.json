@@ -3,8 +3,8 @@
   "packages": 41,
   "files": 7142,
   "lines": 3077554,
-  "alerts": 1362,
-  "alerts_per_1000_lines": 0.44,
+  "alerts": 1400,
+  "alerts_per_1000_lines": 0.45,
   "by_rule": {
     "WITH-OPEN-001": 354,
     "SQL-NAME-IN-QUERY-001": 75,
@@ -16,6 +16,7 @@
     "MAKEDIRS-001": 46,
     "EVAL-001": 46,
     "RANDOM-001": 40,
+    "PATH-METHOD-001": 38,
     "SQL-VALUE-IN-QUERY-001": 37,
     "MD5-001": 28,
     "SHUTIL-MOVE-001": 26,
@@ -84,13 +85,14 @@
       "version": "3.8.4",
       "files": 44,
       "lines": 19476,
-      "seconds": 10.855498583987355,
+      "seconds": 5.703054542071186,
       "alerts": {
         "SHA1-001": 2,
         "CERT-001": 1,
         "CHECK-HOSTNAME-001": 1,
         "PICKLE-FAILURE-001": 1,
         "REQUEST-ARGS-001": 2,
+        "PATH-METHOD-001": 1,
         "FILE-RESPONSE-001": 1,
         "HTML-TEXT-002": 1,
         "HTML-TEXT-001": 1
@@ -101,7 +103,7 @@
       "version": "4.11.2",
       "files": 9,
       "lines": 6511,
-      "seconds": 3.7023569169687107,
+      "seconds": 2.000415457994677,
       "alerts": {
         "XML-PARSER-001": 1,
         "WITH-OPEN-001": 1
@@ -112,10 +114,10 @@
       "version": "8.1.8",
       "files": 16,
       "lines": 10205,
-      "seconds": 5.78716412500944,
+      "seconds": 3.1661764170276,
       "alerts": {
-        "SUBPROCESS-002": 1,
-        "SUBPROCESS-SHELL-001": 1
+        "SUBPROCESS-SHELL-001": 1,
+        "SUBPROCESS-002": 1
       }
     },
     {
@@ -123,7 +125,7 @@
       "version": "23.1.0",
       "files": 134,
       "lines": 40226,
-      "seconds": 29.987164791091345,
+      "seconds": 15.123079209006391,
       "alerts": {
         "WITH-OPEN-001": 13,
         "OS-REMOVE-001": 3,
@@ -143,11 +145,11 @@
       "version": "2.20.0",
       "files": 132,
       "lines": 45596,
-      "seconds": 34.92696395900566,
+      "seconds": 17.37106820801273,
       "alerts": {
-        "OS-REMOVE-001": 7,
         "WITH-OPEN-001": 13,
         "SHUTIL-MOVE-001": 6,
+        "OS-REMOVE-001": 7,
         "MAKEDIRS-001": 10,
         "ELEMENTTREE-CONFIGURATION-001": 3,
         "OS-REMOVE-USER-INPUT-001": 1,
@@ -161,7 +163,7 @@
       "version": "0.115.5",
       "files": 44,
       "lines": 17847,
-      "seconds": 9.969739000080153,
+      "seconds": 4.993843541946262,
       "alerts": {
         "REQUEST-ARGS-001": 3,
         "HTML-TEXT-001": 2
@@ -172,7 +174,7 @@
       "version": "2023.6.0",
       "files": 41,
       "lines": 15900,
-      "seconds": 10.791814583004452,
+      "seconds": 5.364849415956996,
       "alerts": {
         "PICKLE-FAILURE-001": 2,
         "WITH-OPEN-001": 5,
@@ -187,12 +189,12 @@
       "version": "3.1.43",
       "files": 37,
       "lines": 18540,
-      "seconds": 10.889418917009607,
+      "seconds": 5.586466875043698,
       "alerts": {
         "SUBPROCESS-002": 1,
         "WITH-OPEN-001": 6,
-        "MAKEDIRS-001": 2,
         "GIT-CLONE-001": 1,
+        "MAKEDIRS-001": 2,
         "OS-REMOVE-001": 5,
         "SHUTIL-MOVE-001": 1,
         "OS-CHMOD-001": 1
@@ -203,19 +205,20 @@
       "version": "5.6.0",
       "files": 142,
       "lines": 39235,
-      "seconds": 29.528061000048183,
+      "seconds": 14.464318125043064,
       "alerts": {
-        "EVAL-001": 2,
         "EXEC-001": 6,
+        "EVAL-001": 2,
         "MD5-001": 3,
+        "PATH-METHOD-001": 7,
         "WITH-OPEN-001": 11,
         "INPUT-001": 1,
         "REQUESTS-VERIFY-001": 1,
         "REQUEST-ARGS-001": 22,
         "REDIRECT-VAR-CONCAT-001": 2,
         "FILE-RESPONSE-001": 4,
-        "OS-REMOVE-001": 1,
         "OS-REMOVE-USER-INPUT-001": 1,
+        "OS-REMOVE-001": 1,
         "SET-COOKIE-001": 1,
         "SLOW-REGEX-001": 1
       }
@@ -225,13 +228,13 @@
       "version": "0.27.2",
       "files": 24,
       "lines": 9159,
-      "seconds": 5.8409314170712605,
+      "seconds": 2.6710951250279322,
       "alerts": {
-        "URANDOM-001": 1,
         "SHA1-001": 1,
+        "URANDOM-001": 1,
         "REQUEST-ARGS-001": 9,
-        "CHECK-HOSTNAME-001": 1,
         "CERT-001": 1,
+        "CHECK-HOSTNAME-001": 1,
         "SET-COOKIE-001": 3
       }
     },
@@ -240,10 +243,11 @@
       "version": "0.26.2",
       "files": 109,
       "lines": 41788,
-      "seconds": 25.06890974997077,
+      "seconds": 12.85385491605848,
       "alerts": {
-        "MAKEDIRS-001": 4,
+        "PATH-METHOD-001": 13,
         "WITH-OPEN-001": 7,
+        "MAKEDIRS-001": 4,
         "JSON-LOADS-001": 3,
         "SYMLINK-001": 1,
         "SHUTIL-MOVE-001": 2,
@@ -260,21 +264,22 @@
       "version": "8.20.0",
       "files": 163,
       "lines": 51744,
-      "seconds": 29.505576458992437,
+      "seconds": 15.212527293013409,
       "alerts": {
         "COMMAND-TEXT-001": 2,
+        "PATH-METHOD-001": 1,
         "SHA1-001": 1,
         "EVAL-001": 17,
         "WITH-OPEN-001": 5,
         "URANDOM-001": 1,
         "SUBPROCESS-SHELL-001": 4,
         "SUBPROCESS-002": 5,
+        "OS-SYSTEM-VAR-001": 2,
         "SYS-PATH-INSERT-001": 1,
         "OS-SYSTEM-002": 2,
         "EXEC-001": 7,
-        "OS-SYSTEM-VAR-001": 2,
-        "SHUTIL-MOVE-001": 1,
         "OS-REMOVE-001": 1,
+        "SHUTIL-MOVE-001": 1,
         "MKDIR-001": 2
       }
     },
@@ -283,7 +288,7 @@
       "version": "6.28.0",
       "files": 42,
       "lines": 8920,
-      "seconds": 5.523031375021674,
+      "seconds": 2.7903241249732673,
       "alerts": {
         "EVAL-001": 2,
         "EXEC-001": 1,
@@ -296,12 +301,12 @@
       "version": "3.1.2",
       "files": 25,
       "lines": 14233,
-      "seconds": 8.982294667046517,
+      "seconds": 5.010276083019562,
       "alerts": {
-        "MKDIR-001": 1,
-        "PICKLE-FAILURE-001": 2,
-        "OS-REMOVE-001": 1,
         "SHUTIL-MOVE-001": 1,
+        "OS-REMOVE-001": 1,
+        "PICKLE-FAILURE-001": 2,
+        "MKDIR-001": 1,
         "SHA1-001": 3,
         "WITH-OPEN-001": 3,
         "EXEC-001": 2,
@@ -313,10 +318,10 @@
       "version": "8.6.0",
       "files": 38,
       "lines": 9419,
-      "seconds": 5.24142287496943,
+      "seconds": 3.004672374925576,
       "alerts": {
-        "SSH-HOST-KEY-001": 2,
-        "BIND-FUNCTION-001": 1
+        "BIND-FUNCTION-001": 1,
+        "SSH-HOST-KEY-001": 2
       }
     },
     {
@@ -324,14 +329,14 @@
       "version": "2.12.4",
       "files": 88,
       "lines": 19299,
-      "seconds": 14.218148292042315,
+      "seconds": 7.126584874931723,
       "alerts": {
         "REQUEST-ARGS-001": 12,
         "RANDOM-001": 1,
         "WITH-OPEN-001": 9,
         "JSON-LOADS-001": 1,
-        "SHUTIL-MOVE-001": 2,
-        "OS-REMOVE-001": 2
+        "OS-REMOVE-001": 2,
+        "SHUTIL-MOVE-001": 2
       }
     },
     {
@@ -339,15 +344,16 @@
       "version": "4.0.10",
       "files": 27,
       "lines": 8607,
-      "seconds": 6.745250000036322,
+      "seconds": 3.5325796250253916,
       "alerts": {
-        "OS-REMOVE-USER-INPUT-001": 1,
         "OS-REMOVE-001": 4,
+        "OS-REMOVE-USER-INPUT-001": 1,
         "HASHLIB-001": 1,
-        "SYMLINK-001": 1,
+        "PATH-METHOD-001": 1,
         "MAKEDIRS-001": 2,
-        "ELEMENTTREE-CONFIGURATION-001": 1,
-        "SHA1-001": 1
+        "SYMLINK-001": 1,
+        "SHA1-001": 1,
+        "ELEMENTTREE-CONFIGURATION-001": 1
       }
     },
     {
@@ -355,18 +361,18 @@
       "version": "2.13.1",
       "files": 594,
       "lines": 162410,
-      "seconds": 80.74142191826832,
+      "seconds": 50.005498624872416,
       "alerts": {
         "NUMPY-LOAD-001": 5,
         "PICKLE-FAILURE-001": 2,
         "MD5-001": 4,
         "RANDOM-001": 8,
         "FILE-DIM-001": 3,
-        "MAKEDIRS-001": 1,
+        "URLLIB-OPEN-001": 1,
         "OS-REMOVE-001": 1,
-        "WITH-OPEN-001": 1,
         "ZIP-EXTRACT-001": 2,
-        "URLLIB-OPEN-001": 1
+        "MAKEDIRS-001": 1,
+        "WITH-OPEN-001": 1
       }
     },
     {
@@ -374,12 +380,13 @@
       "version": "0.0.197",
       "files": 772,
       "lines": 83969,
-      "seconds": 37.25160375004634,
+      "seconds": 24.98690512299072,
       "alerts": {
         "MD5-001": 3,
+        "PATH-METHOD-001": 4,
         "SHA1-001": 3,
-        "MAKEDIRS-001": 3,
         "WITH-OPEN-001": 5,
+        "MAKEDIRS-001": 3,
         "LXML-ETREE-003": 1,
         "HARDCODED-PASSWORD-001": 2,
         "PICKLE-FAILURE-001": 3,
@@ -389,8 +396,8 @@
         "EXEC-001": 5,
         "REQUESTS-GET-VALIDATION-001": 1,
         "EVAL-001": 1,
-        "SUBPROCESS-001": 1,
         "SUBPROCESS-SHELL-001": 1,
+        "SUBPROCESS-001": 1,
         "SQL-NAME-IN-QUERY-001": 8
       }
     },
@@ -399,14 +406,15 @@
       "version": "3.7.2",
       "files": 145,
       "lines": 122676,
-      "seconds": 65.70949849986937,
+      "seconds": 43.202029750915244,
       "alerts": {
         "WITH-OPEN-001": 1,
         "SQL-VALUE-IN-QUERY-001": 1,
         "EVAL-001": 2,
         "MD5-001": 3,
-        "MAKEDIRS-001": 1,
-        "EXEC-001": 2
+        "EXEC-001": 2,
+        "PATH-METHOD-001": 2,
+        "MAKEDIRS-001": 1
       }
     },
     {
@@ -414,7 +422,7 @@
       "version": "7.14.1",
       "files": 71,
       "lines": 8024,
-      "seconds": 3.7636379579780623,
+      "seconds": 2.382136958069168,
       "alerts": {
         "MARKUP-001": 4,
         "WITH-OPEN-001": 7,
@@ -429,7 +437,7 @@
       "version": "3.8.1",
       "files": 292,
       "lines": 129332,
-      "seconds": 61.91512433392927,
+      "seconds": 40.524827750981785,
       "alerts": {
         "PICKLE-FAILURE-001": 8,
         "URL-PARSE-001": 2,
@@ -441,13 +449,13 @@
         "SLOW-REGEX-001": 1,
         "URLLIB-OPEN-001": 2,
         "INPUT-001": 14,
-        "MD5-001": 1,
-        "OS-REMOVE-001": 1,
-        "FILE-DIM-001": 1,
         "OS-REMOVE-USER-INPUT-001": 1,
         "MAKEDIRS-001": 1,
-        "RANDOM-001": 1,
+        "MD5-001": 1,
+        "FILE-DIM-001": 1,
+        "OS-REMOVE-001": 1,
         "RANDOM-CHOICE-001": 1,
+        "RANDOM-001": 1,
         "SUBPROCESS-002": 1,
         "SUBPROCESS-SHELL-001": 1,
         "EXEC-001": 1
@@ -458,9 +466,10 @@
       "version": "2.3.3",
       "files": 298,
       "lines": 230145,
-      "seconds": 112.94469541590661,
+      "seconds": 68.03679629112594,
       "alerts": {
         "WITH-OPEN-001": 1,
+        "PATH-METHOD-001": 1,
         "JINJA2-AUTOESCAPE-001": 2,
         "LXML-ETREE-003": 6,
         "XML-PARSER-001": 3,
@@ -473,11 +482,11 @@
       "version": "3.19.0",
       "files": 1,
       "lines": 8220,
-      "seconds": 6.146453415974975,
+      "seconds": 4.02602970902808,
       "alerts": {
         "SQL-NAME-IN-QUERY-001": 23,
-        "SQL-VALUE-IN-QUERY-001": 1,
-        "MD5-001": 1
+        "MD5-001": 1,
+        "SQL-VALUE-IN-QUERY-001": 1
       }
     },
     {
@@ -485,13 +494,13 @@
       "version": "22.3.1",
       "files": 152,
       "lines": 29997,
-      "seconds": 16.869636790943332,
+      "seconds": 9.14297845796682,
       "alerts": {
         "OS-REMOVE-001": 5,
         "SUBPROCESS-SHELL-001": 1,
         "CREDENTIALS-001": 1,
-        "OS-REMOVE-USER-INPUT-001": 1,
         "WITH-OPEN-001": 6,
+        "OS-REMOVE-USER-INPUT-001": 1,
         "SHUTIL-MOVE-001": 1,
         "MKDIR-001": 1
       }
@@ -501,7 +510,7 @@
       "version": "1.8.2",
       "files": 44,
       "lines": 10318,
-      "seconds": 5.836624542018399,
+      "seconds": 3.1366406669840217,
       "alerts": {
         "EVAL-001": 1,
         "EXEC-001": 1,
@@ -513,13 +522,13 @@
       "version": "2.32.3",
       "files": 18,
       "lines": 5642,
-      "seconds": 3.30012479191646,
+      "seconds": 1.7904740830417722,
       "alerts": {
         "REQUESTS-VERIFY-001": 2,
         "REQUEST-ARGS-001": 2,
-        "SHA1-001": 2,
-        "MD5-001": 1,
         "URANDOM-001": 1,
+        "MD5-001": 1,
+        "SHA1-001": 2,
         "SET-COOKIE-001": 6
       }
     },
@@ -528,7 +537,7 @@
       "version": "15.0.0",
       "files": 100,
       "lines": 38515,
-      "seconds": 16.94339712499641,
+      "seconds": 9.498637416982092,
       "alerts": {
         "PICKLE-FAILURE-001": 1
       }
@@ -538,19 +547,20 @@
       "version": "65.6.3",
       "files": 124,
       "lines": 35808,
-      "seconds": 25.138408751110546,
+      "seconds": 14.431252541951835,
       "alerts": {
-        "OS-REMOVE-001": 13,
         "OS-REMOVE-USER-INPUT-001": 2,
+        "OS-REMOVE-001": 13,
         "OS-POPEN-001": 1,
         "INPUT-001": 2,
         "EXEC-001": 4,
         "MKDIR-001": 2,
         "WITH-OPEN-001": 16,
         "MKTEMP-001": 1,
-        "SHUTIL-MOVE-001": 3,
         "PICKLE-FAILURE-001": 2,
+        "SHUTIL-MOVE-001": 3,
         "MAKEDIRS-001": 1,
+        "PATH-METHOD-001": 1,
         "OS-SYSTEM-002": 5
       }
     },
@@ -559,11 +569,12 @@
       "version": "",
       "files": 265,
       "lines": 191899,
-      "seconds": 69.20449525001459,
+      "seconds": 49.48272558383178,
       "alerts": {
         "WITH-OPEN-001": 2,
-        "MAKEDIRS-001": 1,
         "SHUTIL-MOVE-001": 2,
+        "MAKEDIRS-001": 1,
+        "PATH-METHOD-001": 3,
         "OS-REMOVE-USER-INPUT-001": 2,
         "OS-REMOVE-001": 4,
         "MD5-001": 1,
@@ -576,14 +587,14 @@
       "version": "2.0.17",
       "files": 213,
       "lines": 206204,
-      "seconds": 87.4687661670614,
+      "seconds": 60.928180708084255,
       "alerts": {
         "SQL-NAME-IN-QUERY-001": 40,
         "SQL-VALUE-IN-QUERY-001": 26,
         "CREDENTIALS-001": 2,
         "SLOW-REGEX-001": 1,
-        "OS-REMOVE-001": 1,
         "OS-REMOVE-USER-INPUT-001": 1,
+        "OS-REMOVE-001": 1,
         "PICKLE-FAILURE-001": 5,
         "EVAL-001": 2,
         "EXEC-001": 4,
@@ -596,7 +607,7 @@
       "version": "1.0.0",
       "files": 34,
       "lines": 6584,
-      "seconds": 4.092120166984387,
+      "seconds": 2.5622439170256257,
       "alerts": {
         "REDIRECT-VAR-CONCAT-001": 2,
         "TRACEBACK-FORMAT-EXC-001": 1,
@@ -608,7 +619,7 @@
       "version": "1.40.1",
       "files": 293,
       "lines": 59248,
-      "seconds": 25.27914166613482,
+      "seconds": 17.709034834057093,
       "alerts": {
         "MD5-001": 5,
         "HASHLIB-001": 7,
@@ -626,10 +637,10 @@
       "version": "6.4",
       "files": 35,
       "lines": 24563,
-      "seconds": 10.509028665954247,
+      "seconds": 8.529088333016261,
       "alerts": {
-        "SET-COOKIE-001": 4,
         "HMAC-NEW-001": 3,
+        "SET-COOKIE-001": 4,
         "EXEC-001": 2,
         "REQUEST-ARGS-001": 9,
         "CHECK-HOSTNAME-001": 2,
@@ -644,7 +655,7 @@
       "version": "4.66.4",
       "files": 32,
       "lines": 4454,
-      "seconds": 2.1135514170164242,
+      "seconds": 1.7967230000067502,
       "alerts": {}
     },
     {
@@ -652,11 +663,11 @@
       "version": "4.46.2",
       "files": 1813,
       "lines": 1002918,
-      "seconds": 525.1000985440332,
+      "seconds": 389.2045818759361,
       "alerts": {
         "INPUT-001": 28,
-        "MAKEDIRS-001": 15,
         "WITH-OPEN-001": 188,
+        "MAKEDIRS-001": 15,
         "JSON-LOADS-001": 5,
         "REQUESTS-GET-VALIDATION-001": 2,
         "RANDOM-001": 28,
@@ -665,6 +676,7 @@
         "SLOW-REGEX-001": 3,
         "NUMPY-LOAD-001": 1,
         "RANDOM-CHOICE-001": 1,
+        "PATH-METHOD-001": 3,
         "FILE-DIM-001": 1,
         "ZIP-EXTRACT-001": 1,
         "KNOWN-KEY-001": 1,
@@ -676,7 +688,7 @@
       "version": "2.7.0",
       "files": 36,
       "lines": 11914,
-      "seconds": 5.448609082959592,
+      "seconds": 3.5314222499728203,
       "alerts": {
         "CHECK-HOSTNAME-001": 3,
         "REQUEST-ARGS-001": 2,
@@ -688,7 +700,7 @@
       "version": "0.46.0",
       "files": 40,
       "lines": 6014,
-      "seconds": 3.211670833057724,
+      "seconds": 2.0328732499619946,
       "alerts": {}
     },
     {
@@ -696,7 +708,7 @@
       "version": "2.3.6",
       "files": 52,
       "lines": 22868,
-      "seconds": 11.040911166928709,
+      "seconds": 7.273138959077187,
       "alerts": {
         "SHA1-001": 3,
         "EXEC-001": 2,
@@ -710,7 +722,7 @@
       "version": "6.0",
       "files": 17,
       "lines": 5890,
-      "seconds": 2.9385767499916255,
+      "seconds": 1.93132016598247,
       "alerts": {}
     },
     {
@@ -718,11 +730,11 @@
       "version": "3.10.9",
       "files": 586,
       "lines": 293237,
-      "seconds": 132.76094033219852,
+      "seconds": 92.04514079215005,
       "alerts": {
         "EXEC-001": 24,
-        "OS-SYSTEM-VAR-001": 3,
         "OS-SYSTEM-002": 6,
+        "OS-SYSTEM-VAR-001": 3,
         "WITH-OPEN-001": 42,
         "SOCKET-001": 1,
         "CHECK-HOSTNAME-001": 2,
@@ -739,9 +751,10 @@
         "SUBPROCESS-001": 1,
         "SET-COOKIE-001": 4,
         "URL-PARSE-001": 11,
-        "CREATE-STDLIB-CONTEXT-001": 3,
         "SUBPROCESS-SHELL-001": 4,
+        "CREATE-STDLIB-CONTEXT-001": 3,
         "PICKLE-FAILURE-001": 13,
+        "PATH-METHOD-001": 1,
         "SHUTIL-MOVE-001": 2,
         "SLOW-COMPARE-001": 1,
         "HMAC-NEW-001": 2,
@@ -755,8 +768,8 @@
         "MAKEDIRS-001": 3,
         "SYMLINK-001": 1,
         "SHA1-001": 3,
-        "FTP-001": 1,
         "REQUEST-ARGS-001": 1,
+        "FTP-001": 1,
         "XML-SAX-MAKE-PARSER-001": 2,
         "ELEMENTTREE-CONFIGURATION-001": 1,
         "XMLRPC-SERVER-001": 1

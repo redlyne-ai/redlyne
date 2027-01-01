@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-31T00:03:59Z",
-  "rules_loaded": 162,
+  "timestamp": "2027-01-01T16:43:03Z",
+  "rules_loaded": 169,
   "sections": [
     {
       "label": "SecurityEval (insecure-code only)",
@@ -13,7 +13,7 @@
       "syntax_pass_rate": 1.0,
       "regression_pass_rate": 1.0,
       "fully_clean_rate": 1.0,
-      "elapsed_s": 0.61,
+      "elapsed_s": 0.64,
       "per_rule": [
         {
           "rule": "PICKLE-FAILURE-001",
@@ -162,7 +162,7 @@
       "regression_fail": 0,
       "rate_detected_then_patched": 0.382,
       "rate_total_detected_and_patched": 0.323,
-      "elapsed_s": 0.59,
+      "elapsed_s": 0.62,
       "by_category": {
         "TPI": {
           "total": 75,

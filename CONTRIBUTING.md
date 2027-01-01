@@ -81,7 +81,7 @@ launch_tool/                # Python rule engine
   cli.py                    #   the command `redlyne` for the terminal
   new_lines.py              #   tells which lines of a text are new, as src/newLines.js does
   redlyne_engine.py         #   detection + remediation engine, single file
-  rules/                    #   Devaic v2.0 schema rules + Redlyne extensions (162 rules)
+  rules/                    #   Devaic v2.0 schema rules + Redlyne extensions (169 rules)
 tests/                      # parity tests + fixtures + bench harness
   bench_dataset.py          #   recall/precision benchmark on 4 datasets
   bench_baselines.py        #   the same datasets with Bandit, Semgrep and Pylint

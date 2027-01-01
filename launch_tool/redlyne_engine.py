@@ -10366,7 +10366,7 @@ def _written_keys(uses: _Uses) -> Iterator[ast.AST]:
                 given = call.args[:1]
         keys = uses._ask(lambda: _texts_written(uses, given[0], _SAME_KEY), None) if given else None
         is_label = keys and _called(call) == "new" and "hmac" in name.lower() and any(
-            re.search("(?i)token|secret|key|passw", ast.unparse(arg)[:200]) for arg in call.args[1:2]
+            re.search("(?i)token|secret|key|passw|seed", ast.unparse(arg)[:200]) for arg in call.args[1:2]
         )  # hmac.new(b"WebAppData", bot_token, sha256)  (a name for what the key is for, not a secret)
         if not keys or is_label or any(map(is_public, keys)) or _is_in_test(uses, call) or _is_test_file(uses):
             continue
