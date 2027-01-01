@@ -1,6 +1,6 @@
 # Change Log
 
-## [0.3.0] - 2027-01-13
+## [0.3.0] - 2027-01-02
 
 ### Added
 - **New lines are checked by themselves.** Redlyne reads a Python file when you
