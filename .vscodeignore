@@ -37,6 +37,7 @@ test.py
 .pytest_cache/**
 **/*.pyc
 pyproject.toml
+MANIFEST.in
 build/**
 dist/**
 *.egg-info/**

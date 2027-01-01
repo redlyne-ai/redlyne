@@ -1,0 +1,2 @@
+# The tests need files that are only in the repository.
+prune tests
