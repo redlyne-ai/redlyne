@@ -106,7 +106,7 @@
     "cwe": [
       "CWE-295"
     ],
-    "pattern": "\\.verify_mode[ ]*=[ ]*ssl\\.CERT_NONE",
+    "pattern": "\\.verify_mode[ ]*=[ ]*ssl\\.CERT_NONE|\\.set_verify\\([ ]*(?:\\w+\\.)*VERIFY_NONE\\b|\\b(?i:validate_certs)[ ]*=[ ]*False\\b|\\bTls\\([^#]*\\bvalidate[ ]*=[ ]*(?:ssl\\.)?CERT_NONE\\b",
     "pattern_not": [],
     "find_var": "",
     "remediation": []
@@ -128,6 +128,27 @@
     "find_var": "",
     "remediation": [],
     "pattern_not_file": "\\bset_verify\\(|\\bverify_mode\\b|\\bload_verify_locations\\(|\\bload_cert_chain\\(|\\buse_certificate\\w*\\("
+  },
+  {
+    "id": "CONTEXT-002",
+    "description": "TLS connection that checks no certificate",
+    "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
+    "pattern": "\\bssl\\.SSLContext\\([ ]*(?:protocol[ ]*=[ ]*)?ssl\\.PROTOCOL_(?:TLS|SSLv23|TLSv1_2)[ ]*\\)",
+    "pattern_not": [],
+    "find_var": "",
+    "remediation": [
+      {
+        "source": "=",
+        "replacement": "=",
+        "imports": "",
+        "comment": "ssl.SSLContext() checks nothing with this protocol: use ssl.create_default_context()"
+      }
+    ],
+    "pattern_file": "\\bserver_hostname[ ]*=|\\burlopen\\(|\\bHTTPSConnection\\(|\\bHTTPSHandler\\(",
+    "pattern_not_file": "\\bset_verify\\(|\\bverify_mode\\b|\\bcheck_hostname[ ]*=[ ]*True\\b|\\bload_verify_locations\\(|\\bload_cert_chain\\(|\\bserver_side[ ]*=[ ]*True\\b"
   },
   {
     "id": "SSH-HOST-KEY-001",

@@ -907,3 +907,39 @@ class Joined(Aggregate):
     template = "%(function)s(%(expressions)s, '%(delimiter)s')"  #!
 class JoinedSafely(Aggregate):
     template = "%(function)s(%(expressions)s)"
+
+## HARDCODED-KEY-002
+import jwt
+SIGN_WITH = "blue horse"  #!
+token = jwt.encode({"name": "anna"}, SIGN_WITH, algorithm="HS256")
+
+## HARDCODED-PASSWORD-002
+users = {"anna": "summer24", "marco": "winter23"}  #!
+def sign_in(name, password):
+    return users.get(name) == password
+
+## MAIL-LOGIN-001
+import smtplib
+server = smtplib.SMTP("smtp.example.org", 587)
+server.starttls()  #!
+server.login(user, password)
+
+## LDAP-BIND-001
+import ldap
+conn = ldap.initialize("ldap://ldap.example.org")
+conn.simple_bind_s(name, password)  #!
+
+## CONTEXT-002
+import ssl
+context = ssl.SSLContext(ssl.PROTOCOL_TLS)  #!
+safe = context.wrap_socket(sock, server_hostname="example.org")
+
+## LDAP-CERT-001
+import ldap3
+server = ldap3.Server("ldap.example.org", use_ssl=True)  #!
+server = ldap3.Server("ldap.example.org", use_ssl=True, tls=ldap3.Tls(validate=ssl.CERT_REQUIRED))
+
+## PATH-METHOD-001
+from pathlib import Path
+text = (Path("/srv/files") / name).read_text()  #!
+text = (Path("/srv/files") / "index.html").read_text()

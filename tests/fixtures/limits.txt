@@ -1,8 +1,3 @@
-## read_text
-from pathlib import Path
-def f(name):
-    return (Path("/srv/docs") / name).read_text()  #!
-
 ## render_template_string
 from flask import render_template_string
 def f(name):
@@ -45,15 +40,6 @@ from flask_login import current_user
 def f():
     return open("/data/" + current_user.name).read()  #!
 
-## several
-import os, shutil, subprocess
-from pathlib import Path
-def go(name, command):
-    os.unlink(os.path.join("/data", name))  #!
-    shutil.rmtree(os.path.join("/data", name))  #!
-    (Path("/data") / name).write_text("x")  #!
-    subprocess.getoutput(command)  #!
-
 ## a private function with constants
 def _setting(cur, name):
     cur.execute("SELECT @@%s" % name)
@@ -72,13 +58,6 @@ class Options:
             option = self.with_short(option)
             rows.append('    %s = %s' % (option, text))
 
-## a path that opens itself
-from pathlib import Path
-def read(name):
-    log = Path("/srv/chat", name + ".log")
-    with log.open() as f:  #!
-        return f.read()
-
 ## a template of jinja
 from jinja2 import Template
 def page(name):
@@ -96,10 +75,6 @@ requests.get("https://example.org", auth=("root", "hunter2"))  #!
 ## a password without a name
 def login(server):
     server.login("root", "hunter2")  #!
-
-## a key without a name
-def sign(data):
-    return jwt.encode(data, "hunter2", algorithm="HS256")  #!
 
 ## a dict of users
 USERS = {"alice": "hunter2"}  #!

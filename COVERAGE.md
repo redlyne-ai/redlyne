@@ -1,6 +1,6 @@
 # Coverage
 
-Redlyne has **162 rules** for 70 weaknesses (CWE), 58 of them in the lists of the [OWASP Top 10:2025](https://owasp.org/Top10/2025/). They are in nine of its ten categories; for A03 there is only a rule about a function that Python removed. 60 rules come with advice on how to fix the code, and 27 of these can also rewrite it.
+Redlyne has **169 rules** for 70 weaknesses (CWE), 58 of them in the lists of the [OWASP Top 10:2025](https://owasp.org/Top10/2025/). They are in nine of its ten categories; for A03 there is only a rule about a function that Python removed. 67 rules come with advice on how to fix the code, and 27 of these can also rewrite it.
 
 > Version 0.1.2 had 459 rules. Many of them (187) reported a function, an import or a name that is right by itself. They are gone, and others are part of the ones below: the [changelog](CHANGELOG.md) lists them all.
 
@@ -10,7 +10,7 @@ Each line says which mistake the rules look for, in the libraries and the forms 
 
 ### A01: Broken Access Control
 
-- [CWE-022](https://cwe.mitre.org/data/definitions/22.html) Path traversal: files opened, sent, moved, deleted, unpacked or uploaded by a name that may lead to another folder: `UPLOAD-NAME-001`, `FILE-RESPONSE-001`, `ZIP-EXTRACT-001`, `SHUTIL-MOVE-001`, `OPEN-PATH-CONCAT-001`, `OPEN-REQUEST-DIRECT-001`, `OPEN-USER-VAR-001`, `SEND-FILE-001`, `SHUTIL-001`, `MAKEDIRS-001`, `SYMLINK-001`, `MKDIR-001`, `OS-REMOVE-001`, `OS-REMOVE-USER-INPUT-001`, `WITH-OPEN-001`
+- [CWE-022](https://cwe.mitre.org/data/definitions/22.html) Path traversal: files opened, sent, moved, deleted, unpacked or uploaded by a name that may lead to another folder: `UPLOAD-NAME-001`, `FILE-RESPONSE-001`, `ZIP-EXTRACT-001`, `SHUTIL-MOVE-001`, `OPEN-PATH-CONCAT-001`, `OPEN-REQUEST-DIRECT-001`, `OPEN-USER-VAR-001`, `SEND-FILE-001`, `SHUTIL-001`, `MAKEDIRS-001`, `SYMLINK-001`, `MKDIR-001`, `OS-REMOVE-001`, `OS-REMOVE-USER-INPUT-001`, `WITH-OPEN-001`, `PATH-METHOD-001`
 - [CWE-285](https://cwe.mitre.org/data/definitions/285.html) Logins with PAM that don't ask if the account is still good: `PAM-ACCOUNT-001`
 - [CWE-352](https://cwe.mitre.org/data/definitions/352.html) Requests that other sites can send as the user (CSRF): the check of Flask-WTF, of Django or of its REST framework turned off for the whole app (not in the settings of the tests, nor for one form by `class Meta: csrf = False`), and apps of Flask with a page that takes a form from a user of `flask_login` and nothing against it in their file: `CSRF-OFF-001`
 - [CWE-377](https://cwe.mitre.org/data/definitions/377.html) (deprecated by MITRE since version 5.0, still in the list of OWASP) Temporary files with a name that somebody else can take before: `MKTEMP-001`
@@ -37,8 +37,8 @@ Each line says which mistake the rules look for, in the libraries and the forms 
 ### A04: Cryptographic Failures
 
 - [CWE-208](https://cwe.mitre.org/data/definitions/208.html) Signatures (HMACs) compared with `==`, and secrets compared one character after the other, in a time that tells how much of them is right (not `password == "..."` or `key != API_KEY`): `SLOW-COMPARE-001`
-- [CWE-319](https://cwe.mitre.org/data/definitions/319.html) Passwords and data sent without TLS: LDAP, FTP, SMTP, gRPC, MySQL: `LDAP-SERVER-001`, `FTP-001`, `SMTP-001`, `GRPC-SERVER-001`, `SQL-CONNECTOR-003`
-- [CWE-321](https://cwe.mitre.org/data/definitions/321.html) Secret keys written in the code: `SECRET-KEY-001`, `FLASK-CONFIG-001`
+- [CWE-319](https://cwe.mitre.org/data/definitions/319.html) Passwords and data sent without TLS: LDAP, FTP, SMTP, gRPC, MySQL: `LDAP-SERVER-001`, `LDAP-BIND-001`, `FTP-001`, `SMTP-001`, `GRPC-SERVER-001`, `SQL-CONNECTOR-003`
+- [CWE-321](https://cwe.mitre.org/data/definitions/321.html) Secret keys written in the code: those of Flask, and what a cipher, a signature or a token gets as its key (`AES.new(b"..")`, `jwt.encode(data, KEY)`): `SECRET-KEY-001`, `FLASK-CONFIG-001`, `HARDCODED-KEY-002`
 - [CWE-326](https://cwe.mitre.org/data/definitions/326.html) RSA, DSA and DH keys that are too short: `DSA-001`, `RSA-KEY-001`, `KEY-SIZE-001`, `KEY-SIZE-002`
 - [CWE-327](https://cwe.mitre.org/data/definitions/327.html) Broken ciphers (DES, RC4, ...), ECB mode, old versions of SSL and TLS: `DES-001`, `EBC-MODE-001`, `SSL-METHOD-001`, `SSL-WRAP-SOCKET-001`
 - [CWE-328](https://cwe.mitre.org/data/definitions/328.html) Weak digests: MD5 and SHA-1 of `hashlib` and `pycryptodome`, MD5 of `cryptography`: `MD5-001`, `SHA1-001`, `HASHLIB-001`, `HMAC-NEW-001`
@@ -77,12 +77,12 @@ Each line says which mistake the rules look for, in the libraries and the forms 
 - [CWE-258](https://cwe.mitre.org/data/definitions/258.html) Databases with an empty password (that of `MySQLdb` is with CWE-798): `EMPTY-PASSWORD-001`
 - [CWE-259](https://cwe.mitre.org/data/definitions/259.html) Passwords written in the code, in a constant, a field, an argument or a dictionary, or compared with what a form or a request gives: `HARDCODED-PASSWORD-001`
 - [CWE-287](https://cwe.mitre.org/data/definitions/287.html) Logins to LDAP without a password: `LDAP-NO-PASSWORD-001`
-- [CWE-295](https://cwe.mitre.org/data/definitions/295.html) Certificates that are not checked by `requests`, `httpx`, `aiohttp`, `urllib3`, `httplib2` or `ssl`, functions whose default is not to check them (`verify=False`), and SSH servers whose key is not checked: `VERIFY-DEFAULT-001`, `HTTPLIB2-HTTP-001`, `REQUESTS-VERIFY-001`, `SSL-WRAP-SOCKET-001`, `CREATE-UNVERIFIED-CONTEXT-001`, `CREATE-STDLIB-CONTEXT-001`, `CERT-001`, `CONTEXT-001`, `SSH-HOST-KEY-001`, `SSH-HOST-KEY-002`
+- [CWE-295](https://cwe.mitre.org/data/definitions/295.html) Certificates that are not checked by `requests`, `httpx`, `aiohttp`, `urllib3`, `httplib2` or `ssl`, functions whose default is not to check them (`verify=False`), mail servers that get a password (`starttls()` without a context), LDAP servers (`ldap3` without `tls=`), and SSH servers whose key is not checked: `VERIFY-DEFAULT-001`, `HTTPLIB2-HTTP-001`, `REQUESTS-VERIFY-001`, `SSL-WRAP-SOCKET-001`, `CREATE-UNVERIFIED-CONTEXT-001`, `CREATE-STDLIB-CONTEXT-001`, `CERT-001`, `CONTEXT-001`, `CONTEXT-002`, `MAIL-LOGIN-001`, `LDAP-CERT-001`, `SSH-HOST-KEY-001`, `SSH-HOST-KEY-002`
 - [CWE-297](https://cwe.mitre.org/data/definitions/297.html) The name in a certificate that is not checked: `MQTT-CLIENT-001`, `CHECK-HOSTNAME-001`
 - [CWE-346](https://cwe.mitre.org/data/definitions/346.html) The origin of a request that is only compared with the beginning or the end of a name, `origin.endswith("shop.com")`: `OPEN-ORIGIN-001`
 - [CWE-406](https://cwe.mitre.org/data/definitions/406.html) UDP servers that can be made to flood somebody else: `SOCKET-001`
 - [CWE-521](https://cwe.mitre.org/data/definitions/521.html) Addresses of databases with a user and no password: `EMPTY-PASSWORD-001`
-- [CWE-798](https://cwe.mitre.org/data/definitions/798.html) Passwords, keys and tokens written in the code, in the configuration of Flask, in an address or in a connection string, and the keys of 15 services (such as AWS, GitHub, Google and OpenAI) wherever they are: `FLASK-CONFIG-001`, `CREDENTIALS-001`, `OPENAI-API-001`, `MYSQL-DB-003`, `HARDCODED-KEY-001`, `HARDCODED-CONFIG-001`, `HARDCODED-URL-001`, `KNOWN-KEY-001`
+- [CWE-798](https://cwe.mitre.org/data/definitions/798.html) Passwords, keys and tokens written in the code, in the configuration of Flask, in an address or in a connection string, in a table of users, and the keys of 15 services (such as AWS, GitHub, Google and OpenAI) wherever they are: `FLASK-CONFIG-001`, `CREDENTIALS-001`, `OPENAI-API-001`, `MYSQL-DB-003`, `HARDCODED-KEY-001`, `HARDCODED-PASSWORD-002`, `HARDCODED-CONFIG-001`, `HARDCODED-URL-001`, `KNOWN-KEY-001`
 - [CWE-941](https://cwe.mitre.org/data/definitions/941.html) UDP answers to an address that can be false: `SOCKET-001`
 - [CWE-1385](https://cwe.mitre.org/data/definitions/1385.html) WebSockets that any site can open as the user: `check_origin()` that always returns `True`, `cors_allowed_origins="*"`: `OPEN-ORIGIN-001`
 
