@@ -62,8 +62,10 @@ code --install-extension redlyne-ai-x.y.z.vsix
 ```
 extension.js                # entry point, command registration, activation hooks
 src/                        # JavaScript: command handlers, remediation flow
-  RunPatchitpyFromText.js   #   wraps user selection, prepares the temp file
-  execPatchitpy.js          #   spawns the Python engine and parses its JSON output
+  RunPatchitpyFromText.js   #   analyses the lines that the user has selected
+  AnalyzeOnSave.js          #   checks the new lines of a file when it is saved
+  newLines.js               #   tells which lines of a text are new
+  execPatchitpy.js          #   prepares the temp file, spawns the Python engine and parses its JSON output
   Diagnostics.js            #   marks the findings on their lines (Problems panel)
   Remediation.js            #   applies the fix to the buffer (atomic WorkspaceEdit)
 launch_tool/                # Python rule engine

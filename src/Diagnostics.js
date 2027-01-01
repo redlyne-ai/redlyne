@@ -2,53 +2,71 @@ const vscode = require('vscode');
 
 
 /**
- * What the last analysis found, where it is: underlined in the editor and
- * listed in the Problems panel, with a link to the page of the CWE.
+ * What the last analysis of each document found, where it is: underlined in the
+ * editor and listed in the Problems panel, with a link to the page of the CWE.
  *
- * A finding goes away when the next analysis starts, when its document is
- * closed and when its line changes, because only the engine can tell if it
+ * A finding goes away when the next analysis of its document starts, when that
+ * is closed and when its line changes, because only the engine can tell if it
  * still holds. It moves with its line when others are added or removed above.
  */
 class Diagnostics {
     constructor() {
         this.collection = vscode.languages.createDiagnosticCollection('redlyne');
-        this.last = { document: null, findings: [] };
+        this.last = new Map();  // for each document, its last analysis
         this.listeners = [
             vscode.workspace.onDidChangeTextDocument(event => this.follow(event)),
             vscode.workspace.onDidCloseTextDocument(document => {
-                if (document === this.last.document) this.start(null);
+                this.last.delete(document);
+                this.collection.delete(document.uri);
             })
         ];
     }
 
     /**
-     * Forget the last analysis, because one of `document` starts. Returns the
-     * function that shows the findings of the engine (see to_engine_result() in
-     * launch_tool/redlyne_engine.py), until yet another analysis starts.
+     * Forget the last analysis of `document`, because another one starts. Returns
+     * the function that shows the findings of the engine (see to_engine_result() in
+     * launch_tool/redlyne_engine.py), until yet another one starts.
      */
     start(document) {
-        const analysis = { document, findings: [] };
-        this.last = analysis;
-        this.collection.clear();
-        return findings => { if (this.last === analysis) this.show(findings); };
+        const analysis = { findings: [] };
+        this.last.set(document, analysis);
+        this.collection.delete(document.uri);
+        return findings => { if (this.last.get(document) === analysis) this.show(document, findings); };
+    }
+
+    /**
+     * Returns the function that shows other findings than those of the last
+     * analysis of `document`, until another one starts. It is given a function
+     * that gets the findings shown now, and returns those to show.
+     */
+    update(document) {
+        if (!this.last.has(document)) this.last.set(document, { findings: [] });
+        const analysis = this.last.get(document);
+        return choose => {
+            if (this.last.get(document) === analysis) this.show(document, choose(analysis.findings));
+        };
+    }
+
+    isShowing(document) {
+        return this.last.has(document) && this.last.get(document).findings.length > 0;
     }
 
     /** Show the findings, except those whose line isn't what the engine has seen. */
-    show(findings) {
-        const { document } = this.last;
-        this.last.findings = findings.filter(({ line, code }) =>
+    show(document, findings) {
+        const analysis = this.last.get(document);
+        analysis.findings = findings.filter(({ line, code }) =>
             line > 0 && line <= document.lineCount && document.lineAt(line - 1).text === code);
-        this.collection.set(document.uri, this.last.findings.map(toDiagnostic));
+        this.collection.set(document.uri, analysis.findings.map(toDiagnostic));
     }
 
     /** Keep up with what is typed. */
     follow({ document, contentChanges }) {
-        if (document !== this.last.document) return;
-        const { findings } = this.last;
+        const { findings } = this.last.get(document) || { findings: [] };
+        if (!findings.length) return;
         const moved = findings.map(finding => ({ ...finding, line: lineAfter(finding.line, contentChanges) }));
         // (most of what is typed is on other lines, and moves none of these)
         const isSame = ({ line, code }, i) => line === findings[i].line && document.lineAt(line - 1).text === code;
-        if (!moved.every(isSame)) this.show(moved);
+        if (!moved.every(isSame)) this.show(document, moved);
     }
 
     dispose() {
@@ -99,3 +117,4 @@ function toDiagnostic({ line, code, cwe, owasp, description, comment }) {
 
 
 module.exports = Diagnostics;
+module.exports.lineAfter = lineAfter;

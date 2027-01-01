@@ -1,5 +1,19 @@
 # Change Log
 
+## [Unreleased]
+
+### Added
+- **New lines are checked when you save.** Redlyne reads a Python file each
+  time it is saved, also by another program if the file is open, and marks the
+  problems in the lines that have changed since the last commit or, outside of
+  a Git repository, since the file was opened. An old line is marked only if
+  the change makes it unsafe. Nothing pops up, and nothing has to be selected.
+  The setting `redlyne.analyzeOnSave` turns it off.
+
+### Changed
+- An analysis removes the marks of the last one only in its own file. It did so
+  in every file.
+
 ## [0.2.0] - 2026-12-31
 
 **If you accepted a fix from version 0.1.0, 0.1.1 or 0.1.2, look at that code

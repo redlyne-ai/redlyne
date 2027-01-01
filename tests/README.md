@@ -20,8 +20,9 @@ The categories of tests:
 - **Patch tests** (`test_patches.py`) — run ordinary snippets before and
   after the patch: they must behave the same, or be left alone when there
   is no safe rewrite. `test_extension.js` checks that the extension writes
-  the patch to the file correctly, marks the findings on their lines and
-  stops an analysis that never ends (`node --test tests/test_extension.js`).
+  the patch to the file correctly, marks the findings on their lines, checks
+  only what is new when a file is saved and stops an analysis that never ends
+  (`node --test tests/test_extension.js`).
 - **SQL injection tests** (`test_sql_detection.py`) — queries built in the
   ways real programs use, each with its safe twin: the first must be
   reported, in the right line, and the second must not.

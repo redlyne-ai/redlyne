@@ -13,7 +13,7 @@ const fs = require('fs');
 const Module = require('module');
 const os = require('os');
 const path = require('path');
-const { after, test } = require('node:test');
+const { after, beforeEach, test } = require('node:test');
 
 let editor, messages, onPrompt;
 let notebooks = [];
@@ -21,7 +21,10 @@ let startEngine = childProcess.spawn;
 const commands = {};
 const problems = new Map();  // what the Problems panel lists for each document
 const running = [];  // what the status bar says that is running
-const listeners = { change: [], close: [] };
+const listeners = { change: [], close: [], open: [], save: [] };
+const settings = { analyzeOnSave: false };  // (the tests of the command want nothing else to run)
+let git;  // the extension for Git that comes with VS Code
+let documents = [];  // those that are open, for VS Code
 
 class Position {
     constructor(line, character) { this.line = line; this.character = character; }
@@ -40,8 +43,11 @@ class WorkspaceEdit {
 
 class Document {
     constructor(text, cell, languageId = 'python') {
-        Object.assign(this, { text, languageId, version: 1, isClosed: false });
-        this.uri = { fsPath: file, toString: () => cell === undefined ? file : `vscode-notebook-cell:${file}#${cell}` };
+        Object.assign(this, { text, languageId, version: 1, isClosed: false, isDirty: false, isUntitled: false });
+        this.uri = {
+            fsPath: file, scheme: cell === undefined ? 'file' : 'vscode-notebook-cell',
+            toString: () => cell === undefined ? file : `vscode-notebook-cell:${file}#${cell}`
+        };
     }
     get lines() { return this.text.split(/\r\n|\r|\n/); }
     get lineCount() { return this.lines.length; }
@@ -61,7 +67,8 @@ class Document {
         const text = this.lines[line];
         return { text, range: new Range(new Position(line, 0), new Position(line, text.length)) };
     }
-    apply(edits) {
+    apply(edits, isDirty = true) {
+        this.isDirty = isDirty;
         // All positions refer to the text before the edit.
         const byOffset = edits.map(e => [this.offset(e.range.start), this.offset(e.range.end), e.text]);
         byOffset.sort((a, b) => b[0] - a[0]);
@@ -85,8 +92,23 @@ class Document {
     type(text, start, end = start) {
         this.apply([{ range: new Range(new Position(...start), new Position(...end)), text }]);
     }
+    open() {
+        documents.push(this);
+        listeners.open.forEach(listener => listener(this));
+        return this;
+    }
+    save() {
+        this.isDirty = false;
+        listeners.save.forEach(listener => listener(this));
+    }
+    /** Another program writes the file, and VS Code reads it again. */
+    rewrite(text) {
+        const last = this.lines.length - 1;
+        this.apply([{ range: new Range(new Position(0, 0), new Position(last, this.lines[last].length)), text }], false);
+    }
     close() {
         this.isClosed = true;
+        documents = documents.filter(document => document !== this);
         listeners.close.forEach(listener => listener(this));
     }
 }
@@ -95,7 +117,10 @@ const say = kind => (message, ...buttons) => {
     messages.push(`${kind}: ${message}`);
     return Promise.resolve(buttons.length ? onPrompt() : undefined);
 };
-const listen = kind => listener => { listeners[kind].push(listener); };
+const listen = kind => listener => {
+    listeners[kind].push(listener);
+    return { dispose: () => { listeners[kind] = listeners[kind].filter(other => other !== listener); } };
+};
 const vscode = {
     Position, Range, WorkspaceEdit, Diagnostic,
     DiagnosticSeverity: { Error: 0, Warning: 1 },
@@ -105,12 +130,15 @@ const vscode = {
     languages: {
         createDiagnosticCollection: () => ({
             set: (uri, list) => { problems.set(uri.toString(), list); },
-            clear: () => problems.clear()
+            delete: uri => problems.delete(uri.toString()),
+            dispose: () => problems.clear()
         })
     },
+    extensions: { getExtension: id => id === 'vscode.git' ? git : undefined },
     window: {
         get activeTextEditor() { return editor; },
         showInformationMessage: say('info'), showWarningMessage: say('warning'), showErrorMessage: say('error'),
+        setStatusBarMessage: text => { messages.push(`status bar: ${text}`); },
         withProgress: (options, task) => {
             running.push(options);
             return task().finally(() => running.splice(running.indexOf(options), 1));
@@ -118,6 +146,9 @@ const vscode = {
     },
     workspace: {
         onDidChangeTextDocument: listen('change'), onDidCloseTextDocument: listen('close'),
+        onDidOpenTextDocument: listen('open'), onDidSaveTextDocument: listen('save'),
+        get textDocuments() { return documents; },
+        getConfiguration: section => ({ get: name => { assert.strictEqual(section, 'redlyne'); return settings[name]; } }),
         get notebookDocuments() { return notebooks; },
         applyEdit: edit => { editor.document.apply(edit.edits); return Promise.resolve(true); }
     }
@@ -127,6 +158,8 @@ const standIns = { vscode, child_process: { ...childProcess, spawn: (...args) =>
 Module._load = (name, ...rest) => standIns[name] || load(name, ...rest);
 const { activate } = require('../extension');
 const runEngine = require('../src/execPatchitpy');
+const AnalyzeOnSave = require('../src/AnalyzeOnSave');
+const linesBefore = require('../src/newLines');
 
 // A temporary folder of our own, to see what is left in it.
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'redlyne-test-'));
@@ -134,8 +167,11 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'redlyne-test-'));
 const project = fs.mkdtempSync(path.join(os.tmpdir(), 'redlyne-project-'));
 let file = path.join(project, 'app.py');
 const installed = fs.mkdtempSync(path.join(os.tmpdir(), 'redlyne-installed-'));
-activate({ extensionPath: installed, subscriptions: [] });
+const subscriptions = [];
+activate({ extensionPath: installed, subscriptions });
+const onSave = subscriptions.find(subscription => subscription instanceof AnalyzeOnSave);
 Object.assign(process.env, { TMPDIR: temp, TEMP: temp, TMP: temp });
+beforeEach(() => problems.clear());  // (the tests don't close their documents)
 after(() => [temp, project, installed].forEach(folder => fs.rmSync(folder, { recursive: true })));
 
 
@@ -176,6 +212,13 @@ function runCommand(document, start, end) {
         selection: new Range(new Position(...(start || [0, 0])), new Position(...(end || [last, document.lines[last].length])))
     };
     return commands['redlyne.runAnalysis']();
+}
+
+/** Start the engine with `spawn`, but a second later. */
+function slowly(spawn) {
+    const wait = '[python, ...args] = process.argv.slice(1);'
+        + 'setTimeout(() => require("child_process").spawnSync(python, args, { stdio: "inherit" }), 1000)';
+    return (python, args) => spawn(process.execPath, ['-e', wait, python, ...args]);
 }
 
 /** What is marked in a document: the line (from 0), the text and the CWE. */
@@ -505,7 +548,7 @@ test('after the fix only what it leaves is marked, where it is now', async () =>
     assert.deepStrictEqual(marks(refused), before);
 });
 
-test('a new analysis removes what the last one has marked, in any file', async () => {
+test('a new analysis removes what the last one has marked in that file', async () => {
     const code = 'import yaml\na = yaml.load(x)\nb = yaml.load(y)\n';
     const [document, other] = [new Document(code), new Document('x = 1\n', 'other')];
     await runOn(document, null, null, no);
@@ -516,25 +559,24 @@ test('a new analysis removes what the last one has marked, in any file', async (
     await runOn(document, [2, 0], [2, 3], no);
     assert.deepStrictEqual(marks(document).map(([line]) => line), [2]);
     await runOn(other, null, null, no);
+    assert.deepStrictEqual(marks(document).map(([line]) => line), [2]);
+    await runOn(document, [0, 0], [0, 3], no);
     assert.deepStrictEqual([...problems.values()].flat(), []);
 });
 
-test('of two analyses at the same time only the last one counts', async () => {
-    const [first, second] = ['a = yaml.load(x)\n', 'b = eval(y)\n'].map((code, i) => new Document(code, i));
+test('of two analyses of a file at the same time only the last one counts', async () => {
+    const document = new Document('a = yaml.load(x)\nb = eval(y)\n');
     const { spawn } = childProcess;
     messages = [];
     onPrompt = no;
-    // The first one is slow: it ends after the other.
-    const slowly = '[python, ...args] = process.argv.slice(1);'
-        + 'setTimeout(() => require("child_process").spawnSync(python, args, { stdio: "inherit" }), 1000)';
-    startEngine = (python, args) => spawn(process.execPath, ['-e', slowly, python, ...args]);
+    startEngine = slowly(spawn);  // the first one ends after the other
     const ends = [];
-    const slow = runCommand(first).then(() => ends.push('first'));
+    const slow = runCommand(document, [0, 0], [0, 3]).then(() => ends.push('first'));
     startEngine = spawn;
-    await Promise.all([slow, runCommand(second).then(() => ends.push('second'))]);
+    await Promise.all([slow, runCommand(document, [1, 0], [1, 3]).then(() => ends.push('second'))]);
     assert.deepStrictEqual(ends, ['second', 'first']);
     assert.strictEqual(messages.filter(m => m.includes('Detected vulnerabilities')).length, 2);
-    assert.deepStrictEqual([marks(first), marks(second)], [[], [[0, 'b = eval(y)', 'CWE-95']]]);
+    assert.deepStrictEqual(marks(document), [[1, 'b = eval(y)', 'CWE-95']]);
 });
 
 test('nothing is marked if the file changes or is closed during the analysis', async () => {
@@ -611,3 +653,248 @@ test('an analysis that takes too long is stopped', { timeout: 30000 }, async () 
     }
     assert.ok((await runOn(document)).includes('safe_load'), 'and the next one works');
 });
+
+// ---------------------------------------------------------------------------
+// The analysis when a file is saved
+// ---------------------------------------------------------------------------
+const OLD = 'import yaml\na = yaml.load(x)\n';
+const A = [1, 'a = yaml.load(x)', 'CWE-502'];
+
+/** Run `steps` with the analysis on, and count how often the engine starts. */
+async function savingFiles(steps) {
+    let starts = 0;
+    messages = [];
+    settings.analyzeOnSave = true;
+    AnalyzeOnSave.delay = 30;
+    startEngine = (...args) => { starts += 1; return childProcess.spawn(...args); };
+    try {
+        await steps(() => starts);
+        assert.deepStrictEqual(fs.readdirSync(temp), [], 'the copy of the document must be deleted');
+    } finally {
+        await onSave.work;
+        [...documents].forEach(document => document.close());
+        assert.deepStrictEqual([onSave.opened.size, onSave.old.size, onSave.timers.size], [0, 0, 0]);
+        Object.assign(settings, { analyzeOnSave: false });
+        startEngine = childProcess.spawn;
+        git = undefined;
+    }
+}
+
+async function save(document) {
+    document.save();
+    await onSave.work;
+    return marks(document);
+}
+
+/** The extension for Git, in a repository whose last commit has `committed` (nothing: it has no such file). */
+function gitWith(committed, { HEAD = { commit: 'c0ffee' }, isActive = true, error } = {}) {
+    const find = async (ref, name) => {
+        assert.deepStrictEqual([ref, name], ['HEAD', file]);
+        if (error) throw new Error(error);
+        if (committed === undefined) throw Object.assign(new Error(), { gitErrorCode: 'UnknownPath' });
+        return committed;
+    };
+    // (show() says that it has failed, but not why)
+    const show = (...args) => find(...args).catch(() => { throw new Error('Could not show object.'); });
+    const repository = { state: { HEAD }, show, getObjectDetails: find };
+    return { isActive, exports: { getAPI: () => ({ getRepository: () => repository }) } };
+}
+
+test('which lines are new', () => {
+    for (const [before, after, expected] of [
+        ['a\nb\nc', 'a\nb\nc', [0, 1, 2]],
+        ['a\nb\nc', 'a\r\nx\r\nb\r\nc', [0, -1, 1, 2]],
+        ['a\nb\nc', 'a\nB\nc', [0, -1, 2]],
+        ['a\nb\nc', 'c', [2]],
+        ['', 'a\nb', [-1, -1]],
+        ['a\n', 'b\n', [-1, 1]],
+        ['f\n}\n\ng\n}\n', 'f\n}\n\nh\n}\n\ng\n}\n', [0, 1, 2, -1, -1, -1, 3, 4, 5]],
+        ['a\nb\nc\nd', 'c\nd\na\nb', [-1, -1, 0, 1]]
+    ]) assert.deepStrictEqual(linesBefore(before, after), expected, JSON.stringify([before, after]));
+});
+
+test('when a file is saved only what is new in it is marked, and nothing pops up', () => savingFiles(async starts => {
+    const document = new Document(OLD).open();
+    assert.deepStrictEqual(await save(document), []);
+    assert.strictEqual(starts(), 0, 'there is nothing new to look at');
+    document.type('b = eval(y)\n', [2, 0]);
+    assert.deepStrictEqual(marks(document), [], 'not while typing');
+    document.save();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.deepStrictEqual([starts(), running], [1, []], 'not even in the status bar');
+    await onSave.work;
+    assert.deepStrictEqual(marks(document), [[2, 'b = eval(y)', 'CWE-95']]);
+    document.type('import os\n', [0, 0]);
+    assert.deepStrictEqual(await save(document), [[3, 'b = eval(y)', 'CWE-95']]);
+    document.type('1', [3, 9], [3, 10]);
+    assert.deepStrictEqual(await save(document), []);
+    document.type(' ', [2, 16]);
+    assert.deepStrictEqual(await save(document), [[2, 'a = yaml.load(x)', 'CWE-502']], 'that line is new, too');
+    assert.deepStrictEqual([messages, running], [[], []]);
+}));
+
+test('in a Git repository what is new is what has changed since the last commit', () => savingFiles(async starts => {
+    const code = OLD + 'b = eval(y)\n';
+    const B = [2, 'b = eval(y)', 'CWE-95'];
+    for (const [extension, expected] of [
+        [gitWith(OLD), [B]],
+        [gitWith(OLD.replace(/\n/g, '\r\n')), [B]],
+        [gitWith(code), []],
+        [gitWith(undefined), [A, B]],  // a new file
+        [gitWith(undefined, { HEAD: { name: 'main' } }), [A, B]],  // a new repository
+        // Git can't tell: then what is new since the file was opened
+        [gitWith(OLD, { error: 'Git has failed' }), []],
+        [gitWith(OLD, { HEAD: null }), []],
+        [gitWith(OLD, { isActive: false }), []],
+        [{ isActive: true, exports: { getAPI: () => { throw new Error('Git model not found'); } } }, []]
+    ]) {
+        git = extension;
+        const document = new Document(code).open();
+        assert.deepStrictEqual(await save(document), expected);
+        document.close();
+    }
+    // A commit makes old what was new.
+    git = gitWith(OLD);
+    const document = new Document(code).open();
+    assert.deepStrictEqual(await save(document), [B]);
+    const before = starts();
+    document.type('c = 1\n', [3, 0]);
+    assert.deepStrictEqual(await save(document), [B]);
+    assert.strictEqual(starts() - before, 1, 'the old text has not changed');
+}));
+
+test('a new line can make an old one unsafe', () => savingFiles(async () => {
+    const code = 'import os\nfrom flask import request\ndef show():\n    name = "a"\n    os.system("ls " + name)\n    eval(other)\n';
+    const document = new Document(code).open();
+    document.type('request.args["name"]', [3, 11], [3, 14]);
+    const found = await save(document);
+    assert.deepStrictEqual(found[0], [4, 'os.system("ls " + name)', 'CWE-78']);
+    assert.ok(found.every(([line]) => line === 4), 'eval() was there before');
+}));
+
+test('what the command has marked stays when the file is saved, as long as it holds', () => savingFiles(async () => {
+    const document = new Document(OLD + 'b = eval(y)\n').open();
+    await runOn(document, null, null, no);
+    const B = [2, 'b = eval(y)', 'CWE-95'];
+    messages = [];
+    assert.deepStrictEqual(await save(document), [A, B]);
+    document.type('# data\n', [0, 0]);
+    document.type('c = eval(z)\n', [4, 0]);
+    assert.deepStrictEqual(await save(document), [[2, ...A.slice(1)], [3, ...B.slice(1)], [4, 'c = eval(z)', 'CWE-95']]);
+    document.type('ast.literal_eval(y)', [3, 4], [3, 11]);
+    assert.deepStrictEqual(await save(document), [[2, ...A.slice(1)], [4, 'c = eval(z)', 'CWE-95']]);
+    assert.deepStrictEqual(messages, []);
+}));
+
+test('the file can change or be closed while it is checked', () => savingFiles(async () => {
+    const code = OLD + 'b = eval(y)\nc = eval(z)\n';
+    git = gitWith('import yaml\n');
+    const steps = [
+        [document => document.type('\n\n', [0, 0]), [3, 4, 5]],
+        [document => document.type('1', [2, 9], [2, 10]), [1, 3]],
+        [document => { document.type('\n', [1, 0]); document.type('', [0, 0], [1, 0]); }, [1, 2, 3]],
+        [document => { document.type('d = eval(x)\n', [4, 0]); document.save(); }, [1, 2, 3, 4]],
+        [document => document.close(), []]
+    ];
+    for (const [change, expected] of steps) {
+        const document = new Document(code).open();
+        document.save();
+        await new Promise(resolve => setTimeout(resolve, 20));
+        change(document);
+        await onSave.work;
+        assert.deepStrictEqual(marks(document).map(([line]) => line), expected);
+        document.close();
+    }
+    // The command counts more, if it starts in the meantime, also if it ends first.
+    const document = new Document(code).open();
+    const start = startEngine;
+    startEngine = slowly(start);
+    document.save();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    startEngine = start;
+    onPrompt = no;
+    await runCommand(document, [2, 0], [2, 3]);
+    assert.ok(onSave.work);
+    await onSave.work;
+    assert.deepStrictEqual(marks(document).map(([line]) => line), [2]);
+}));
+
+test('a file that another program writes is checked, too', () => savingFiles(async starts => {
+    const document = new Document(OLD).open();
+    const wait = () => new Promise(resolve => setTimeout(resolve, AnalyzeOnSave.delay + 20)).then(() => onSave.work);
+    document.rewrite(OLD + 'b = eval(\n');  // it hasn't finished yet
+    document.rewrite(OLD + 'b = eval(y)\n');
+    await wait();
+    assert.deepStrictEqual(marks(document), [[2, 'b = eval(y)', 'CWE-95']]);
+    const before = starts();
+    document.type('c = eval(z)\n', [3, 0]);
+    await wait();
+    document.apply([{ range: new Range(new Position(0, 0), new Position(0, 0)), text: '#' }], false);
+    document.isDirty = true;  // (VS Code says it a little later)
+    await wait();
+    assert.strictEqual(starts(), before, 'what is typed has to be saved');
+}));
+
+test('files that are saved together are checked one after the other', () => savingFiles(async starts => {
+    const name = file;
+    const all = ['one.py', 'two.py', 'three.py'].map(other => {
+        file = path.join(project, other);
+        return new Document('').open();
+    });
+    file = name;
+    for (const document of all) {
+        document.type('b = eval(y)\n', [0, 0]);
+        for (let i = 0; i < 5; i++) document.save();
+    }
+    await onSave.work;
+    assert.deepStrictEqual(all.map(marks), all.map(() => [[0, 'b = eval(y)', 'CWE-95']]));
+    assert.ok(starts() <= 4, `${starts()} starts`);
+    all[0].type('\n', [0, 0]);
+    await save(all[0]);
+    assert.deepStrictEqual(all.map(document => marks(document).length), [1, 1, 1]);
+}));
+
+test('a new document that gets its name when it is saved is all new', () => savingFiles(async () => {
+    const untitled = Object.assign(new Document(OLD, 'untitled'), { isUntitled: true });
+    untitled.open();
+    const document = new Document(OLD).open();
+    untitled.close();
+    assert.deepStrictEqual(await save(document), [A]);
+}));
+
+test('no other files are checked, and none if the user does not want it', () => savingFiles(async starts => {
+    for (const document of [new Document('', undefined, 'markdown'), new Document('', 0)]) {
+        document.open().type('b = eval(y)\n', [0, 0]);
+        assert.deepStrictEqual(await save(document), []);
+    }
+    settings.analyzeOnSave = false;
+    const document = new Document('').open();
+    document.type('b = eval(y)\n', [0, 0]);
+    assert.deepStrictEqual(await save(document), []);
+    assert.strictEqual(starts(), 0);
+    settings.analyzeOnSave = true;
+    assert.deepStrictEqual(await save(document), [[0, 'b = eval(y)', 'CWE-95']]);
+}));
+
+test('if it does not work the user is told once', () => savingFiles(async () => {
+    const document = new Document('').open();
+    document.type('b = eval(y)\n', [0, 0]);
+    startEngine = () => childProcess.spawn(path.join(project, 'no-such-python'));
+    for (let i = 0; i < 3; i++) assert.deepStrictEqual(await save(document), []);
+    assert.strictEqual(messages.length, 1, messages.join('\n'));
+    assert.match(messages[0], /^warning: .*can't be checked when you save\. .*no-such-python/);
+    startEngine = childProcess.spawn;
+    assert.deepStrictEqual(await save(document), [[0, 'b = eval(y)', 'CWE-95']], 'it is tried again');
+
+    let starts = 0;
+    messages = [];
+    startEngine = () => { starts += 1; return childProcess.spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']); };
+    assert.strictEqual(runEngine.silentTimeLimit, 10);
+    runEngine.silentTimeLimit = 0.2;
+    try {
+        for (let i = 0; i < 3; i++) await save(document);
+    } finally {
+        runEngine.silentTimeLimit = 10;
+    }
+    assert.deepStrictEqual([starts, messages], [1, ['status bar: Redlyne: this file is too long to be checked when it is saved']]);
+}));

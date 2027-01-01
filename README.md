@@ -38,6 +38,7 @@ Redlyne sits in your editor: select a snippet, run **Redlyne: Run Analysis**, an
 - **Built for AI, runs without AI** — deterministic rule engine, no LLM, no hallucinations, every flag is reproducible
 - **Research-based rule set** — 162 rules for 70 weaknesses (CWE), 58 of them in the lists of the OWASP Top 10:2025, developed on the [SecurityEval](https://github.com/s2e-lab/SecurityEval), [Copilot CWE Scenarios](https://zenodo.org/records/5225651), [PoisonPy](https://github.com/dessertlab/Targeted-Data-Poisoning-Attacks) and [SafeCoder](https://github.com/eth-sri/safecoder) benchmarks
 - **Quiet on correct code** — values that were checked, escaped, quoted, or given to a query as its parameters aren't reported
+- **Checks what is new when you save** — only the lines that you or an AI assistant have just added, without a selection and without pop-ups. [You can turn it off](#when-you-save)
 - **Static vulnerability detection** on Python code selected in the editor
 - **Automated remediation suggestions**, applied as in-place edits to the source file with your explicit confirmation
 - **Right-click integration** in the editor context menu for any Python selection
@@ -179,9 +180,19 @@ From a `.vsix` (manual install):
 4. Look at the lines that are underlined now. Point at one, or open the **Problems** panel (`Ctrl+Shift+M`), to read what is wrong or how to fix it. The number next to it, such as `CWE-78`, is a link to the page about that kind of weakness. The notifications sum up what was found
 5. Choose **Yes** to apply the suggested patch. After ten seconds the question moves to the list behind the bell, at the bottom right of the window. There is no preview: look at the change, and undo it if it isn't what you want. The lines that the patch doesn't fix stay underlined
 
-The underlined lines are those of the last analysis, also in the cells of a notebook. The mark goes away when you change the line, and all of them go away when you close the file or start another analysis. An analysis that takes more than 60 seconds is stopped: try again with fewer lines, or with a shorter file.
+The underlined lines are those of the last analysis of each file, also in the cells of a notebook. The mark goes away when you change the line, and all those of a file go away when you close it or start another analysis there. An analysis that takes more than 60 seconds is stopped: try again with fewer lines, or with a shorter file.
 
 The same command is also available from the Command Palette (`Ctrl+Shift+P` → "Redlyne: Run Analysis").
+
+### When you save
+
+Redlyne also checks a Python file by itself every time you save it, and when another program, such as a coding agent, changes a file that is open in VS Code. Nothing pops up: the lines with a problem are underlined and listed in the **Problems** panel, as above. To get a patch, select them and run the command.
+
+- **Only new lines are marked**: those that have changed since the last commit. Outside of a Git repository, or if Git can't tell, those that have changed since you opened the file. An old line is marked only if the change makes it unsafe, for instance when the command that it runs takes a value from a new line.
+- **It takes** about 0.2 s for a short file and 1 s for one of 1,000 lines, while you go on working. A file that takes more than 10 seconds isn't checked again until you reopen it.
+- **The cells of a notebook** aren't checked when you save: select them and run the command.
+
+To turn it off, open the settings (`Ctrl+,`), search for `redlyne` and clear **Analyze On Save**, for all your projects or only for this one. In `settings.json` it is `"redlyne.analyzeOnSave": false`.
 
 ## Requirements
 
