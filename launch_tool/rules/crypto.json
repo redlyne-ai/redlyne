@@ -77,7 +77,7 @@
     "pattern": "(?<![\\w.])(?i:md5)(?=\\([ ]*(?:%s|%\\(|\\?|:\\w|\\$\\d))|(?<![\\w.])(?:hashlib\\.)?md5\\(|\\bhashes\\.MD5\\(|\\bMD[245]\\.new\\(",
     "pattern_not": [
       "[a-zA-Z0-9_]md5\\(",
-      "usedforsecurity[ ]*=[ ]*False"
+      "^(?:(?=[\\s\\S]*(?i:realm|nonce|challenge))|(?![\\s\\S]*(?i:\\b(?:\\w+_)?(?:password|passwd|passphrase|pwd)\\b)))[\\s\\S]*usedforsecurity[ ]*=[ ]*False"
     ],
     "find_var": "",
     "in_strings": [
@@ -127,7 +127,7 @@
     "pattern": "(?<![\\w.])(?i:sha1)(?=\\([ ]*(?:%s|%\\(|\\?|:\\w|\\$\\d))|(?<![\\w.])(?:hashlib\\.)?sha1\\(|\\bSHA1?\\.new\\(",
     "pattern_not": [
       "[a-zA-Z0-9_]sha1\\(",
-      "usedforsecurity[ ]*=[ ]*False"
+      "^(?:(?=[\\s\\S]*(?i:realm|nonce|challenge))|(?![\\s\\S]*(?i:\\b(?:\\w+_)?(?:password|passwd|passphrase|pwd)\\b)))[\\s\\S]*usedforsecurity[ ]*=[ ]*False"
     ],
     "find_var": "",
     "in_strings": [
@@ -263,7 +263,7 @@
     ],
     "pattern": "\\bhashlib\\.new\\([ ]*(?:name[ ]*=[ ]*)?[\"'](?i:md[45]|sha-?1|ripemd\\w*)[\"']",
     "pattern_not": [
-      "usedforsecurity[ ]*=[ ]*False"
+      "^(?:(?=[\\s\\S]*(?i:realm|nonce|challenge))|(?![\\s\\S]*(?i:\\b(?:\\w+_)?(?:password|passwd|passphrase|pwd)\\b)))[\\s\\S]*usedforsecurity[ ]*=[ ]*False"
     ],
     "find_var": "",
     "remediation": [

@@ -36,6 +36,10 @@
   and a query whose first lines are missing is still a query.
 - POP3 and IMAP without TLS are reported like SMTP, but none of them on the same
   computer.
+- **A password in MD5 or SHA-1 is reported also with `usedforsecurity=False`.** AI
+  assistants add it, but a password is always there for security.
+- An uploaded file that is saved into a file that the program has opened is no
+  longer reported. The name given to `open()` is what counts, and is checked there.
 
 ### Changed
 - On the published datasets little changes. On SafeCoder Redlyne finds 364 of the

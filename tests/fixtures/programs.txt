@@ -8318,3 +8318,35 @@ def user_page():
 def user_page():
     g = request.args
     return "<html>Hello, %s!</html>" % g["name"]  #!
+
+## an uploaded file that goes into a file that the program has opened: its name counts there
+@app.route("/cart", methods=["POST"])
+def cart_page():
+    upload = request.files["cart"]
+    number, path = tempfile.mkstemp(suffix=".cart")
+    with os.fdopen(number, "wb") as file:
+        upload.save(file)
+    with open("last.cart", "wb") as file:
+        upload.save(file)
+    return show(path)
+
+## the same, with the name that the browser gives
+@app.route("/cart", methods=["POST"])
+def cart_page():
+    upload = request.files["cart"]
+    with open("carts/" + upload.filename, "wb") as file:  #!
+        upload.save(file)
+    target = open("last.cart", "wb")
+    if request.args.get("keep"):
+        target = "carts/" + upload.filename
+    upload.save(target)  #!
+
+## a password is always there for security, whatever the code says
+import hashlib
+def check(user, password, salt, url, realm):
+    old = hashlib.md5(password.encode(), usedforsecurity=False).hexdigest()  #!
+    older = hashlib.sha1(f"{salt}{user.password}".encode(), usedforsecurity=False).hexdigest()  #!
+    other = hashlib.new("md5", password.encode(), usedforsecurity=False).hexdigest()  #!
+    name = hashlib.md5(url.encode(), usedforsecurity=False).hexdigest()
+    digest = hashlib.md5(f"{user.name}:{realm}:{password}".encode(), usedforsecurity=False).hexdigest()
+    return old, older, other, name, digest

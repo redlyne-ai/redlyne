@@ -7854,10 +7854,19 @@ class _Uses:
         )
 
     def _is_good_file(self, call: ast.Call) -> bool:
-        """True for `file.save(path)` if the code looked at the name of the file before, or has another."""
+        """
+        True for `file.save(path)` if the code looked at the name of the file before, or has another.
+        Also for a file that the program has opened: its name counts where that is done.
+        """
         name = _dotted(_object_of(call))
         if _called(call) != "save" or not call.args:
             return False
+        place = call.args[0]
+        values, opened = self._values_of(place), self._loops.get(self._variable(place), ())
+        if values.count(None) == len(opened):  # (`with open(path) as file` is among both)
+            opened = [*filter(None, values), *opened]
+            if opened and all(_called(value) in ("open", "fdopen") for value in opened):
+                return True
         is_ours = not any(n.endswith(".filename") for n in self._names_in(call.args[0]))
         is_known = is_ours and _Given(self, call).level() == _KNOWN
         return is_known or self._is_checked(call, f"{name}.filename") > 0
