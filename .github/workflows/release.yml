@@ -1,0 +1,187 @@
+# From a merge to a version that everybody can install.
+#
+# Every merge to main runs the tests. If package.json has a version that isn't out
+# yet, its packages are built and wait for the owner's approval; then they go to the
+# VS Code Marketplace, to PyPI and into a GitHub release.
+#
+# No password or token is stored anywhere: the Marketplace and PyPI trust this file,
+# in this repository, in the environment "release" ("Trusted Publishing"). If this
+# file or the environment gets another name, tell both of them.
+#
+# "Run workflow" on a version that is already out tries all of it, approval included,
+# and publishes nothing: each step skips what is there.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    uses: ./.github/workflows/test.yml
+
+  packages:
+    name: Packages
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read  # to see if the environment asks for an approval
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Is there a new version?
+        id: version
+        run: python scripts/release.py check ${{ github.event_name == 'workflow_dispatch' && '--trial' || '' }}
+
+      # GitHub makes an environment that doesn't exist by itself, and that one asks nobody.
+      - name: Does somebody have to approve?
+        if: steps.version.outputs.publish != 'no'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/release" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers")] | length') || reviewers=0
+          if [ "$reviewers" = 0 ]; then
+            echo "::error::Make the environment \"release\" in Settings > Environments, with \"Required reviewers\". Without it everything would be published at once."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.publish != 'no'
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Build
+        if: steps.version.outputs.publish != 'no'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix .github/vsce
+          mkdir packages
+          .github/vsce/node_modules/.bin/vsce package --out packages/
+          python -m pip install build==1.6.1 twine==7.0.0
+          python -m build --outdir packages
+          twine check --strict packages/*.whl packages/*.tar.gz
+
+      - name: Is the right code in the packages?
+        if: steps.version.outputs.publish != 'no'
+        run: |
+          python scripts/release.py packages packages
+          python scripts/release.py notes > packages/notes.md
+
+      - uses: actions/upload-artifact@v7
+        if: steps.version.outputs.publish != 'no'
+        with:
+          name: packages
+          path: packages/
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: [tests, packages]
+    if: needs.packages.outputs.publish == 'yes' || needs.packages.outputs.publish == 'trial'
+    runs-on: ubuntu-latest
+    # This is where GitHub waits for the approval.
+    environment:
+      name: release
+      url: https://github.com/redlyne-ai/redlyne/releases/tag/v${{ needs.packages.outputs.version }}
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    permissions:
+      contents: write  # for the tag and the release
+      id-token: write  # to prove to the Marketplace and PyPI who is publishing
+    env:
+      VERSION: ${{ needs.packages.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: VS Code Marketplace
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix .github/vsce
+          .github/vsce/node_modules/.bin/vsce publish --oidc --skip-duplicate --packagePath "packages/redlyne-ai-$VERSION.vsix"
+
+      # (PyPI's action takes all the files of a folder)
+      - name: Only the files for PyPI
+        run: mkdir dist && cp packages/*.whl packages/*.tar.gz dist/
+
+      - name: PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          packages-dir: dist
+          skip-existing: true
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "The release v$VERSION is already there."
+          else
+            gh release create "v$VERSION" "packages/redlyne-ai-$VERSION.vsix" \
+              --target "$GITHUB_SHA" --title "Redlyne $VERSION" --notes-file packages/notes.md --latest
+          fi
+
+  online:
+    name: Is it online?
+    needs: [packages, publish]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.packages.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: packages
+
+      # Microsoft takes some minutes to check an extension before it shows it.
+      - name: Compare what is online with what was built
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/release.py online packages ${{ needs.packages.outputs.publish == 'trial' && '--trial' || '' }}
+        timeout-minutes: 40
+
+      - name: Install it from PyPI
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            pip install --no-cache-dir "redlyne==$VERSION" && break
+            sleep 30
+          done
+          cd "$RUNNER_TEMP"
+          redlyne --version | grep -F "$VERSION"
+          echo '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}' | redlyne --mcp | grep check_files
