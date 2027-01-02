@@ -1,0 +1,8 @@
+{
+  "name": "redlyne-release-tools",
+  "description": "vsce, which packages and publishes the extension in .github/workflows/release.yml: only the versions in package-lock.json run there",
+  "private": true,
+  "dependencies": {
+    "@vscode/vsce": "4.1.1"
+  }
+}

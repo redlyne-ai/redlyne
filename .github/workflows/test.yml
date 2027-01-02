@@ -1,11 +1,14 @@
 name: Tests
 
+# After a merge it is release.yml that runs these tests, before it publishes anything.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   parity:
@@ -67,6 +70,11 @@ jobs:
         shell: bash
         timeout-minutes: 15
 
+      - name: Check what a release would publish
+        if: ${{ !cancelled() }}
+        run: pytest tests/test_release.py -v --tb=short
+        timeout-minutes: 15
+
       - name: Check that the extension applies patches correctly
         if: ${{ !cancelled() }}
         run: node --test tests/test_extension.js
@@ -75,7 +83,7 @@ jobs:
   benchmark:
     name: Benchmark (recall + patch safety)
     runs-on: ubuntu-latest
-    # Run benchmarks only on push to main (skipped on PRs to keep them fast)
+    # Only after a merge to main (not in a pull request, to keep it fast)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: parity
     steps:
@@ -106,7 +114,7 @@ jobs:
       - name: Show baseline metrics from committed snapshots
         run: |
           echo "=== Detection baseline ==="
-          cat benchmarks/dataset_results/baseline_2026-12.md | head -30
+          head -30 benchmarks/dataset_results/baseline_*.md
           echo
           echo "=== Patching baseline ==="
-          cat benchmarks/patching_results/baseline_2026-12.md | head -30
+          head -30 benchmarks/patching_results/baseline_*.md

@@ -27,6 +27,7 @@ website/**
 tests/**
 benchmarks/**
 requirements-dev.txt
+scripts/**
 DeVAIC-main/**
 Devaic-main/**
 dataset/**
