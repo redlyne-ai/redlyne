@@ -1,6 +1,6 @@
-# Redlyne patching benchmark — 20261231_000359
+# Redlyne patching benchmark — 20270101_164303
 
-- Engine rules loaded: **162**
+- Engine rules loaded: **169**
 
 Two correctness checks per patch:
   1. **Syntax** — patched code still compiles, if the original did.
@@ -12,7 +12,7 @@ Two correctness checks per patch:
 - Syntax pass rate:     **100.0%**  (25/25)
 - Regression pass rate: **100.0%**  (25/25)
 - Fully clean (both):   **100.0%**  (25/25)
-- Time: 0.61s
+- Time: 0.64s
 
 ### Per-rule breakdown
 
@@ -50,7 +50,7 @@ Two correctness checks per patch:
 **Headline metrics:**
 - A. Patch rate on detected (`patched / detected`): **38.2%**
 - B. Total fix rate (`patched / total vulnerable`): **32.3%**
-- Time: 0.59s
+- Time: 0.62s
 
 ### Per-category breakdown
 

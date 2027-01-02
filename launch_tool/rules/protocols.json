@@ -75,18 +75,43 @@
   },
   {
     "id": "SMTP-001",
-    "description": "Mail sent without TLS",
+    "description": "Mail sent or read without TLS",
     "vulnerabilities": "CRYF",
     "cwe": [
       "CWE-319"
     ],
-    "pattern": "\\bsmtplib\\.SMTP\\(",
-    "pattern_not": [
-      "SMTP\\([ ]*(?:host[ ]*=[ ]*)?[\"'](?:localhost|127\\.0\\.0\\.1)[\"']"
-    ],
+    "pattern": "\\b(?:smtplib\\.SMTP|poplib\\.POP3|imaplib\\.IMAP4)\\(",
+    "pattern_not": [],
     "find_var": "",
     "remediation": [],
-    "pattern_not_file": "\\.starttls\\("
+    "pattern_not_file": "\\.(?:starttls|stls)\\(",
+    "unless": "near_server"
+  },
+  {
+    "id": "MAIL-LOGIN-001",
+    "description": "Login to a mail server whose certificate nobody checks",
+    "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
+    "pattern": [
+      "\\.(?:starttls|stls)\\([ ]*\\)",
+      "\\bsmtplib\\.SMTP_SSL\\((?![^#]*\\bcontext[ ]*=)",
+      "\\bimaplib\\.IMAP4_SSL\\((?![^#]*\\bssl_context[ ]*=)",
+      "\\bpoplib\\.POP3_SSL\\((?![^#]*\\bcontext[ ]*=)"
+    ],
+    "pattern_not": [],
+    "find_var": "",
+    "remediation": [
+      {
+        "source": "=",
+        "replacement": "=",
+        "imports": "",
+        "comment": "smtplib, imaplib and poplib check the certificate of the server only if they get a context: ssl.create_default_context()"
+      }
+    ],
+    "pattern_file": "(?<!aio)(?:smtplib|imaplib|poplib)\\b[\\s\\S]*\\.(?:login|pass_)\\(",
+    "unless": "near_server"
   },
   {
     "id": "ELEMENTTREE-CONFIGURATION-001",
@@ -97,7 +122,8 @@
     ],
     "pattern": "\\bc?ElementTree\\.(?:parse|fromstring|iterparse|XML|XMLID|fromstringlist)\\(",
     "pattern_not": [
-      "\\bresolve_entities[ ]*=[ ]*False"
+      "\\bresolve_entities[ ]*=[ ]*False",
+      "ElementTree\\.\\w+\\([ ]*(?:\\w+\\.)*escape\\("
     ],
     "find_var": "",
     "calls": [
@@ -343,6 +369,25 @@
     ]
   },
   {
+    "id": "PATH-METHOD-001",
+    "description": "File of a folder opened with a name that may lead to another one (path traversal)",
+    "vulnerabilities": "BRAC",
+    "cwe": [
+      "CWE-022"
+    ],
+    "scan": "code",
+    "check": "joined_path",
+    "pattern_file": "\\bPath\\b|/",
+    "remediation": [
+      {
+        "source": "=",
+        "replacement": "=",
+        "imports": "",
+        "comment": "check that the path is still in its folder: path.resolve().is_relative_to(FOLDER.resolve())"
+      }
+    ]
+  },
+  {
     "id": "TRACEBACK-FORMAT-EXC-001",
     "description": "Traceback in the answer to a request (it shows how the program is made)",
     "vulnerabilities": "MOEC",
@@ -443,7 +488,7 @@
     ],
     "scan": "code",
     "check": "ldap_text",
-    "pattern_file": "(?i:ldap)",
+    "pattern_file": "(?i:ldap|\\((?:objectClass|uid|cn|mail|sAMAccountName|userPrincipalName)=)",
     "remediation": []
   },
   {
@@ -502,5 +547,50 @@
     "remediation": [],
     "pattern_not_file": "\\.password[ ]*=(?!=)|\\.rebind\\(",
     "check": "ldap_login"
+  },
+  {
+    "id": "LDAP-BIND-001",
+    "description": "Password sent to an LDAP server without TLS",
+    "vulnerabilities": "CRYF",
+    "cwe": [
+      "CWE-319"
+    ],
+    "scan": "code",
+    "check": "clear_ldap",
+    "pattern_file": "(?i:ldap)",
+    "pattern_not_file": "\\bstart_tls(?:_s)?\\(",
+    "remediation": [
+      {
+        "source": "=",
+        "replacement": "=",
+        "imports": "",
+        "comment": "use an ldaps:// address, or call start_tls_s() before the login"
+      }
+    ]
+  },
+  {
+    "id": "LDAP-CERT-001",
+    "description": "LDAP server whose certificate nobody checks",
+    "vulnerabilities": "IDAF",
+    "cwe": [
+      "CWE-295"
+    ],
+    "pattern": "\\bldap3\\.Server\\((?=[^#]*(?:\\buse_ssl[ ]*=[ ]*True\\b|ldaps://))(?![^#]*\\btls[ ]*=)|\\bOPT_X_TLS_(?:NEVER|ALLOW)\\b",
+    "pattern_not": [
+      "\\bldap3\\.Server\\([^#]*(?:\\blocalhost\\b|\\b127\\.0\\.0\\.1\\b)"
+    ],
+    "in_strings": [
+      "pattern_not"
+    ],
+    "find_var": "",
+    "pattern_file": "(?i:ldap)",
+    "remediation": [
+      {
+        "source": "=",
+        "replacement": "=",
+        "imports": "",
+        "comment": "ldap3 checks the certificate only with tls=Tls(validate=ssl.CERT_REQUIRED), and python-ldap with OPT_X_TLS_DEMAND, its default"
+      }
+    ]
   }
 ]

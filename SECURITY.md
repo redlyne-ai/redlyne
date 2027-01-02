@@ -14,4 +14,4 @@ A weakness that Redlyne doesn't find, an alert on correct code or a patch that d
 
 ## Supported versions
 
-Only the latest version gets corrections. VS Code installs it by itself, unless you have turned off the updates of extensions.
+Only the latest version gets corrections. VS Code installs it by itself, unless you have turned off the updates of extensions. For the command in the terminal run `pip install --upgrade redlyne`.

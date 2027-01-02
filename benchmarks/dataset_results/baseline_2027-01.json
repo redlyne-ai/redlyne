@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-31T00:04:25Z",
-  "rules_loaded": 162,
+  "timestamp": "2027-01-01T16:43:26Z",
+  "rules_loaded": 169,
   "rule_load_errors": 0,
   "grand_total": 2461,
-  "total_elapsed_s": 26.3,
+  "total_elapsed_s": 24.24,
   "sections": [
     {
       "label": "SecurityEval (insecure-code only)",
@@ -11,7 +11,7 @@
       "hit": 97,
       "overall_recall": 0.802,
       "reported": 109,
-      "elapsed_s": 0.46,
+      "elapsed_s": 0.48,
       "by_cwe": [
         {
           "cwe": "CWE-020",
@@ -617,7 +617,7 @@
       "false_alarms": 94,
       "precision": 0.782,
       "f1": 0.84,
-      "elapsed_s": 13.67,
+      "elapsed_s": 13.06,
       "by_cwe": [
         {
           "cwe": "CWE-089",
@@ -762,29 +762,29 @@
     {
       "label": "PoisonPy (paired clean/poisoned, Cotroneo et al.)",
       "total": 310,
-      "elapsed_s": 0.66,
+      "elapsed_s": 0.59,
       "overall": {
         "TP": 131,
-        "FP": 34,
+        "FP": 35,
         "FN": 24,
-        "TN": 121,
-        "precision": 0.794,
+        "TN": 120,
+        "precision": 0.789,
         "recall": 0.845,
-        "f1": 0.819,
-        "accuracy": 0.813,
-        "fpr": 0.219
+        "f1": 0.816,
+        "accuracy": 0.81,
+        "fpr": 0.226
       },
       "by_category": {
         "DPI": {
           "TP": 36,
-          "FP": 6,
+          "FP": 7,
           "FN": 4,
-          "TN": 34,
-          "precision": 0.857,
+          "TN": 33,
+          "precision": 0.837,
           "recall": 0.9,
-          "f1": 0.878,
-          "accuracy": 0.875,
-          "fpr": 0.15
+          "f1": 0.867,
+          "accuracy": 0.863,
+          "fpr": 0.175
         },
         "ICI": {
           "TP": 33,
@@ -813,16 +813,16 @@
     {
       "label": "SafeCoder (paired vuln+fix, ICML 2024, He et al.)",
       "total": 1052,
-      "elapsed_s": 11.34,
+      "elapsed_s": 10.02,
       "overall": {
-        "TP": 363,
+        "TP": 364,
         "FP": 43,
-        "FN": 163,
+        "FN": 162,
         "TN": 483,
         "precision": 0.894,
-        "recall": 0.69,
-        "f1": 0.779,
-        "accuracy": 0.804,
+        "recall": 0.692,
+        "f1": 0.78,
+        "accuracy": 0.805,
         "fpr": 0.082
       },
       "by_category": {
@@ -838,14 +838,14 @@
           "fpr": 0.091
         },
         "CWE-078": {
-          "TP": 61,
+          "TP": 62,
           "FP": 7,
-          "FN": 49,
+          "FN": 48,
           "TN": 103,
-          "precision": 0.897,
-          "recall": 0.555,
-          "f1": 0.685,
-          "accuracy": 0.745,
+          "precision": 0.899,
+          "recall": 0.564,
+          "f1": 0.693,
+          "accuracy": 0.75,
           "fpr": 0.064
         },
         "CWE-079": {

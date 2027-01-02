@@ -1,6 +1,3 @@
-const path = require('path');
-const fs = require('fs');
-const os = require('os');
 const vscode = require('vscode');
 
 const remediate = require('./Remediation');
@@ -38,14 +35,10 @@ function programOf(document) {
  *
  * Flow:
  *   1. Work out the selected lines in the active editor.
- *   2. Write the document (or the notebook it is a cell of) to a temp
- *      file under the OS temp dir (avoids issues with read-only mounts and
- *      shared-folder permissions).
- *   3. Invoke the Python engine, which returns a parsed EngineResult
- *      JSON object.
- *   4. Hand the dict to remediate() which shows the findings in the editor
+ *   2. Invoke the Python engine on the document (or the notebook it is a cell
+ *      of), which returns a parsed EngineResult JSON object.
+ *   3. Hand the dict to remediate() which marks the findings in the editor
  *      and drives the user prompts.
- *   5. Clean up the temp file regardless of outcome.
  *
  * `diagnostics` has the findings that the editor shows (src/Diagnostics.js).
  */
@@ -73,14 +66,7 @@ function runPatchitpyFromText(diagnostics) {
         if (last > first && selection.end.character === 0) last -= 1;
         const range = new vscode.Range(new vscode.Position(first, 0), document.lineAt(last).range.end);
         const version = document.version;
-        const show = diagnostics.start(document);
-
-        const filePath = document.uri.fsPath;
-        const fileName = path.basename(filePath);
-        // A document that was never saved has a name, but no folder.
-        const folder = path.isAbsolute(filePath) ? path.dirname(filePath) : undefined;
-        const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'redlyne-'));
-        const tempFilePath = path.join(workDir, 'codeFrom_' + fileName);
+        diagnostics.replace(document, first + 1, last + 1, []);
 
         // We send the whole document to the engine VERBATIM: only the
         // selected lines are analysed, but whether a patch is safe can
@@ -93,17 +79,11 @@ function runPatchitpyFromText(diagnostics) {
         //     and explanatory comments disappear from the patched code
         //     the user got back. The Python engine handles comments
         //     correctly without preprocessing.
-        //
-        // Always write UTF-8: VS Code gives us text as a JS string
-        // (UTF-16 internally) and the Python engine reads with
-        // encoding="utf-8". Explicit for cross-platform consistency.
         const { text, cell } = programOf(document);
-        fs.writeFileSync(tempFilePath, text, { encoding: 'utf8' });
-
         const top = cell ? cell[0] : 1;
-        runEngine(tempFilePath, [top + first, top + last], folder, cell)
+        runEngine.onText(text, document, [top + first, top + last], cell)
             .then((result) => {
-                remediate(result, document, range, version, show);
+                remediate(result, document, range, version, diagnostics);
                 resolve();
             })
             .catch((err) => {
@@ -111,11 +91,6 @@ function runPatchitpyFromText(diagnostics) {
                 const what = err.isLate ? '' : 'Error executing the tool: ';
                 vscode.window.showErrorMessage(`🔴 [Redlyne]: ${what}${err.message}`);
                 reject(err);
-            })
-            .finally(() => {
-                // Best-effort cleanup; ignore failures (next reboot will
-                // reclaim the OS temp dir anyway).
-                try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
             });
     });
 }

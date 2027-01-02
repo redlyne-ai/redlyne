@@ -2,7 +2,7 @@
   "name": "redlyne-ai",
   "displayName": "Redlyne AI",
   "description": "Detect and patch vulnerabilities in AI-generated Python code (Windows, macOS, Linux)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "redlyne",
   "license": "FSL-1.1-ALv2",
   "icon": "images/icon.png",
@@ -35,7 +35,8 @@
     "cross-platform"
   ],
   "activationEvents": [
-    "onCommand:redlyne.runAnalysis"
+    "onCommand:redlyne.runAnalysis",
+    "onLanguage:python"
   ],
   "main": "./extension.js",
   "capabilities": {
@@ -44,6 +45,17 @@
     }
   },
   "contributes": {
+    "configuration": {
+      "title": "Redlyne",
+      "properties": {
+        "redlyne.checkNewLines": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Check the new lines of a Python file when it is opened or saved, and mark their problems. New are those that have changed since the last commit or, outside of a Git repository, since the file was opened. **Redlyne: Run Analysis** works in any case."
+        }
+      }
+    },
     "commands": [
       {
         "command": "redlyne.runAnalysis",

@@ -57,25 +57,41 @@ This produces `redlyne-ai-x.y.z.vsix` in the project root. Install it locally wi
 code --install-extension redlyne-ai-x.y.z.vsix
 ```
 
+### Run the command from source
+
+```bash
+python -m launch_tool app.py
+```
+
+`pip install .` installs it as `redlyne`. Its version, in `pyproject.toml`, must be the same as in `package.json`.
+
 ### Project structure
 
 ```
 extension.js                # entry point, command registration, activation hooks
 src/                        # JavaScript: command handlers, remediation flow
-  RunPatchitpyFromText.js   #   wraps user selection, prepares the temp file
-  execPatchitpy.js          #   spawns the Python engine and parses its JSON output
+  RunPatchitpyFromText.js   #   analyses the lines that the user has selected
+  CheckNewLines.js          #   checks the new lines of a file when it is opened or saved
+  newLines.js               #   tells which lines of a text are new
+  execPatchitpy.js          #   prepares the temp file, spawns the Python engine and parses its JSON output
   Diagnostics.js            #   marks the findings on their lines (Problems panel)
   Remediation.js            #   applies the fix to the buffer (atomic WorkspaceEdit)
 launch_tool/                # Python rule engine
-  redlyne.py                #   starts the engine on one file
+  redlyne.py                #   starts the engine on one file, for the extension
+  cli.py                    #   the command `redlyne` for the terminal
+  mcp_server.py             #   `redlyne --mcp`, for AI assistants (Model Context Protocol)
+  new_lines.py              #   tells which lines of a text are new, as src/newLines.js does
   redlyne_engine.py         #   detection + remediation engine, single file
-  rules/                    #   Devaic v2.0 schema rules + Redlyne extensions (162 rules)
+  rules/                    #   Devaic v2.0 schema rules + Redlyne extensions (169 rules)
 tests/                      # parity tests + fixtures + bench harness
   bench_dataset.py          #   recall/precision benchmark on 4 datasets
   bench_baselines.py        #   the same datasets with Bandit, Semgrep and Pylint
   bench_remediation.py      #   how many findings the patches remove
   bench_patching.py         #   patch syntax + regression safety benchmark
+  bench_libraries.py        #   alerts on well-known libraries
+  bench_fragments.py        #   alerts that are left when a program is cut
 benchmarks/                 # baseline snapshots (committed) + run results (gitignored)
+pyproject.toml              # the package for pip: launch_tool/ is called `redlyne` in it
 scripts/preflight.sh        # local pre-vsce-package sanity check
 images/icon.png             # marketplace icon
 ```

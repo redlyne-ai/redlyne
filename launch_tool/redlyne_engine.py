@@ -146,6 +146,7 @@ from __future__ import annotations
 
 import ast
 import builtins
+import codecs
 import json
 import re
 import string
@@ -530,6 +531,33 @@ def _imports_in(text: str) -> Iterator[tuple[str, str, str]]:
                 yield m["module"] or "", own if others or m["module"] else name, name
 
 
+# A piece of code often comes without its imports. These names have one meaning for everybody.
+_BY_CONVENTION = {
+    "ET": "xml.etree.ElementTree", "minidom": "xml.dom.minidom", "make_parser": "xml.sax.make_parser",
+    "FTP": "ftplib.FTP", "SMTP": "smtplib.SMTP", "SMTP_SSL": "smtplib.SMTP_SSL", "urlopen": "urllib.request.urlopen",
+    "Popen": "subprocess.Popen", "check_output": "subprocess.check_output", "check_call": "subprocess.check_call",
+    "mktemp": "tempfile.mktemp", "SSLContext": "ssl.SSLContext", "g": "flask.g",
+}
+_MAY_MISS_RE = _Regex(rf"(?<![\w.])(?P<name>{'|'.join(_BY_CONVENTION)})\b(?P<is_used>[ \t]*[.(])?")
+_ALL_OF_RE = _Regex(r"\bimport[ \t]*\*")
+
+
+@lru_cache(maxsize=4)
+def _not_imported(source: str) -> tuple[tuple[str, str, str], ...]:
+    """
+    The same for what a program uses, and neither imports nor makes: ("xml.etree", "ElementTree", "ET")
+    for `ET.parse(path)`. Nothing if the name is there in any other way, such as `def urlopen(url):`.
+    """
+    if _MAY_MISS_RE.search(source) is None:
+        return ()
+    text, strings = _without_notes(source)
+    found = [m for m in _MAY_MISS_RE.finditer(text) if not _inside(strings, m.start())]
+    others = {m["name"] for m in found if not m["is_used"] or _DEFINES_RE.search(text, max(m.start() - 20, 0), m.start())}
+    names = [name for name in dict.fromkeys(m["name"] for m in found) if name not in others]
+    is_told = _ALL_OF_RE.search(text) is not None  # (`from ftplib import *` may give it)
+    return () if is_told else tuple((*_BY_CONVENTION[name].rpartition(".")[::2], name) for name in names)
+
+
 _CONSTANT_RE = _Regex(r"_\w+|[A-Z]\w*_\w*")
 _NEW_ROW_RE = _Regex(r"\r\n?|\n")
 _DEFINES_RE = _Regex(r"\b(?:def|class)[ \t]+$")
@@ -677,7 +705,7 @@ class _Code:
         another: `os.system(x)` for `system(x)`, if there is a `from os import system`.
         """
         names = {}
-        for module, own, name in _imports_in(self.text):
+        for module, own, name in (*_imports_in(self.text), *_not_imported(self._source)):
             whole = f"{module}.{own}" if module else own
             if name != whole and not modules.isdisjoint(whole.split(".")):
                 names[name] = whole
@@ -1010,6 +1038,9 @@ def scan(code: str, rules: list[Rule], before: str = "", after: str = "") -> lis
     findings, so patched code is not reported because of its own patches.
     """
     matches: list[dict] = []
+    cut = None if before else _cut_string(code + after)
+    if cut and cut.end() <= len(code) and _with_start(code + after) == code + after:  # it begins in a docstring
+        code = re.sub(r"\S", " ", code[:cut.end()]) + code[cut.end():]
     as_it_is, (before, code, after) = _rows(code), _with_own_names(before, code, after)
     to_scan = code
     for check in {rem.check for rule in rules for rem in rule.remediations if rem.check}:
@@ -4921,6 +4952,43 @@ def _without_start(source: str) -> str:
     return re.sub(r"\S", " ", source[:end]) + source[end:]
 
 
+_TRIPLE_RE = _Regex(r"\'\'\'|\"\"\"")
+_BEFORE_TEXT_RE = _Regex(r"(?:[=(,+%\[{:\\]|\b(?:return|yield|in|and|or|not|print))[ \t]*$")  # what may be before a string
+_CODE_ROW_RE = _Regex(r"(?m)^[ \t]*(?:(?:import|from|def|class|return|print|if|for|while|try|with)\b|@|[\w.]+[ \t]*=|[\w.]+\()")
+_SQL_END_RE = _Regex(r"\b(?:WHERE|FROM|VALUES|SET|JOIN|LIMIT|(?:ORDER|GROUP) BY)\b")
+
+
+@lru_cache(maxsize=2)
+def _cut_string(source: str) -> Optional[re.Match]:
+    """
+    The quotes that close a long string, if a piece of code begins inside of it:
+    `you know it.\"\"\"`, or `WHERE id = %s\'\'\' % id`. None for code that is whole, or that
+    ends in a string.
+    """
+    m = _TRIPLE_RE.search(source)
+    if m is None or _parsed(source) is not None:
+        return None
+    above, _, row = source[:m.start()].rstrip(_LETTERS).rpartition("\n")
+    others = [string for string in _LITERAL_RE.finditer(source, m.end()) if m.group(0) in string.group(0)[:5]]
+    is_even = all(re.search(rf"^\w*{m.group(0)}[\s\S]*{m.group(0)}$", string.group(0)) for string in others)
+    is_open = _BEFORE_TEXT_RE.search(row if row.strip() else above.rstrip()) or not (above + row).strip()
+    if is_open or _parsed(textwrap.dedent(source[:m.start()])) is not None:
+        return None
+    return m if is_even or _CODE_ROW_RE.search(source, 0, m.start()) is None else None  # (it may end in another one)
+
+
+_LETTERS = "bBfFrRuU"  # r"..", f".."
+
+
+def _with_start(source: str) -> str:
+    """The same code, if it doesn't begin in the text of a query: `WHERE id = %s\'\'\' % id`. If it does, with its start."""
+    m = _cut_string(source)
+    goes_on = m and re.match(r"[ \t]*(?:%|\.format\(|(?P<end>\)))", source[m.end():])
+    if not goes_on or _SQL_END_RE.search(source, 0, m.start()) is None:
+        return source
+    return ("_(f" if goes_on["end"] else "_ = ") + m.group(0) + "SELECT " + source
+
+
 def _statements(code: str, before: str = "", after: str = "") -> list[tuple[str, list, int]]:
     """
     The statements of `code` as the "scan": "statements" rules get them: (text,
@@ -4933,7 +5001,7 @@ def _statements(code: str, before: str = "", after: str = "") -> list[tuple[str,
     last = first + len(_LINE_END_RE.findall(code)) - code.endswith(("\n", "\r"))
     found: list[tuple[str, list, int]] = []
     whole = before + code + after
-    for source in dict.fromkeys((whole, _without_start(whole))):
+    for source in dict.fromkeys((whole, _without_start(whole), _with_start(whole))):
         with warnings.catch_warnings():  # about the strings of the code, and its regexes
             warnings.simplefilter("ignore")
             tree, rows = _tree(source)
@@ -5434,7 +5502,8 @@ class _Uses:
         self._filled: dict[tuple, list] = defaultdict(list)
         # The functions that set a field, or a variable of another scope, and what they set it to
         self._setters: dict[str, dict[ast.AST, list[Optional[ast.expr]]]] = defaultdict(dict)
-        self._imported: dict[str, str] = {}  # the names of modules and what comes from them
+        # The names of modules and what comes from them
+        self._imported: dict[str, str] = {name: f"{module}.{own}" for module, own, name in _not_imported(source)}
         self._functions: dict[str, list[ast.AST]] = defaultdict(list)
         self._classes: dict[str, ast.ClassDef] = {}
         self._defined: dict[tuple[ast.AST, str], list[ast.AST]] = defaultdict(list)  # both, by scope
@@ -7785,10 +7854,19 @@ class _Uses:
         )
 
     def _is_good_file(self, call: ast.Call) -> bool:
-        """True for `file.save(path)` if the code looked at the name of the file before, or has another."""
+        """
+        True for `file.save(path)` if the code looked at the name of the file before, or has another.
+        Also for a file that the program has opened: its name counts where that is done.
+        """
         name = _dotted(_object_of(call))
         if _called(call) != "save" or not call.args:
             return False
+        place = call.args[0]
+        values, opened = self._values_of(place), self._loops.get(self._variable(place), ())
+        if values.count(None) == len(opened):  # (`with open(path) as file` is among both)
+            opened = [*filter(None, values), *opened]
+            if opened and all(_called(value) in ("open", "fdopen") for value in opened):
+                return True
         is_ours = not any(n.endswith(".filename") for n in self._names_in(call.args[0]))
         is_known = is_ours and _Given(self, call).level() == _KNOWN
         return is_known or self._is_checked(call, f"{name}.filename") > 0
@@ -8336,13 +8414,14 @@ class _Uses:
         text = self._text_of(node) or ""
         return text if "?" in text else self._shown(node, []) or text
 
-    def _shown(self, node: ast.AST, seen: list[str]) -> str:
+    def _shown(self, node: ast.AST, seen: list[str], is_open: bool = False) -> str:
+        """See _text_given(). With `is_open`, `?` also for what the calls in the file give to a function."""
         if isinstance(node, ast.Constant):
             return str(node.value)
         name = _dotted(node)
         values = [value for value in self._values_of(node) if value is not None] if name not in seen else []
         if name and isinstance(self._variable(node)[0], _FUNCTIONS) and name in _parameters_of(self._variable(node)[0]):
-            values = values[:5]  # (what some of the calls give is enough)
+            values = [] if is_open else values[:5]  # (what some of the calls give is enough)
         if isinstance(node, ast.Subscript) and not values:  # COMMANDS[action]
             tables = [value for value in self._values_of(node.value) if isinstance(value, ast.Dict)]
             values = [value for table in tables for value in table.values][:1]
@@ -8352,7 +8431,7 @@ class _Uses:
             name = _called(node)
         seen += [name] if name else []
         parts = values or self._pieces(node) or ()
-        return "".join(self._shown(part, seen) for part in parts[:200]) or "?"
+        return "".join(self._shown(part, seen, is_open) for part in parts[:200]) or "?"
 
     def _joined(self, node: ast.expr, if_unknown: Optional[str] = None) -> Optional[str]:
         """The text of `f"a{b}"` and of `"a" + b`, see _text_of(). None, or `if_unknown`, for `a + "b"`."""
@@ -9071,10 +9150,17 @@ class _Given:
         calls = uses._calls.get(function, ())
         pairs = [pair for call in calls for pair in _given(function, call).items()]
         given = [getattr(a, "value", a) if isinstance(a, ast.keyword) else a for a, n in pairs if n == name]
-        is_example = any(isinstance(v, ast.Constant) for v in given) and not function.name.startswith("_")
+        is_private = function.name.startswith("_") and not function.name.endswith("__")
+        is_example = any(map(self._is_example, given)) and not is_private
         if self._need == _GOOD_TEXT and all(isinstance(uses._function_of(uses._around[c][2]), _FUNCTIONS) for c in calls):
             is_example = False  # page("Not found")  (pages have fixed titles and messages)
         return _WHOLE if is_example or not given else max(_WHOLE, min(map(self._of, given)))
+
+    def _is_example(self, value: ast.expr) -> bool:
+        """True for what only shows how to call a function, `run("ls")` or `command = "ls"` and `run(command)`."""
+        name = _dotted(value)
+        values = [value] if not name or name.isupper() else self._uses._values_at(value)  # (`run(COMMAND)` is no example)
+        return values != [] and all(isinstance(one, ast.Constant) for one in values)
 
     def _returned_by(self, functions: list[ast.AST]) -> int:
         """How well the code knows what these functions of the file return. (They may call themselves)"""
@@ -10121,7 +10207,8 @@ def _ldap_texts(uses: _Uses) -> Iterator[ast.AST]:
         if re.fullmatch("add|modify|delete|compare|rename", _called(call)) and not any(map(_LDAP_OWNERS_RE.search, ways)):
             continue  # names.add(f"uid={name}"), cache.delete(f"uid={name}")
         for what in (*call.args, *(k.value for k in call.keywords)):
-            is_text = _LDAP_TEXT_RE.search(uses._ask(lambda: uses._text_given(what), "")) is not None
+            texts = [uses._ask(lambda: uses._text_given(what), ""), uses._ask(lambda: uses._shown(what, [], True), "")]
+            is_text = any(map(_LDAP_TEXT_RE.search, texts))
             if any(map(has_own_rule, (what, *uses._values_of(what)))):
                 continue
             if is_text and uses._ask(lambda: _Given(uses, call, _GOOD_WORD, what).level() < _KNOWN, False):
@@ -10166,6 +10253,191 @@ def _ssh_logins(uses: _Uses) -> Iterator[ast.AST]:
         is_transport = any(re.fullmatch(r"new (?:\w+\.)*Transport\.connect", way) for way in makers) if makers else by_name
         if is_transport and found and _is_nothing(found[0]) and any(found[1:]):
             yield call
+
+
+_OPENS_PATH_RE = _Regex(r"(?:read|write)_(?:text|bytes)|open|unlink|rmdir")
+_MAKES_PATH_RE = _Regex(r"(?:pathlib\.)?(?:Pure)?(?:Posix|Windows)?Path|joinpath|resolve|absolute|expanduser|with_(?:name|suffix)")
+
+
+def _joined_paths(uses: _Uses) -> Iterator[ast.AST]:
+    """`(FOLDER / name).read_text()`, `Path(f"{FOLDER}/{name}").unlink()`: a name with `../` in it leaves the folder."""
+    def is_path(node: Optional[ast.AST], seen: tuple = ()) -> bool:
+        if isinstance(node, ast.BinOp):
+            return isinstance(node.op, ast.Div)
+        if isinstance(node, ast.Call):
+            return _MAKES_PATH_RE.fullmatch(uses._whole_name(node.func)) is not None or _MAKES_PATH_RE.fullmatch(_called(node)) is not None
+        name = _dotted(node) if node is not None else ""
+        return bool(name) and name not in seen and any(is_path(value, (*seen, name)) for value in uses._values_at(node))
+
+    for call in [call for call in uses._may_call if _OPENS_PATH_RE.fullmatch(_called(call))]:
+        path = _object_of(call)
+        if is_path(path) and uses._ask(lambda: _Given(uses, call, _GOOD_PATH, path).level() < _WHOLE, False):
+            yield call
+
+
+def _clear_ldap_logins(uses: _Uses) -> Iterator[ast.AST]:
+    """`conn.simple_bind_s(name, password)` after `conn = ldap.initialize("ldap://ldap.example.org")`."""
+    for call in [call for call in uses._may_call if _called(call) in ("simple_bind", "simple_bind_s", "bind_s")]:
+        found = _given_to(call, "who", "cred")
+        makers = [v for v in uses._values_of(_object_of(call)) if _called(v) in ("initialize", "open", "LDAPObject")]
+        addresses = [uses._text_given(maker.args[0]) for maker in makers if maker.args]
+        if found and not any(map(_is_nothing, found)) and any(map(_CLEAR_LDAP_RE.match, addresses)):
+            yield call
+
+
+_CLEAR_LDAP_RE = _Regex(r"(?i)ldap://(?!localhost\b|127\.|\[?::1\b|[/?]|$)")
+
+_TAKES_KEY = (  # the functions that take a key, and where: a place, or a name
+    (_Regex(r"(?:Crypto(?:dome)?\.Cipher\.)?(?:AES|DES3?|ARC[24]|Blowfish|CAST|ChaCha20(?:_Poly1305)?|Salsa20)\.new"), 0, "key"),
+    (_Regex(r"(?:cryptography\.[\w.]+\.)?algorithms\.(?:AES(?:128|256)?|ChaCha20|TripleDES|Camellia|SM4|Blowfish|CAST5|SEED|IDEA)"), 0, "key"),
+    (_Regex(r"(?:cryptography\.[\w.]+\.)?(?:Fernet|AES(?:GCM|CCM|SIV|OCB3|GCMSIV)|ChaCha20Poly1305|hmac\.HMAC)"), 0, "key"),
+    (_Regex(r"(?:nacl\.)?secret\.(?:SecretBox|Aead)|(?:nacl\.)?signing\.SigningKey|nacl\.public\.PrivateKey"), 0, "key"),
+    (_Regex(r"(?:hashlib\.)?blake2[bs]"), 9, "key"),
+    (_Regex(r"(?:Crypto(?:dome)?\.Hash\.)?(?:HMAC|CMAC)\.new|hmac\.(?:new|digest)"), 0, "key"),
+    (_Regex(r"(?:Crypto(?:dome)?\.Protocol\.)?KDF\.(?:PBKDF2|scrypt|HKDF)|Crypto(?:dome)?\.Protocol\.KDF\.\w+"), 0, "password"),
+    (_Regex(r"(?:itsdangerous\.)?(?:\w+\.)*(?:URLSafe(?:Timed)?|Timed|TimedJSONWebSignature|JSONWebSignature)Serializer"), 0, "secret_key"),
+    (_Regex(r"itsdangerous\.(?:\w+\.)*(?:Timestamp)?Signer"), 0, "secret_key"),
+    (_Regex(r"(?:jose\.)?jwt\.(?:en|de)code"), 1, "key"),
+)
+_MAKES_KEY_RE = _Regex(r"new (?:\w+\.)*(?:HKDF(?:Expand)?|PBKDF2HMAC|Scrypt|Argon2id|(?:Concat|X963|KB)KDF\w*)\.derive")
+_SAME_KEY = {"encode", "ljust", "rjust", "zfill", "bytes", "bytearray", "fromhex", "unhexlify", "digest", "hexdigest", "str"}
+_SAME_KEY |= {"b64encode", "b64decode", "urlsafe_b64encode", "urlsafe_b64decode", "md5", "sha1", "sha256", "sha512", "pad"}
+
+
+def _texts_written(
+    uses: _Uses, node: Optional[ast.AST], same: set[str], seen: tuple = ()
+) -> Optional[list[ast.expr]]:
+    """
+    The constants that a value is, or is made of with the functions in `same`: that of `KEY.encode()`, the
+    default of `os.environ.get("KEY", "abc")`, all those of `KEYS[name]`. None if it can be something else.
+    """
+    def all_of(nodes: Iterable[Optional[ast.AST]]) -> Optional[list[ast.expr]]:
+        found = [_texts_written(uses, one, same, seen) for one in nodes]
+        return None if not found or None in found else [text for texts in found for text in texts or ()]
+
+    if isinstance(node, ast.Constant):
+        return [node] if isinstance(node.value, (str, bytes)) and node.value else None
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):  # os.environ.get("KEY") or "abc"
+        return all_of(node.values[-1:])
+    if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice):  # KEY[:32]
+        return all_of([node.value])
+    call, args = _called(node), node.args if isinstance(node, ast.Call) else []
+    if call in ("bytes", "bytearray") and args and isinstance(args[0], (ast.List, ast.Tuple)):
+        is_written = len(args[0].elts) > 7 and all(isinstance(getattr(n, "value", None), int) for n in args[0].elts)
+        return [args[0]] if is_written else None  # bytes([214, 2, 199, ..])
+    if call and re.fullmatch(r"(?:\w+\.)*(?:getenv|environ\.get)", uses._whole_name(node.func)):
+        return all_of([k.value for k in node.keywords if k.arg == "default"] or args[1:2])
+    if call in same:
+        return all_of([args[0] if args and call not in _OF_TEXTS else _object_of(node)])
+    if call == "get" and args or isinstance(node, ast.Subscript):  # KEYS[name], KEYS.get(name)
+        owner, name = (node.value, node.slice) if isinstance(node, ast.Subscript) else (_object_of(node), args[0])
+        name = None if _dotted(name) else uses._text_of(name)
+        tables = [one for one in uses._values_of(owner) if one is not None] if _dotted(owner) else []
+        if _called(owner) == "get" or isinstance(owner, ast.Subscript) or not any(map(_rows_of, tables)):
+            return None
+        rows = [row for table in tables for row in _rows_of(table) if name is None or row[0] == name]
+        return all_of(value for _, value in rows)
+    name = _dotted(node) if node is not None else ""
+    scope = uses._variable(node)[0] if name else None
+    if not name or name in seen or isinstance(scope, _FUNCTIONS) and name in _parameters_of(scope):
+        return None  # (a function that gets its key is right)
+    seen = (*seen, name)
+    return all_of(uses._values_at(node))
+
+
+_OF_TEXTS = {"encode", "ljust", "rjust", "zfill", "digest", "hexdigest", "strip"}  # (methods, whatever they get)
+
+
+def _rows_of(table: ast.AST) -> list[tuple[Optional[str], ast.expr]]:
+    """What is in `{"anna": "summer24"}`, or in `dict(anna="summer24")`, with the names."""
+    if isinstance(table, ast.Dict):
+        return [(getattr(key, "value", None), value) for key, value in zip(table.keys, table.values)]
+    return [(k.arg, k.value) for k in table.keywords] if _called(table) == "dict" and not table.args else []
+
+
+def _written_keys(uses: _Uses) -> Iterator[ast.AST]:
+    """`AES.new(b"Sixteen byte key", AES.MODE_GCM)`, `jwt.encode(data, KEY)`: whoever reads the code has the key."""
+    def is_public(key: ast.expr) -> bool:
+        value = getattr(key, "value", "")
+        text = value if isinstance(value, str) else value.decode("latin-1")
+        return re.search(r"-----BEGIN|^(?:ssh|ecdsa)-|\.(?:pem|pub|key|crt|cer)$", text) is not None  # (or a file)
+
+    done = set()
+    for call in uses._may_call:
+        name, given = uses._whole_name(call.func), []
+        for function, place, word in _TAKES_KEY:
+            if function.fullmatch(name):
+                given = [k.value for k in call.keywords if k.arg in (word, "key")] or call.args[place:place + 1]
+                given = [one for one in given if getattr(one, "value", None) != word]  # jwt.decode(token, "key")
+                break
+        else:
+            if _called(call) == "derive" and any(map(_MAKES_KEY_RE.fullmatch, uses._names_by_maker(call))):
+                given = call.args[:1]
+        keys = uses._ask(lambda: _texts_written(uses, given[0], _SAME_KEY), None) if given else None
+        is_label = keys and _called(call) == "new" and "hmac" in name.lower() and any(
+            re.search("(?i)token|secret|key|passw|seed", ast.unparse(arg)[:200]) for arg in call.args[1:2]
+        )  # hmac.new(b"WebAppData", bot_token, sha256)  (a name for what the key is for, not a secret)
+        if not keys or is_label or any(map(is_public, keys)) or _is_in_test(uses, call) or _is_test_file(uses):
+            continue
+        yield from (key for key in keys if key not in done)
+        done.update(keys)
+
+
+_IS_PASSWORD_RE = _Regex(r"(?i)(?:\w*_)?(?:passw(?:or)?d|passwd|pwd|pw|pass|psw|pin|secret)(?:_?(?:input|entry|attempt|given|entered))?")
+_OF_PASSWORDS_RE = _Regex(r"(?i)\w*(?:passw|credential|creds|logins?\b)\w*")
+_HASH_RE = _Regex(r"[0-9a-fA-F]{32,}|\$\w+\$.*|(?:pbkdf2|scrypt|argon2|bcrypt|sha\d+)[:$].*|[\w+/=]{43,}")
+_SAME_PASSWORD = {"encode", "strip", "generate_password_hash", "hashpw", "hash"}  # (made from what is in the code)
+
+
+def _password_tables(uses: _Uses) -> Iterator[ast.AST]:
+    """`users = {"anna": "summer24"}`, if `users[name] == password` looks there for who can come in."""
+    def table_of(node: ast.expr, is_password: bool) -> Optional[ast.AST]:
+        """
+        `{"anna": "summer24"}` for `users[name]`, and for what was set to it. Also the one of
+        `{"anna": {"pw": "summer24"}}`, for `user["pw"]` after `user = users[name]`.
+        """
+        node = _object_of(node) if _called(node) in ("encode", "strip") else node
+        if _dotted(node) and not isinstance(node, ast.Subscript):
+            return next(filter(None, (table_of(one, is_password) for one in uses._values_at(node) if one is not None)), None)
+        owner = node.value if isinstance(node, ast.Subscript) else _object_of(node) if _called(node) == "get" else None
+        name = node.slice if isinstance(node, ast.Subscript) else [*node.args, None][0] if owner is not None else None
+        if owner is None or name is None or not _dotted(owner):
+            return None
+        field = None if _dotted(name) else uses._text_of(name)
+        owners = [owner]
+        if field is not None:  # user["pw"], but not data["password"] == data["again"]
+            owners = [
+                one.value if isinstance(one, ast.Subscript) else _object_of(one) for value in uses._values_at(owner)
+                for one in (value.body if isinstance(value, ast.IfExp) else value,)
+                if isinstance(one, ast.Subscript) or _called(one) == "get"
+            ]
+        for one in owners:
+            for table in uses._values_of(one) if one is not None and _dotted(one) else ():
+                rows = [value for _, value in _rows_of(table)]
+                if field is not None:
+                    rows = [value for row in rows for key, value in _rows_of(row) if key == field]
+                texts = [_texts_written(uses, row, _SAME_PASSWORD) for row in rows]
+                is_plain = texts and all(t and isinstance(t[0].value, str) and not _HASH_RE.fullmatch(t[0].value) for t in texts)
+                if is_plain and (is_password or _OF_PASSWORDS_RE.fullmatch(_last_name(one))):
+                    return table
+        return None
+
+    done = set()
+    for node in uses._around:
+        sides = (node.left, *node.comparators) if isinstance(node, ast.Compare) and len(node.ops) == 1 else ()
+        if sides and not isinstance(node.ops[0], (ast.Eq, ast.NotEq)):
+            continue
+        if _called(node) in ("compare_digest", "check_password_hash", "checkpw") and len(node.args) == 2:
+            sides = node.args
+        for one, other in (sides, sides[::-1]) if sides and not any(isinstance(s, ast.Constant) for s in sides) else ():
+            other = _object_of(other) if _called(other) in ("encode", "strip") else other
+            key = other.slice if isinstance(other, ast.Subscript) else None  # request.form["password"]
+            key = other.args[0] if _called(other) == "get" and other.args else key
+            name = (uses._text_of(key) if key is not None else None) or _last_name(other)
+            table = uses._ask(lambda: table_of(one, _IS_PASSWORD_RE.fullmatch(name or "") is not None), None)
+            if table is not None and table not in done and not _is_in_test(uses, node) and not _is_test_file(uses):
+                done.add(table)
+                yield table
 
 
 def _has_safe_loader(uses: _Uses, call: ast.Call) -> bool:
@@ -10270,10 +10542,26 @@ _WAITS_RE = _Regex(
 )
 _APPS_RE = _Regex(r"(?i)\w*app(?:lication)?|server|bottle|flask|dash")
 _SAFE_LOADER_RE = _Regex(r"\w*(?:Safe|Base|RoundTrip)\w*Loader|C?FullLoader")
+_NEAR_RE = _Regex(r"(?i)localhost|127(?:\.\d+){3}|::1")
+
+
+def _is_near(uses: _Uses, call: ast.Call) -> bool:
+    """True if a server is on the same computer, whoever calls the function: `SMTP("localhost")`."""
+    host = (_given_to(call, "host") or [None])[0]
+    scope = uses._variable(host)[0] if host is not None and _dotted(host) else None
+    if host is None or isinstance(scope, _FUNCTIONS) and _dotted(host) in _parameters_of(scope):
+        return False
+    return _NEAR_RE.fullmatch(uses._text_of(host) or "") is not None
+
+
 _RIGHT_CALLS = {
     "safe_loader": (("yaml.load", "yaml.load_all", ".load", ".load_all"), _has_safe_loader), "ldap_tls": (("ldap3.Server",), _has_tls),
     "autoescape": (("jinja2.Environment", "Environment"), _has_autoescape),
     "only_waits": (("random", *map("random.{}".format, "random uniform randint randrange getrandbits".split())), _only_waits),
+    "near_server": (
+        ("smtplib.SMTP", "smtplib.SMTP_SSL", "poplib.POP3", "poplib.POP3_SSL", "imaplib.IMAP4", "imaplib.IMAP4_SSL"),
+        _is_near,
+    ),
 }
 
 
@@ -11121,6 +11409,7 @@ _CHECKS_OF_CODE = {
     "slow_comparison": _slow_comparisons, "password_hash": _fast_password_hashes,
     "open_template": _open_templates, "script_filter": _script_filters, "markdown": _markdown_pages,
     "form_errors": _form_errors, "debugger": _debuggers, "ldap_text": _ldap_texts, "ldap_login": _ldap_logins,
+    "clear_ldap": _clear_ldap_logins, "joined_path": _joined_paths, "written_key": _written_keys, "password_table": _password_tables,
     "ssh_login": _ssh_logins, "slow_regex": _slow_regexes, "csrf_off": _csrf_off, "open_cors": _open_cors,
     "open_page": _open_pages, "open_origin": _open_origins, "unverified": _unverified,
     "logged_headers": _logged_headers, "upload_name": _upload_names,
@@ -11133,6 +11422,38 @@ _CHECKS_OF_CODE = {
 def encode_inline(code: str) -> str:
     """Inline-encode: replace newlines with literal `\\n ` (bash-compat)."""
     return code.replace("\n", "\\n ")
+
+
+_MARKS = (
+    (codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"),  # (the first one starts as the next one)
+    (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16"),
+)
+
+
+def decode(data: bytes) -> str:
+    """
+    The code in the bytes of a file, with `\\n` at the end of each line.
+
+    UTF-8 always: source files routinely contain en/em dashes, smart
+    quotes, and other non-ASCII punctuation in docstrings and string
+    literals. Letting Python pick the system code page would mangle
+    those characters on Windows and produce different scan results
+    than on macOS / Linux. (Some editors on Windows start the file with a
+    byte order mark, which is no part of the code. PowerShell writes UTF-16.)
+    """
+    for mark, encoding in _MARKS:
+        if data.startswith(mark):
+            return decode(data.decode(encoding, errors="replace").encode(errors="replace"))
+    try:
+        code = data.decode("utf-8-sig")
+    except UnicodeDecodeError:  # an old file, `# -*- coding: latin-1 -*-`
+        code = data.decode("latin-1")
+    return code.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def check(code: str, rules: list[Rule]) -> list[dict]:
+    """What is wrong in a whole text, as to_engine_result() tells it in `findings`."""
+    return _for_editor(scan(code, rules), code, "")
 
 
 def _for_editor(matches: list[dict], code: str, above: str) -> list[dict]:
@@ -11148,7 +11469,36 @@ def _for_editor(matches: list[dict], code: str, above: str) -> list[dict]:
             "code": rows[m["line"] - 1],
             **{key: m[key] for key in ("rule_id", "cwe", "owasp", "description", "comment")},
         })
+    by_line: dict[int, list[dict]] = {}
+    for finding in found.values():
+        by_line.setdefault(finding["line"], []).append(finding)
+    for findings in by_line.values():
+        _tell_same(findings)
     return list(found.values())
+
+
+def _tell_same(findings: list[dict]) -> None:
+    """
+    More than one rule can report the same defect of a line: one sees a value from a
+    request there, others the command that it gets into. `same_as` is then the rule that
+    says it best, for all but that one. Only for values that get where they do harm:
+    MD5 and SHA-1 on the same line are two defects.
+    """
+    def is_worse(finding: dict) -> tuple[bool, bool]:
+        only_says_where_from = finding["description"].endswith("used without a check")
+        return only_says_where_from, finding["comment"] == finding["description"]  # (no advice)
+
+    def kinds(finding: dict) -> list[str]:
+        return ["CWE-798" if cwe == "CWE-321" else cwe for cwe in finding["cwe"]]  # (a key is a secret, too)
+
+    best: dict[str, dict] = {}  # for each weakness; of equals the last one
+    for finding in sorted(findings, key=is_worse, reverse=True):
+        best.update(dict.fromkeys(kinds(finding), finding))
+    for finding in findings:
+        others = [best[cwe] for cwe in kinds(finding)]
+        is_known = all(cwe in _WEAKNESSES or cwe == "CWE-798" for cwe in kinds(finding))
+        is_same = is_known and all(other is not finding for other in others)
+        finding["same_as"] = others[0]["rule_id"] if others and is_same else None
 
 
 def to_engine_result(
@@ -11169,8 +11519,9 @@ def to_engine_result(
     `findings` tells for each line (of the file or, with `cell`, of the cell) which
     rule reports it, the text of the line, the weaknesses with their categories,
     what is wrong (`description`) and what to do about it (`comment`, which is the
-    description again if the rule has no advice). `remaining` are those that are
-    left when `edit` is applied, with the lines that they have then.
+    description again if the rule has no advice). With `same_as` it is the defect that
+    this other rule reports on the same line, and says better. `remaining` are those
+    that are left when `edit` is applied, with the lines that they have then.
     """
     if not matches:
         return {
@@ -11290,16 +11641,7 @@ def main() -> None:
     rules, load_errors = load_rules(verbose=args.verbose, compiled=re.compile if args.verbose else _Regex)
     t_load = time.perf_counter() - t0
 
-    # UTF-8 always: source files routinely contain en/em dashes, smart
-    # quotes, and other non-ASCII punctuation in docstrings and string
-    # literals. Letting Python pick the system code page would mangle
-    # those characters on Windows and produce different scan results
-    # than on macOS / Linux. (Some editors on Windows start the file with a
-    # byte order mark, which is no part of the code.)
-    try:
-        code = args.input.read_text(encoding="utf-8-sig")
-    except UnicodeDecodeError:  # an old file, `# -*- coding: latin-1 -*-`
-        code = args.input.read_text(encoding="latin-1")
+    code = decode(args.input.read_bytes())
     rows = code.split("\n")
 
     def span(option: str, value: Optional[str], low: int, high: int) -> tuple[int, int]:

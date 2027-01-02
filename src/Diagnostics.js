@@ -1,54 +1,85 @@
 const vscode = require('vscode');
 
+// What must be true of a line once it is corrected, for each CWE.
+const goals = require('../launch_tool/goals.json');
+
 
 /**
- * What the last analysis found, where it is: underlined in the editor and
+ * What was found in each document, where it is: underlined in the editor and
  * listed in the Problems panel, with a link to the page of the CWE.
  *
- * A finding goes away when the next analysis starts, when its document is
+ * A finding goes away when its line is analysed again, when the document is
  * closed and when its line changes, because only the engine can tell if it
  * still holds. It moves with its line when others are added or removed above.
  */
 class Diagnostics {
     constructor() {
         this.collection = vscode.languages.createDiagnosticCollection('redlyne');
-        this.last = { document: null, findings: [] };
+        this.last = new Map();  // for each document, what is marked
         this.listeners = [
             vscode.workspace.onDidChangeTextDocument(event => this.follow(event)),
             vscode.workspace.onDidCloseTextDocument(document => {
-                if (document === this.last.document) this.start(null);
+                this.last.delete(document);
+                this.collection.delete(document.uri);
             })
         ];
     }
 
     /**
-     * Forget the last analysis, because one of `document` starts. Returns the
-     * function that shows the findings of the engine (see to_engine_result() in
-     * launch_tool/redlyne_engine.py), until yet another analysis starts.
+     * Show the findings of the engine (see to_engine_result() in
+     * launch_tool/redlyne_engine.py) for the lines from `first` to `last`, in place
+     * of those that are marked there.
      */
-    start(document) {
-        const analysis = { document, findings: [] };
-        this.last = analysis;
-        this.collection.clear();
-        return findings => { if (this.last === analysis) this.show(findings); };
+    replace(document, first, last, findings) {
+        const { findings: marked } = this.last.get(document) || { findings: [] };
+        const others = marked.filter(({ line }) => line < first || line > last);
+        this.last.set(document, {});
+        this.show(document, [...others, ...findings].sort((a, b) => a.line - b.line));
+    }
+
+    /**
+     * Returns the function that shows other findings in all of `document`. It is
+     * given a function that gets those shown now, and returns those to show. It does
+     * nothing and returns false if replace() has been called in the meantime.
+     */
+    update(document) {
+        if (!this.last.has(document)) this.last.set(document, { findings: [] });
+        const now = this.last.get(document);
+        return choose => {
+            if (this.last.get(document) !== now) return false;
+            this.show(document, choose(now.findings));
+            return true;
+        };
+    }
+
+    isShowing(document) {
+        return this.last.has(document) && this.last.get(document).findings.length > 0;
+    }
+
+    /** What is marked in a document: a defect that more than one rule reports is there once. */
+    shown(document) {
+        const { findings } = this.last.get(document) || { findings: [] };
+        const isSaid = ({ line, same_as }) => same_as
+            && findings.some(other => other.line === line && other.rule_id === same_as);
+        return findings.filter(finding => !isSaid(finding));
     }
 
     /** Show the findings, except those whose line isn't what the engine has seen. */
-    show(findings) {
-        const { document } = this.last;
-        this.last.findings = findings.filter(({ line, code }) =>
+    show(document, findings) {
+        const now = this.last.get(document);
+        now.findings = findings.filter(({ line, code }) =>
             line > 0 && line <= document.lineCount && document.lineAt(line - 1).text === code);
-        this.collection.set(document.uri, this.last.findings.map(toDiagnostic));
+        this.collection.set(document.uri, this.shown(document).map(toDiagnostic));
     }
 
     /** Keep up with what is typed. */
     follow({ document, contentChanges }) {
-        if (document !== this.last.document) return;
-        const { findings } = this.last;
+        const { findings } = this.last.get(document) || { findings: [] };
+        if (!findings.length) return;
         const moved = findings.map(finding => ({ ...finding, line: lineAfter(finding.line, contentChanges) }));
         // (most of what is typed is on other lines, and moves none of these)
         const isSame = ({ line, code }, i) => line === findings[i].line && document.lineAt(line - 1).text === code;
-        if (!moved.every(isSame)) this.show(moved);
+        if (!moved.every(isSame)) this.show(document, moved);
     }
 
     dispose() {
@@ -79,23 +110,35 @@ function lineAfter(line, changes) {
 function toDiagnostic({ line, code, cwe, owasp, description, comment }) {
     const start = new vscode.Position(line - 1, code.length - code.trimStart().length);
     const end = new vscode.Position(line - 1, code.trimEnd().length);
-    const problem = `${owasp.join(', ')}: ${description}`;
+    const names = cwe.map(nameOf);
+    // (also for the assistants that have an entry of their own in the light bulb: they get this text)
+    const wanted = [...new Set(names.map(name => goals[name]).filter(Boolean))].join('; ');
+    const advice = comment !== description ? comment
+        : wanted && `What must be true once it is corrected: ${wanted}`;
     const diagnostic = new vscode.Diagnostic(
         new vscode.Range(start, end),
-        comment === description ? problem : `${problem}\n${comment}`,
+        [`${owasp.join(', ')}: ${description}`, advice].filter(Boolean).join('\n'),
         vscode.DiagnosticSeverity.Warning
     );
     diagnostic.source = 'Redlyne';
-    const numbers = cwe.map(name => Number(name.replace('CWE-', '')));
-    if (numbers.length) {
+    if (names.length) {
         // (there can be only one link)
         diagnostic.code = {
-            value: numbers.map(number => `CWE-${number}`).join(', '),
-            target: vscode.Uri.parse(`https://cwe.mitre.org/data/definitions/${numbers[0]}.html`)
+            value: names.join(', '),
+            target: vscode.Uri.parse(`https://cwe.mitre.org/data/definitions/${names[0].replace('CWE-', '')}.html`)
         };
     }
     return diagnostic;
 }
 
 
+/** The usual name of a weakness: CWE-22 for the `CWE-022` of the rules. */
+function nameOf(cwe) {
+    return `CWE-${Number(cwe.replace('CWE-', ''))}`;
+}
+
+
 module.exports = Diagnostics;
+module.exports.goals = goals;
+module.exports.lineAfter = lineAfter;
+module.exports.nameOf = nameOf;

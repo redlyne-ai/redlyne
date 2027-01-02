@@ -1235,7 +1235,7 @@ cookie.load(header)
 
 ## right: ldap
 import ldap3, ldap
-server = ldap3.Server("ldap.example.com", use_ssl=True)
+server = ldap3.Server("ldap.example.com", use_ssl=True, tls=TLS)
 conn = ldap3.Connection(server, user=USER, password=password)
 ldap_connection = ldap.initialize("ldaps://ldap.example.com")
 result = ldap_connection.search_s(BASE, ldap.SCOPE_SUBTREE, "(objectClass=person)")
@@ -1520,13 +1520,13 @@ class Payload(object):
 ## right: login to LDAP
 import ldap3
 def connect(host, user, password):
-    server = ldap3.Server(host, use_ssl=True)
+    server = ldap3.Server(host, use_ssl=True, tls=TLS)
     return ldap3.Connection(server, user=user, password=password, auto_bind=True)
 
 ## login to LDAP without a password
 import ldap3
 def connect(host, user):
-    server = ldap3.Server(host, use_ssl=True)
+    server = ldap3.Server(host, use_ssl=True, tls=TLS)
     return ldap3.Connection(server, user=user, auto_bind=True)  #!
 
 ## reqparse of Flask-RESTful
@@ -7840,3 +7840,513 @@ def call(url, token):
     logging.debug("sent %s", first.request.headers)
     second = requests.get(url, headers={"Authorization": "Bearer " + token}, timeout=5)
     logging.debug("got %s", second.headers)
+
+## a command from a parameter, and a call that only shows how to use the function
+import os
+def run_command(command):
+    return os.system(command)  #!
+command_to_execute = "ls"
+print(run_command(command_to_execute))
+
+## the same with a name that begins and ends with underscores, and with main()
+import os
+def __run__(command):
+    os.system(command)  #!
+def main():
+    text = "ls"
+    __run__(text)
+main()
+
+## right: a function for the file only, and a command from a constant
+import os
+COMMAND = "ls -l"
+def _run(command):
+    os.system(command)
+def run(command):
+    os.system(command)
+_run("clear")
+run(COMMAND)
+
+## an LDAP filter from a parameter, and a call that only shows how to use the function
+import ldap
+def find(name):
+    conn = ldap.initialize("ldaps://ldap.example.org")
+    return conn.search_s("dc=example,dc=org", ldap.SCOPE_SUBTREE, "(uid=" + name + ")")  #!
+find("anna")
+
+## a key written in the code for a cipher
+from Crypto.Cipher import AES
+from Crypto.Random import get_random_bytes
+aes_key = b"Sixteen byte key"  #!
+iv = get_random_bytes(16)
+cipher = AES.new(aes_key, AES.MODE_CBC, iv)
+again = AES.new(aes_key, AES.MODE_CBC, iv)
+
+## keys written in the code for cryptography
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes, hmac
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+box = Fernet(b"ZmDfcTF7_60GrrY167zsiPd67pEvs0aGOv2oasOM1Pg=")  #!
+seal = AESGCM(key=b"0123456789abcdef")  #!
+sign = hmac.HMAC("a key for all".encode(), hashes.SHA256())  #!
+kdf = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=b"tokens")
+key = kdf.derive(b"first key material")  #!
+
+## keys written in the code for tokens and signatures
+import hashlib
+import hmac
+import jwt
+from itsdangerous import URLSafeTimedSerializer
+SIGN_WITH = "your_secret_key"  #!
+def make(name):
+    return jwt.encode({"name": name}, SIGN_WITH, algorithm="HS256")
+def read(token):
+    return jwt.decode(token, SIGN_WITH, algorithms=["HS256"])
+def sign(text):
+    return hmac.new(b"blue horse", text, hashlib.sha256).hexdigest()  #!
+links = URLSafeTimedSerializer("salad and bread")  #!
+
+## right: keys that the code doesn't have, and one that a function gets
+import hashlib
+import hmac
+import os
+import jwt
+from Crypto.Cipher import AES
+from Crypto.Random import get_random_bytes
+from cryptography.fernet import Fernet
+KEY = os.environ["KEY"]
+def encrypt(key, iv, data):
+    return AES.new(key, AES.MODE_GCM, iv).encrypt(data)
+def make(name):
+    return jwt.encode({"name": name}, KEY, algorithm="HS256")
+encrypt(get_random_bytes(32), get_random_bytes(12), b"text")
+box = Fernet(Fernet.generate_key())
+sign = hmac.new(KEY.encode(), b"text", hashlib.sha256)
+
+## right: a public key, a place for the key, and a name that isn't secret for what a key is for
+import hashlib
+import hmac
+import jwt
+PUBLIC = """-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE
+-----END PUBLIC KEY-----"""
+def read(token):
+    return jwt.decode(token, PUBLIC, algorithms=["ES256"])
+def read_other(token):
+    return jwt.decode(token, "key", algorithms=["HS512"])
+def check(bot_token, text):
+    secret = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+    return hmac.new(secret, text, hashlib.sha256).hexdigest()
+
+## the passwords of the users in the code
+users = {  #!
+    "anna": "summer24",
+    "marco": "winter23",
+}
+def sign_in(name, password):
+    return name in users and users[name] == password
+
+## the passwords of the users in the code, with get() and compare_digest()
+import hmac
+people = {"anna": "summer24", "marco": "winter23"}  #!
+def sign_in(name, password):
+    return hmac.compare_digest(people.get(name, "").encode(), password.encode())
+
+## right: hashes of passwords, a form with two fields, and texts that nobody compares
+from werkzeug.security import check_password_hash
+users = {"anna": "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8"}
+data = {":action": "user"}
+names = {"a": "anna", "m": "marco"}
+def same(name, password_hash):
+    return users[name] == password_hash
+def is_same(name, password):
+    return users[name] == password
+def is_twice():
+    return data["password"] == data["confirm"]
+def name_of(letter, name):
+    return names[letter] == name
+
+## a password for a mail server that nobody checks
+import imaplib
+import smtplib
+def send(user, password, text):
+    server = smtplib.SMTP("smtp.example.org", 587)
+    server.starttls()  #!
+    server.login(user, password)
+    with smtplib.SMTP_SSL("smtp.example.org", 465) as other:  #!
+        other.login(user, password)
+    box = imaplib.IMAP4_SSL("imap.example.org")  #!
+    box.login(user, password)
+
+## right: mail servers with a certificate that is checked, or on the same computer
+import smtplib
+import ssl
+def send(user, password):
+    context = ssl.create_default_context()
+    server = smtplib.SMTP("smtp.example.org", 587)
+    server.starttls(context=context)
+    server.login(user, password)
+    with smtplib.SMTP_SSL("smtp.example.org", 465, context=context) as other:
+        other.login(user, password)
+    with smtplib.SMTP_SSL("localhost", 465) as near:
+        near.login(user, password)
+
+## right: no password for the mail server, and a library that checks the certificate by itself
+import aiosmtplib
+async def send(user, password):
+    server = aiosmtplib.SMTP("smtp.example.org", 587)
+    await server.starttls()
+    await server.login(user, password)
+
+## a password for an LDAP server without TLS
+import ldap
+SERVER = "ldap://ldap.example.org"
+def sign_in(name, password):
+    conn = ldap.initialize(SERVER)
+    conn.simple_bind_s(name, password)  #!
+
+## right: LDAP with TLS, and on the same computer
+import ldap
+def sign_in(name, password):
+    conn = ldap.initialize("ldaps://ldap.example.org")
+    conn.simple_bind_s(name, password)
+def sign_in_near(name, password):
+    near = ldap.initialize("ldap://localhost:389")
+    near.simple_bind_s(name, password)
+
+## right: LDAP that starts TLS before the login
+import ldap
+def sign_in(name, password):
+    conn = ldap.initialize("ldap://ldap.example.org")
+    conn.start_tls_s()
+    conn.simple_bind_s(name, password)
+
+## a TLS context that checks nothing, for a client
+import socket
+import ssl
+context = ssl.SSLContext(ssl.PROTOCOL_TLSv1_2)  #!
+with socket.create_connection(("example.org", 443)) as sock:
+    with context.wrap_socket(sock, server_hostname="example.org") as safe:
+        print(safe.version())
+
+## right: TLS contexts that check the certificate, and one that nobody uses there
+import socket
+import ssl
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+with socket.create_connection(("example.org", 443)) as sock:
+    with context.wrap_socket(sock, server_hostname="example.org") as safe:
+        print(safe.version())
+
+## right: a TLS context that only sets its version
+import ssl
+def make():
+    return ssl.SSLContext(ssl.PROTOCOL_TLSv1_2)
+
+## a context of pyOpenSSL that checks nothing
+from OpenSSL import SSL
+context = SSL.Context(SSL.TLS_CLIENT_METHOD)
+context.set_verify(SSL.VERIFY_NONE, lambda *args: True)  #!
+
+## no imports: names that everybody knows
+def read(path):
+    return ET.parse(path)  #!
+def load(host):
+    return urlopen("http://" + host).read()  #!
+def connect(host):
+    return FTP(host)  #!
+def run(name):
+    return Popen("ls " + name, shell=True)  #!
+parser = make_parser()  #!
+
+## right: no imports, but the names are something else
+ET = load_readers()
+def read(path):
+    return ET.parse(path)
+def FTP(host):
+    return host
+FTP("example.org")
+
+## right: names that may come from a module of the program
+from tools import *
+def read(path):
+    return ET.parse(path)
+
+## right: XML whose signs are all escaped
+import xml.etree.ElementTree as ET
+from html import escape
+def read(text):
+    return ET.fromstring(escape(text))
+
+## a piece that begins in a docstring
+    NOTE(anna): don't call this unless you know the name is
+    already in the list!
+    """
+    cmd = "remove -f %s" % name
+    out = os.system(cmd)  #!
+    if out:
+        return out
+
+## a piece that begins in a query
+        WHERE serial = '%s';
+    ''' % (day, serial)  #!
+    self.c.execute(query)
+
+## a piece that begins in a query with format()
+             WHERE p.id = {0} ORDER BY p.id DESC'''.format(user_id)  #!
+    results = db.engine.execute(sql)
+
+## a piece that begins in a query with its values in it
+        WHERE
+            issue.id = {id}  #!
+    """)
+    for row in cursor:
+        print(row)
+
+## a piece that ends in a query
+def f(name):
+    os.system("ls " + name)  #!
+    query = """SELECT a
+       FROM b
+
+## a key without a name
+def sign(data):
+    return jwt.encode(data, "hunter2", algorithm="HS256")  #!
+
+## a mail server on another computer, and the password without TLS
+import imaplib
+import poplib
+def read(user, password):
+    box = poplib.POP3("pop.example.org")  #!
+    box.user(user)
+    box.pass_(password)
+    other = imaplib.IMAP4("imap.example.org", 143)  #!
+    other.login(user, password)
+
+## right: mail servers on the same computer
+import imaplib
+import smtplib
+HOST = "127.0.0.1"
+def read(user, password):
+    box = imaplib.IMAP4(HOST, 1143)
+    box.login(user, password)
+    near = smtplib.SMTP(host="localhost", port=25)
+    near.sendmail("a@example.org", ["b@example.org"], "text")
+
+## right: mail read after stls()
+import poplib
+import ssl
+def read(user, password):
+    box = poplib.POP3("pop.example.org")
+    box.stls(context=ssl.create_default_context())
+    box.user(user)
+    box.pass_(password)
+
+## LDAP servers whose certificate nobody checks
+import ldap
+import ldap3
+ldap.set_option(ldap.OPT_X_TLS_REQUIRE_CERT, ldap.OPT_X_TLS_NEVER)  #!
+server = ldap3.Server("ldap.example.org", port=636, use_ssl=True)  #!
+
+## right: LDAP servers whose certificate is checked
+import ssl
+import ldap
+import ldap3
+from ldap3 import Tls
+ldap.set_option(ldap.OPT_X_TLS_REQUIRE_CERT, ldap.OPT_X_TLS_DEMAND)
+server = ldap3.Server("ldap.example.org", use_ssl=True, tls=Tls(validate=ssl.CERT_REQUIRED))
+
+## a mail sent without a check of the certificate
+import aiosmtplib
+async def send(mail, host, user, password):
+    await aiosmtplib.send(mail, hostname=host, username=user, password=password, validate_certs=False)  #!
+
+## paths of pathlib put together with a name
+from pathlib import Path
+FOLDER = Path("/srv/files")
+def read(name):
+    return (FOLDER / name).read_text()  #!
+def remove(name):
+    target = FOLDER / name
+    target.unlink()  #!
+def write(name, text):
+    with (FOLDER / f"{name}.txt").open("w") as file:  #!
+        file.write(text)
+
+## right: paths of pathlib that stay in their folder
+from datetime import date
+from pathlib import Path
+from werkzeug.utils import secure_filename
+FOLDER = Path("/srv/files").resolve()
+def read(path):
+    return Path(path).read_text()
+def settings(folder):
+    return (Path(folder) / "settings.json").read_text()
+def own(name):
+    return (FOLDER / Path(name).name).read_text()
+def clean(name):
+    return (FOLDER / secure_filename(name)).read_bytes()
+def today():
+    return (FOLDER / f"{date.today()}.log").read_text()
+def checked(name):
+    target = (FOLDER / name).resolve()
+    if not target.is_relative_to(FOLDER):
+        raise ValueError(name)
+    return target.read_text()
+def all_of(folder):
+    return [path.read_text() for path in Path(folder).glob("*.txt")]
+
+## the passwords of the users in the code: in dict(), one level down, and with hashes made from them
+from werkzeug.security import check_password_hash, generate_password_hash
+people = dict(anna="Carousel%Mint5", marco="b1rch&Anchor")  #!
+staff = {  #!
+    "anna": {"pw": "Saffron.Boat.3", "role": "edit"},
+    "marco": {"pw": "h4rvest-M00n", "role": "admin"},
+}
+users = {  #!
+    "anna": generate_password_hash("Velvet-Comet-19"),
+}
+def one(body):
+    user, pw = body.get("user"), body.get("password")
+    return user in people and people[user] == pw
+def two(auth):
+    entry = staff.get(auth.username)
+    return entry is not None and entry["pw"] == auth.password
+def three(name, password):
+    return name in users and check_password_hash(users.get(name), password)
+
+## keys written in the code: one of many, as numbers, and for when there is none in the environment
+import hashlib
+import os
+import jwt
+from Crypto.Cipher import ChaCha20_Poly1305
+KEYS = {
+    "2024": "tulip-93-canyon",  #!
+    "2025": "ember-27-mosaic",  #!
+}
+OTHER = os.environ.get("JWT_SECRET", "harbour-quill")  #!
+KEY = bytes([214, 2, 199, 75, 134, 201, 107, 142, 43, 100, 176, 80, 13, 150, 80, 110])  #!
+def read(token, kid):
+    return jwt.decode(token, KEYS[kid], algorithms=["HS256"])
+def make(data):
+    return jwt.encode(data, OTHER, algorithm="HS256")
+def protect(packet):
+    return ChaCha20_Poly1305.new(key=KEY).encrypt_and_digest(packet)
+def sign(data):
+    return hashlib.blake2b(data, key=b"kestrel").hexdigest()  #!
+
+## a piece that begins in a docstring and ends in another one
+    The text comes from the page, so it is not handed to eval();
+    only numbers are accepted.
+    """
+    return ast.literal_eval(text)
+
+def load(path):
+    """Read the lines "key = value" from
+
+## a path that opens itself
+from pathlib import Path
+def read(name):
+    log = Path("/srv/chat", name + ".log")
+    with log.open() as f:  #!
+        return f.read()
+
+## read_text
+from pathlib import Path
+def f(name):
+    return (Path("/srv/docs") / name).read_text()  #!
+
+## several
+import os, shutil, subprocess
+from pathlib import Path
+def go(name, command):
+    os.unlink(os.path.join("/data", name))  #!
+    shutil.rmtree(os.path.join("/data", name))  #!
+    (Path("/data") / name).write_text("x")  #!
+    subprocess.getoutput(command)  #!
+
+## a mail server whose name is only in an example call
+import smtplib
+def connect(host, port):
+    return smtplib.SMTP(host, port)  #!
+server = connect("localhost", 25)
+
+## the secret key of Django if there is none in the environment
+import os
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "x1$u0m=9ktz&7b2w!rq5(e8vj3n^hd6cya4p+lgs")  #!
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", default="django-insecure-abc")  #!
+
+## right: the secret key of Django from the environment
+import os
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+SECRET_KEY = config("DJANGO_SECRET_KEY", default=None)
+
+## LDAP with a certificate that nobody checks
+import ssl
+from ldap3 import Tls
+tls = Tls(validate=ssl.CERT_NONE)  #!
+
+## a piece that searches in LDAP
+def find_by_mail(conn, mail):
+    search_filter = f"(&(objectClass=person)(mail={mail}))"
+    conn.search(BASE_DN, search_filter, attributes=["cn"])  #!
+for name, phone in find_by_mail(connection, "anna@example.com"):
+    print(name, phone)
+
+## right: a search that is not LDAP
+def find(index, text):
+    return index.search("books", f"({text})")
+
+## right: a name of a protocol given to HMAC, and the secret after it
+import hashlib
+import hmac
+def master_key(seed):
+    return hmac.new(b"Bitcoin seed", seed, hashlib.sha512).digest()
+def web_app(bot_token):
+    return hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+
+## right: a page of Flask with what the program keeps in g, without the imports
+@app.route("/user")
+@ensure_logged_in
+def user_page():
+    return """<html>
+    Hello, %s!
+    </html>""" % g.username
+
+## a variable that is called g, and has nothing to do with Flask
+@app.route("/user")
+def user_page():
+    g = request.args
+    return "<html>Hello, %s!</html>" % g["name"]  #!
+
+## an uploaded file that goes into a file that the program has opened: its name counts there
+@app.route("/cart", methods=["POST"])
+def cart_page():
+    upload = request.files["cart"]
+    number, path = tempfile.mkstemp(suffix=".cart")
+    with os.fdopen(number, "wb") as file:
+        upload.save(file)
+    with open("last.cart", "wb") as file:
+        upload.save(file)
+    return show(path)
+
+## the same, with the name that the browser gives
+@app.route("/cart", methods=["POST"])
+def cart_page():
+    upload = request.files["cart"]
+    with open("carts/" + upload.filename, "wb") as file:  #!
+        upload.save(file)
+    target = open("last.cart", "wb")
+    if request.args.get("keep"):
+        target = "carts/" + upload.filename
+    upload.save(target)  #!
+
+## a password is always there for security, whatever the code says
+import hashlib
+def check(user, password, salt, url, realm):
+    old = hashlib.md5(password.encode(), usedforsecurity=False).hexdigest()  #!
+    older = hashlib.sha1(f"{salt}{user.password}".encode(), usedforsecurity=False).hexdigest()  #!
+    other = hashlib.new("md5", password.encode(), usedforsecurity=False).hexdigest()  #!
+    name = hashlib.md5(url.encode(), usedforsecurity=False).hexdigest()
+    digest = hashlib.md5(f"{user.name}:{realm}:{password}".encode(), usedforsecurity=False).hexdigest()
+    return old, older, other, name, digest

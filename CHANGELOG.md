@@ -1,5 +1,79 @@
 # Change Log
 
+## [0.3.0] - 2027-01-02
+
+### Added
+- **New lines are checked by themselves.** Redlyne reads a Python file when you
+  open or save it, also when another program has written it, and marks the
+  problems in the lines that have changed since the last commit or, outside of
+  a Git repository, since the file was opened. An old line is marked only if
+  the change makes it unsafe. Nothing pops up, and nothing has to be selected.
+  The setting `redlyne.checkNewLines` turns it off.
+- **A command for the terminal.** `pip install redlyne` installs `redlyne`, which
+  checks a pasted piece of code, files, or only what is new: with `--changed`
+  since the last commit, with `--staged` in the next one (for a `pre-commit`
+  hook), with `--since main` since a branch was left. It says what is wrong and
+  changes nothing. `--json` is for other programs.
+- **AI assistants can check the code that they write.** `redlyne --mcp` is a server
+  for the Model Context Protocol (MCP), which Claude Code, Codex, Copilot, Cursor
+  and others know. It gives them two tools: `check_files` for what is new in the
+  files that they have changed, and `check_code` for a piece that isn't in a file.
+  It only reads, opens no connection, needs nothing but Python, and doesn't repeat
+  the passwords and keys that it finds. It speaks the version 2026-07-28 of the
+  protocol and the four before it.
+- **Where Redlyne has no advice, it asks the assistant to rewrite the code.** It
+  says what must be true afterwards (for a file sent by name: whatever the name
+  is, the file stays in its folder), and asks to check again, to keep what the
+  program does, and to tell the user what has changed. The assistant leaves the
+  code as it is, and says why, if the report doesn't apply.
+- **A request for your AI assistant, ready to paste.** In VS Code the light bulb of
+  an underlined line copies it: what is wrong, what must be true afterwards and the
+  function around the line. So does the notification, if there is no automatic fix.
+  Redlyne sends nothing: the request is only in your clipboard, and the lines on
+  which it has marked a secret are left out.
+- **An alert without advice says what must be true once it is corrected.** You read
+  it when you point at the line. Assistants with an entry of their own in the light
+  bulb, such as "Fix with Claude Code", get it with the alert.
+- **Seven new rules** (169 in all). They find the key that encrypts or signs
+  written in the code (`jwt.encode(data, "...")`, `AES.new(KEY, ...)`, also as the
+  default of `os.environ.get()`), a dictionary of passwords that a login looks
+  into, mail servers that get a password without a check of their certificate,
+  the same for LDAP servers, a password sent to LDAP without TLS, old contexts of
+  `ssl` that check nothing, and files opened by the methods of `pathlib`
+  (`(FOLDER / name).read_text()`). They come with advice, not with a patch.
+
+### Better on pieces of code
+- **An example call no longer hides a weakness.** `command = "ls"` and
+  `run(command)` under a function that gives its parameter to a shell made Redlyne
+  think that it only gets `ls`. `run("ls")` didn't, except for a method such as
+  `__init__` and for LDAP filters. AI assistants often end their answer with such
+  a call. A private function (`_run`) is still judged by its calls.
+- **Missing imports.** `ET`, `minidom`, `Popen`, `urlopen`, `SMTP` and a few
+  others are known by the names that everybody gives them. On 2,157 programs every
+  alert is still there without the imports, and 98.5% of them with only the
+  function: `tests/bench_fragments.py` measures it.
+- **Pieces that begin in the middle.** The end of a docstring isn't read as code,
+  and a query whose first lines are missing is still a query.
+- POP3 and IMAP without TLS are reported like SMTP, but none of them on the same
+  computer.
+- **A password in MD5 or SHA-1 is reported also with `usedforsecurity=False`.** AI
+  assistants add it, but a password is always there for security.
+- An uploaded file that is saved into a file that the program has opened is no
+  longer reported. The name given to `open()` is what counts, and is checked there.
+
+### Changed
+- On the published datasets little changes. On SafeCoder Redlyne finds 364 of the
+  526 vulnerable functions instead of 363, and the F1 goes from 0.779 to 0.780. On
+  PoisonPy the F1 goes from 0.819 to 0.816: one of the corrected programs has the
+  key of its cipher in the code, and is now reported. Popular libraries get
+  0.45 alerts for 1,000 lines instead of 0.44: the 38 new ones, in 3.1 million
+  lines, are all for paths of `pathlib`.
+- A line has one mark for each defect, also if more than one rule reports it.
+- An analysis only replaces the marks of the lines that you select. It removed
+  all the others, in every file.
+- When VS Code closes during an analysis, Redlyne stops it and deletes its copy of
+  the code.
+
 ## [0.2.0] - 2026-12-31
 
 **If you accepted a fix from version 0.1.0, 0.1.1 or 0.1.2, look at that code

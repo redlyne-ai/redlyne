@@ -10,10 +10,10 @@ const vscode = require('vscode');
  * directly, which is faster and works on any OS that has Python.
  *
  * `range` holds the lines that were analysed, `version` the version of the
- * document they come from. `show` marks findings in the editor, instead of
- * those that it has marked before (see src/Diagnostics.js).
+ * document they come from. `diagnostics` marks the findings in the editor, in
+ * place of those that were marked on the same lines (src/Diagnostics.js).
  */
-function remediate(result, document, range, version, show) {
+function remediate(result, document, range, version, diagnostics) {
     if (!result || result.status === 'safe') {
         vscode.window.showInformationMessage('🔴 [Redlyne]: No vulnerabilities found');
         return;
@@ -31,7 +31,7 @@ function remediate(result, document, range, version, show) {
             '🔴 [Redlyne]: The file has changed during the analysis — the lines with a problem are not marked. Please run it again.'
         );
     } else {
-        show(result.findings || []);
+        diagnostics.replace(document, range.start.line + 1, range.end.line + 1, result.findings || []);
     }
 
     const vulnList = (result.vulnerabilities || []).join(', ');
@@ -50,7 +50,15 @@ function remediate(result, document, range, version, show) {
     // a literal `\n ` inside a string.
     const edit = result.edit;
     if (!edit) {
-        vscode.window.showInformationMessage('🔴 [Redlyne]: No automatic fix available — see comments above.');
+        const copy = 'Copy request for AI';
+        vscode.window.showInformationMessage(
+            '🔴 [Redlyne]: No automatic fix available — see comments above.', ...(hasChanged() ? [] : [copy])
+        ).then(choice => {
+            if (choice !== copy) return;
+            vscode.commands.executeCommand(
+                'redlyne.copyRequest', document.uri, range.start.line + 1, range.end.line + 1
+            );
+        });
         return;
     }
 
@@ -90,7 +98,10 @@ function remediate(result, document, range, version, show) {
                 return;
             }
             // What the patch doesn't fix, on the lines where it is now.
-            show(result.remaining || []);
+            const count = text => text.split(/\r\n|\r|\n/).length;
+            const isAbove = edit.imports && edit.imports_line <= range.start.line;
+            const first = range.start.line + 1 + (isAbove ? count(edit.imports) - 1 : 0);
+            diagnostics.replace(document, first, first + count(edit.code) - 1, result.remaining || []);
             const msg = (result.imports || []).length
                 ? '🔴 [Redlyne]: Code modified — imports inserted at the top of the file'
                 : '🔴 [Redlyne]: The code has been modified';

@@ -4,6 +4,8 @@ node_modules/
 # Build artifacts
 *.vsix
 dist/
+build/
+*.egg-info/
 
 # Runtime scratch
 launch_tool/generated_file/
@@ -81,6 +83,8 @@ benchmarks/remediation_results/run_*.json
 benchmarks/remediation_results/run_*.md
 benchmarks/library_results/run_*.json
 benchmarks/library_results/run_*.md
+benchmarks/fragment_results/run_*.json
+benchmarks/fragment_results/run_*.md
 !benchmarks/dataset_results/baseline_*.json
 !benchmarks/dataset_results/baseline_*.md
 !benchmarks/patching_results/baseline_*.json

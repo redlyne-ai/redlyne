@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-31T12:09:44Z",
+  "timestamp": "2027-01-01T16:43:21Z",
   "dataset": "poisonpy",
   "vulnerable_total": 155,
   "results": [
@@ -28,7 +28,7 @@
       "rate_clean_of_total": 0.284,
       "mean_similarity_to_truth": 0.689,
       "elapsed_s": 0.52,
-      "ms_per_sample": 3.3
+      "ms_per_sample": 3.4
     }
   ],
   "datasets": [
@@ -63,7 +63,7 @@
           "rate_clean_of_total": 0.284,
           "mean_similarity_to_truth": 0.689,
           "elapsed_s": 0.52,
-          "ms_per_sample": 3.3
+          "ms_per_sample": 3.4
         }
       ]
     },
@@ -97,8 +97,8 @@
           "rate_clean_of_applied": 0.8,
           "rate_clean_of_total": 0.046,
           "mean_similarity_to_truth": 0.917,
-          "elapsed_s": 5.89,
-          "ms_per_sample": 11.2
+          "elapsed_s": 5.97,
+          "ms_per_sample": 11.4
         }
       ]
     }

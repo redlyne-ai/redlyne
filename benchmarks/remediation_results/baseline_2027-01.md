@@ -1,4 +1,4 @@
-# Redlyne remediation head-to-head — 20261231_120944
+# Redlyne remediation head-to-head — 20270101_164321
 
 Six properties measured per patch, with Redlyne's own rules:
 
@@ -23,7 +23,7 @@ Vulnerable samples: **155** — ground-truth fixes available: **155**.
 
 | Tool | Applied | Fixed-full | Applied → Fixed-full | Targeted-full | Applied → Targeted-full | Total → Targeted-full | Sim. to ground truth | Latency |
 |---|---|---|---|---|---|---|---|---|
-| **Redlyne** | 50/155 (32%) | 48/155 | 96.0% | 46/155 | 92.0% | 29.7% | 0.69 | 3.3 ms |
+| **Redlyne** | 50/155 (32%) | 48/155 | 96.0% | 46/155 | 92.0% | 29.7% | 0.69 | 3.4 ms |
 
 Patched samples that compile before the patch: 8 of the 50 of Redlyne. For the others syntax-safe says nothing.
 
@@ -41,7 +41,7 @@ Vulnerable samples: **526** — ground-truth fixes available: **526**.
 
 | Tool | Applied | Fixed-full | Applied → Fixed-full | Targeted-full | Applied → Targeted-full | Total → Targeted-full | Sim. to ground truth | Latency |
 |---|---|---|---|---|---|---|---|---|
-| **Redlyne** | 30/526 (6%) | 27/526 | 90.0% | 27/526 | 90.0% | 5.1% | 0.92 | 11.2 ms |
+| **Redlyne** | 30/526 (6%) | 27/526 | 90.0% | 27/526 | 90.0% | 5.1% | 0.92 | 11.4 ms |
 
 Patched samples that compile before the patch: 28 of the 30 of Redlyne. For the others syntax-safe says nothing.
 

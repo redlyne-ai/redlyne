@@ -8,6 +8,8 @@
 #   - Patched code still works, and the extension applies it correctly
 #   - SQL injections are found, and safe queries are not reported
 #   - The other rules report what may do harm, and nothing else
+#   - The command for the terminal checks what it should, and only that
+#   - AI assistants get the right answers from the MCP server
 #   - Rule set loads cleanly (no compile errors)
 #
 # Usage:
@@ -52,7 +54,7 @@ assert len(errors) == 0, f'Rule compile errors: {len(errors)}'
 
 # 4. Parity tests
 echo "✓ Running pytest..."
-"$PY" -m pytest tests/test_python_engine.py tests/test_patches.py tests/test_sql_detection.py tests/test_line_rules.py tests/test_uses.py -q
+"$PY" -m pytest tests/test_python_engine.py tests/test_patches.py tests/test_sql_detection.py tests/test_line_rules.py tests/test_uses.py tests/test_command_line.py tests/test_mcp_server.py -q
 
 # 5. Extension (needs Node 18+, which vsce requires anyway)
 echo "✓ Running extension tests..."

@@ -1,8 +1,8 @@
-# Redlyne dataset benchmark — 20261231_000425
+# Redlyne dataset benchmark — 20270101_164326
 
-- Engine rules loaded: **162**
+- Engine rules loaded: **169**
 - Total entries scanned: **2461**
-- Total wall-clock time: **26.3s**
+- Total wall-clock time: **24.24s**
 
 ## SecurityEval (insecure-code only)
 
@@ -10,7 +10,7 @@
 - Hits (a finding of the right OWASP category): **97**
 - Overall recall: **80.2%**
 - Vulnerable entries with any finding: **109**
-- Time: 0.46s
+- Time: 0.48s
 
 ### Per-CWE breakdown
 
@@ -94,7 +94,7 @@
 - Vulnerable entries with any finding: **364**
 - Entries without that weakness: **607**, with a finding of that category: **94**
 - Precision: **78.2%**, F1: **0.840**
-- Time: 13.67s
+- Time: 13.06s
 
 ### Per-CWE breakdown
 
@@ -116,39 +116,39 @@
 ## PoisonPy (paired clean/poisoned, Cotroneo et al.)
 
 - Entries: **310**
-- TP / FP / FN / TN: **131 / 34 / 24 / 121**
-- Precision: **79.4%** — when we flag, how often are we right
+- TP / FP / FN / TN: **131 / 35 / 24 / 120**
+- Precision: **78.9%** — when we flag, how often are we right
 - Recall: **84.5%** — of the truly vulnerable, how many we catch
-- F1: **0.819**
-- Accuracy: **81.3%**
-- False Positive Rate: **21.9%** — of the truly safe, how many we wrongly flag
-- Time: 0.66s
+- F1: **0.816**
+- Accuracy: **81.0%**
+- False Positive Rate: **22.6%** — of the truly safe, how many we wrongly flag
+- Time: 0.59s
 
 ### Per-category breakdown
 
 | Cat | TP | FP | FN | TN | Precision | Recall | F1 | FPR |
 |---|---|---|---|---|---|---|---|---|
-| DPI | 36 | 6 | 4 | 34 | 85.7% | 90.0% | 0.878 | 15.0% |
+| DPI | 36 | 7 | 4 | 33 | 83.7% | 90.0% | 0.867 | 17.5% |
 | ICI | 33 | 11 | 7 | 29 | 75.0% | 82.5% | 0.786 | 27.5% |
 | TPI | 62 | 17 | 13 | 58 | 78.5% | 82.7% | 0.805 | 22.7% |
 
 ## SafeCoder (paired vuln+fix, ICML 2024, He et al.)
 
 - Entries: **1052**
-- TP / FP / FN / TN: **363 / 43 / 163 / 483**
+- TP / FP / FN / TN: **364 / 43 / 162 / 483**
 - Precision: **89.4%** — when we flag, how often are we right
-- Recall: **69.0%** — of the truly vulnerable, how many we catch
-- F1: **0.779**
-- Accuracy: **80.4%**
+- Recall: **69.2%** — of the truly vulnerable, how many we catch
+- F1: **0.780**
+- Accuracy: **80.5%**
 - False Positive Rate: **8.2%** — of the truly safe, how many we wrongly flag
-- Time: 11.34s
+- Time: 10.02s
 
 ### Per-category breakdown
 
 | Cat | TP | FP | FN | TN | Precision | Recall | F1 | FPR |
 |---|---|---|---|---|---|---|---|---|
 | CWE-022 | 7 | 4 | 37 | 40 | 63.6% | 15.9% | 0.255 | 9.1% |
-| CWE-078 | 61 | 7 | 49 | 103 | 89.7% | 55.5% | 0.685 | 6.4% |
+| CWE-078 | 62 | 7 | 48 | 103 | 89.9% | 56.4% | 0.693 | 6.4% |
 | CWE-079 | 21 | 8 | 31 | 44 | 72.4% | 40.4% | 0.519 | 15.4% |
 | CWE-089 | 196 | 10 | 29 | 215 | 95.1% | 87.1% | 0.910 | 4.4% |
 | CWE-295 | 1 | 0 | 0 | 1 | 100.0% | 100.0% | 1.000 | 0.0% |
