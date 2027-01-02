@@ -65,6 +65,10 @@ python -m launch_tool app.py
 
 `pip install .` installs it as `redlyne`. Its version, in `pyproject.toml`, must be the same as in `package.json`.
 
+### Publish a version
+
+Only the maintainers can. Put the new version in `package.json`, `package-lock.json` and `pyproject.toml`, and its text, with the date, at the top of `CHANGELOG.md`. After the merge to `main`, [release.yml](.github/workflows/release.yml) runs the tests, builds the packages and waits for an approval, then publishes them. `python scripts/release.py check` says if something is missing.
+
 ### Project structure
 
 ```
